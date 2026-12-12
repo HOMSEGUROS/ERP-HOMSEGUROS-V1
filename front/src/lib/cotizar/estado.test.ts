@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { estadoInicial, reducirCotizacion, rutaDeRedireccion, type ClienteCotizacion } from "./estado";
 import type { ResultadoHub } from "./hub";
@@ -130,31 +130,32 @@ describe("resultado de la cotización (ERP-330, D-6)", () => {
     ],
   };
   const conResultado = { ...conVehiculo, resultado: OK };
+  const EN = Date.UTC(2026, 11, 12, 15, 0);
 
   it("arranca sin resultado", () => {
     expect(estadoInicial.resultado).toBeUndefined();
   });
 
   it("guardar el resultado lo asocia al vehículo consultado y conserva el resto", () => {
-    const e = reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK });
-    expect(e).toEqual(conResultado);
+    const e = reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK, en: EN });
+    expect(e).toEqual({ ...conResultado, consultadaEn: EN });
   });
 
   it("guarda también las fallas de la consulta", () => {
     for (const falla of [{ tipo: "timeout" }, { tipo: "sin_conexion" }, { tipo: "error_hub", status: 502 }] as ResultadoHub[]) {
-      expect(reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: falla }).resultado).toEqual(falla);
+      expect(reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: falla, en: EN }).resultado).toEqual(falla);
     }
   });
 
   it("un resultado que llega tarde para otro vehículo se ignora", () => {
     const otroVehiculo = { ...VEHICULO };
-    const e = reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: otroVehiculo, resultado: OK });
+    const e = reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: otroVehiculo, resultado: OK, en: EN });
     expect(e).toBe(conVehiculo);
   });
 
   it("un resultado que llega tarde sin vehículo cargado se ignora", () => {
     const sinVehiculo = { ramo: "automotor" as const, cliente: CLIENTE, vehiculo: null };
-    const e = reducirCotizacion(sinVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK });
+    const e = reducirCotizacion(sinVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK, en: EN });
     expect(e).toBe(sinVehiculo);
   });
 
@@ -175,5 +176,108 @@ describe("resultado de la cotización (ERP-330, D-6)", () => {
   it("cargar otro vehículo no deja pasar el resultado del anterior", () => {
     const e = reducirCotizacion(conResultado, { tipo: "cargarVehiculo", vehiculo: { ...VEHICULO, patente: "BB222BB" } });
     expect(e).toEqual({ ramo: "automotor", cliente: CLIENTE, vehiculo: { ...VEHICULO, patente: "BB222BB" } });
+  });
+});
+
+describe("selección y momento de la consulta (ERP-104, 4.3)", () => {
+  const MERCANTIL = "prov_mercantil_andina";
+  const plan = { proveedorId: MERCANTIL, moneda: "ARS" as const, vigenciaDesde: "2026-12-10", vigenciaHasta: "2027-01-10", estimado: false };
+  // Claves (SUP-12): `:0` y `:1` son «Listo», `:2` trae error y `:3` es estimado.
+  const RESPUESTA: ResultadoHub = {
+    tipo: "ok",
+    planes: [
+      { ...plan, cobertura: "M BASICA", prima: 21480 },
+      { ...plan, cobertura: "A", prima: 18900 },
+      { ...plan, cobertura: "B", prima: 0, error: "sin respuesta del proveedor" },
+      { ...plan, cobertura: "C", prima: 25000, estimado: true },
+    ],
+  };
+  const ANTES = Date.UTC(2026, 11, 12, 14, 0);
+  const AHORA = Date.UTC(2026, 11, 12, 15, 0);
+  const conVehiculo = { ramo: "automotor" as const, cliente: CLIENTE, vehiculo: VEHICULO };
+  const conSeleccion = { ...conVehiculo, resultado: RESPUESTA, consultadaEn: ANTES, seleccion: [`${MERCANTIL}:1`] };
+  const alternar = (estado: Parameters<typeof reducirCotizacion>[0], clave: string) => reducirCotizacion(estado, { tipo: "alternarPlan", clave });
+
+  it("guardar un resultado nuevo anota cuándo llegó y borra la selección anterior (CA-3)", () => {
+    const e = reducirCotizacion(conSeleccion, { tipo: "guardarResultado", para: VEHICULO, resultado: RESPUESTA, en: AHORA });
+    expect(e).toEqual({ ...conVehiculo, resultado: RESPUESTA, consultadaEn: AHORA });
+    expect(e.seleccion).toBeUndefined();
+  });
+
+  it("una respuesta tardía para otro vehículo no toca resultado, selección ni hora (CA-12)", () => {
+    const e = reducirCotizacion(conSeleccion, { tipo: "guardarResultado", para: { ...VEHICULO }, resultado: { tipo: "timeout" }, en: AHORA });
+    expect(e).toBe(conSeleccion);
+    expect(e.seleccion).toEqual([`${MERCANTIL}:1`]);
+    expect(e.consultadaEn).toBe(ANTES);
+  });
+
+  it("quitar el resultado («Reintentar», precios caducados) borra resultado, selección y hora (CA-3)", () => {
+    expect(reducirCotizacion(conSeleccion, { tipo: "quitarResultado" })).toEqual(conVehiculo);
+  });
+
+  it("cambiar ramo, cliente o vehículo borra resultado, selección y hora (CA-9, RN-10)", () => {
+    const otro = { ...CLIENTE, id: "c2", nombre: "Lucía Paz" };
+    const acciones: Parameters<typeof reducirCotizacion>[1][] = [
+      { tipo: "elegirRamo", ramo: "automotor" },
+      { tipo: "elegirCliente", cliente: otro },
+      { tipo: "quitarCliente" },
+      { tipo: "cargarVehiculo", vehiculo: { ...VEHICULO } },
+      { tipo: "quitarVehiculo" },
+      { tipo: "descartar" },
+    ];
+    for (const accion of acciones) {
+      const e = reducirCotizacion(conSeleccion, accion);
+      expect({ accion: accion.tipo, resultado: e.resultado, seleccion: e.seleccion, consultadaEn: e.consultadaEn }).toEqual({
+        accion: accion.tipo,
+        resultado: undefined,
+        seleccion: undefined,
+        consultadaEn: undefined,
+      });
+    }
+  });
+
+  it("alternar un plan «Listo» lo marca, y alternarlo otra vez lo desmarca", () => {
+    const conResultado = { ...conVehiculo, resultado: RESPUESTA, consultadaEn: ANTES };
+    const marcado = alternar(conResultado, `${MERCANTIL}:0`);
+    expect(marcado.seleccion).toEqual([`${MERCANTIL}:0`]);
+    const dos = alternar(marcado, `${MERCANTIL}:1`);
+    expect(dos.seleccion).toEqual([`${MERCANTIL}:0`, `${MERCANTIL}:1`]);
+    expect(alternar(dos, `${MERCANTIL}:0`).seleccion).toEqual([`${MERCANTIL}:1`]);
+    expect(alternar(marcado, `${MERCANTIL}:0`).seleccion).toEqual([]);
+  });
+
+  it("alternar no cambia el resto del estado", () => {
+    const e = alternar(conSeleccion, `${MERCANTIL}:0`);
+    expect(e).toEqual({ ...conSeleccion, seleccion: [`${MERCANTIL}:1`, `${MERCANTIL}:0`] });
+  });
+
+  it("solo se marcan planes «Listo»: con error, estimado o inexistente se ignora (CA-5, RN-5, RN-14)", () => {
+    for (const clave of [`${MERCANTIL}:2`, `${MERCANTIL}:3`, `${MERCANTIL}:9`, "prov_zurich:0", "", "M BASICA"]) {
+      expect(alternar(conSeleccion, clave)).toBe(conSeleccion);
+    }
+  });
+
+  it("sin resultado o con la consulta fallida no se marca nada (CA-5)", () => {
+    expect(alternar(conVehiculo, `${MERCANTIL}:0`)).toBe(conVehiculo);
+    const fallida = { ...conVehiculo, resultado: { tipo: "timeout" } as ResultadoHub, consultadaEn: ANTES };
+    expect(alternar(fallida, `${MERCANTIL}:0`)).toBe(fallida);
+  });
+
+  it("consultar y marcar no escriben en almacenamiento ni en la red, y no mutan el estado anterior (CA-13)", () => {
+    const escribir = vi.fn();
+    vi.stubGlobal("localStorage", { setItem: escribir, removeItem: escribir, clear: escribir });
+    vi.stubGlobal("sessionStorage", { setItem: escribir, removeItem: escribir, clear: escribir });
+    vi.stubGlobal("fetch", escribir);
+    try {
+      const inicial = Object.freeze({ ...conVehiculo });
+      const guardado = Object.freeze(reducirCotizacion(inicial, { tipo: "guardarResultado", para: VEHICULO, resultado: RESPUESTA, en: AHORA }));
+      const marcado = Object.freeze(alternar(guardado, `${MERCANTIL}:0`));
+      alternar(marcado, `${MERCANTIL}:0`);
+      expect(escribir).not.toHaveBeenCalled();
+      expect(guardado.seleccion).toBeUndefined();
+      expect(marcado.seleccion).toEqual([`${MERCANTIL}:0`]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

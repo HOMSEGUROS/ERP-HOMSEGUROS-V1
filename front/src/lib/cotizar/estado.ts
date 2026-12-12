@@ -4,6 +4,7 @@
 // diferido). Este módulo es puro: el componente que lo guarda en React está
 // en `components/cotizar/cotizacion-provider.tsx`.
 
+import { planesElegidos } from "./comparacion";
 import type { ResultadoHub } from "./hub";
 import type { VehiculoCotizacion } from "./vehiculo";
 
@@ -30,6 +31,10 @@ export interface EstadoCotizacion {
   // Lo que respondió el hub al consultar este vehículo (ERP-330, D-6). Ausente mientras no hay respuesta.
   // Depende del vehículo: cambiar de ramo, cliente o vehículo lo borra.
   resultado?: ResultadoHub;
+  // Claves de los planes marcados (ERP-104, SUP-12). Ausente = ninguno. Se borra con cada resultado nuevo.
+  seleccion?: string[];
+  // Cuándo se guardó el resultado, en ms desde epoch (ERP-104, 4.3). Solo existe junto con `resultado`.
+  consultadaEn?: number;
 }
 
 export type AccionCotizacion =
@@ -39,13 +44,15 @@ export type AccionCotizacion =
   | { tipo: "cargarVehiculo"; vehiculo: VehiculoCotizacion }
   | { tipo: "quitarVehiculo" }
   // `para` es el vehículo que se consultó: si mientras tanto cambió o se quitó, la respuesta llega tarde y se ignora.
-  | { tipo: "guardarResultado"; para: VehiculoCotizacion; resultado: ResultadoHub }
+  // `en` es la hora de la respuesta: la pasa el componente para que el reductor siga puro.
+  | { tipo: "guardarResultado"; para: VehiculoCotizacion; resultado: ResultadoHub; en: number }
   | { tipo: "quitarResultado" }
+  | { tipo: "alternarPlan"; clave: string }
   | { tipo: "descartar" };
 
 export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null, vehiculo: null };
 
-// El estado sin la respuesta del hub: todo cambio de ramo, cliente o vehículo la invalida.
+// El estado sin la respuesta del hub, ni la selección, ni su hora: todo cambio de ramo, cliente o vehículo los invalida (RN-10).
 function sinResultado({ ramo, cliente, vehiculo }: EstadoCotizacion): EstadoCotizacion {
   return { ramo, cliente, vehiculo };
 }
@@ -66,9 +73,18 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
     case "quitarVehiculo":
       return { ...sinResultado(estado), vehiculo: null };
     case "guardarResultado":
-      return estado.vehiculo === accion.para ? { ...estado, resultado: accion.resultado } : estado;
+      return estado.vehiculo === accion.para ? { ...sinResultado(estado), resultado: accion.resultado, consultadaEn: accion.en } : estado;
     case "quitarResultado":
       return sinResultado(estado);
+    // Solo se marca un plan «Listo» del resultado actual (RN-5, RN-14). Cualquier otra clave se ignora.
+    case "alternarPlan": {
+      if (planesElegidos(estado.resultado, [accion.clave]).length === 0) return estado;
+      const seleccion = estado.seleccion ?? [];
+      return {
+        ...estado,
+        seleccion: seleccion.includes(accion.clave) ? seleccion.filter((c) => c !== accion.clave) : [...seleccion, accion.clave],
+      };
+    }
     case "descartar":
       return estadoInicial;
   }
