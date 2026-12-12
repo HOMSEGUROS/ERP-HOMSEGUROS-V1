@@ -6,7 +6,7 @@
 | **Épica** | Multicotizador (ERP-238, feature `F-multicotizador-auto`, ver `docs/specs/INDEX.md`) |
 | **CU origen** | CU-18 `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-18-AUT-Multicotizador_Comparar_Cotizaciones.md` |
 | **Tipo** | Pantalla/UI |
-| **Estado** | Borrador. Todos los SUP y PA están respondidos el 2026-12-10. Falta la revisión y aprobación de Yaco para pasar a Aprobada. |
+| **Estado** | Aprobada por Yaco el 2026-12-12. Todos los SUP y PA están respondidos (2026-12-09 y 2026-12-10). |
 | **Autor** | Yaco con IA |
 | **Revisor** | Pendiente |
 | **Fecha** | 2026-12-10 (reescrita sobre el código de ERP-330; versión inicial del 2026-12-06) |
@@ -329,3 +329,4 @@ CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedid
 |---|---|---|---|
 | 2026-12-06 | Versión inicial (borrador) | | |
 | 2026-12-10 | Reescrita sobre `cotizadorVehiculo` de ERP-330: pedido único, «Reintentar» global, reemplazo de `/cotizar/resultado`, estado con `seleccion` y `consultadaEn`. Se elimina SUP-3. Se cierra PA-1. Nuevos SUP-11 a SUP-17 y PA-6 a PA-9. | ERP-330 conectó el hub y Yaco decidió no consultar por compañía | |
+| 2026-12-12 | Aprobada por Yaco | Revisión de la spec | #80 |
