@@ -216,3 +216,4 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 | Fecha | Tarea | Nota |
 |---|---|---|
 | 2026-12-12 | T-4 | El componente se llama `VistaTarjetaCompania` y no `TarjetaCompania`, que es también el tipo de `comparacion.ts`. Sigue el nombre de `VistaFormularioCliente`. |
+| 2026-12-12 | T-2 (corrección de la rebanada 1, PR #84) | `alEntrar` devolvía `mostrar` para `timeout`, `sin_conexion` y `error_hub` vigentes. Ahora devuelve `consultar` (spec SUP-18). Desvío de la spec escrita, resuelto con Yaco. Se reemplazó un test existente por tres casos y uno de «ninguna cotiza» que se sigue mostrando. |
