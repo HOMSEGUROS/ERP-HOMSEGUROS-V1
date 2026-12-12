@@ -274,7 +274,7 @@ export function ResultadoCotizacion() {
   useEffect(() => {
     if (!vehiculo || resultado) return;
     void consultarCotizacion(vehiculo, cotizadorVehiculo).then((respuesta) => {
-      if (respuesta) enviar({ tipo: "guardarResultado", para: vehiculo, resultado: respuesta });
+      if (respuesta) enviar({ tipo: "guardarResultado", para: vehiculo, resultado: respuesta, en: Date.now() });
     });
   }, [vehiculo, resultado, enviar]);
 
