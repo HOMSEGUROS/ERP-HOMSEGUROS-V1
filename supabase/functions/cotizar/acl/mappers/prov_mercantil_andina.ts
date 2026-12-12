@@ -9,9 +9,22 @@ import {
   SolicitudCotizacion,
 } from "../../../_shared/types.ts";
 import { HttpClient } from "../../../_shared/httpClient.ts";
+import {
+  cabecerasAuth,
+  type ConfigMercantil,
+  es401,
+  invalidarToken,
+  leerConfig,
+  obtenerJWT,
+} from "../../../_shared/mercantil.ts";
+
+// Los tests del ACL siguen importando estos ganchos desde acá.
+export {
+  resetMercantilTokenCacheForTests,
+  setMercantilNowForTests,
+} from "../../../_shared/mercantil.ts";
 
 const PROVEEDOR_ID = "prov_mercantil_andina";
-const MARGEN_RENOVACION_MS = 60_000;
 
 const ERROR = {
   ramo: "ramo no soportado por el proveedor",
@@ -22,22 +35,6 @@ const ERROR = {
   vehiculo: "vehículo no encontrado",
   sinRespuesta: "sin respuesta del proveedor",
 } as const;
-
-interface TokenCache {
-  access_token: string;
-  expiraEn: number;
-}
-
-interface ConfigMercantil {
-  subscriptionKey: string;
-  clientId: string;
-  username: string;
-  password: string;
-  grantType: string;
-  productorId: number;
-  comision: number;
-  bonificacion: number;
-}
 
 // Las listas de Mercantil vienen envueltas: { datos: [...], cantidad: n } (medido en apidev, ERP-327).
 interface ListaWire<T> {
@@ -69,19 +66,6 @@ interface RespuestaCotizacion {
   fecha_cotizacion?: string;
 }
 
-let tokenCache: TokenCache | null = null;
-let renovacionEnVuelo: Promise<string> | null = null;
-let nowMs = () => Date.now();
-
-export function resetMercantilTokenCacheForTests(): void {
-  tokenCache = null;
-  renovacionEnVuelo = null;
-}
-
-export function setMercantilNowForTests(fn: () => number): void {
-  nowMs = fn;
-}
-
 function errorItem(error: string): CotizacionCanonica[] {
   return [
     {
@@ -95,62 +79,6 @@ function errorItem(error: string): CotizacionCanonica[] {
       estimado: true,
     },
   ];
-}
-
-function leerEnv(nombre: string): string | undefined {
-  const valor = Deno.env.get(nombre);
-  if (valor === undefined || valor === "") return undefined;
-  return valor;
-}
-
-function leerNumero(nombre: string, defecto?: number): number | undefined {
-  const crudo = leerEnv(nombre);
-  if (crudo === undefined) return defecto;
-  const n = Number(crudo);
-  if (!Number.isFinite(n)) return undefined;
-  return n;
-}
-
-function leerConfig(): ConfigMercantil | "invalida" {
-  const subscriptionKey = leerEnv("MERCANTIL_SUBSCRIPTION_KEY");
-  const clientId = leerEnv("MERCANTIL_CLIENT_ID");
-  const username = leerEnv("MERCANTIL_USERNAME");
-  const password = leerEnv("MERCANTIL_PASSWORD");
-  const apiBase = leerEnv("MERCANTIL_API_BASE");
-  const productorId = leerNumero("MERCANTIL_PRODUCTOR_ID");
-  const comision = leerNumero("MERCANTIL_COMISION", 10);
-  const bonificacion = leerNumero("MERCANTIL_BONIFICACION", 10);
-  const grantType = leerEnv("MERCANTIL_GRANT_TYPE") ?? "password";
-  if (
-    !subscriptionKey ||
-    !clientId ||
-    !username ||
-    !password ||
-    !apiBase ||
-    productorId === undefined ||
-    comision === undefined ||
-    bonificacion === undefined
-  ) {
-    return "invalida";
-  }
-  return {
-    subscriptionKey,
-    clientId,
-    username,
-    password,
-    grantType,
-    productorId,
-    comision,
-    bonificacion,
-  };
-}
-
-function cabecerasAuth(config: ConfigMercantil, token?: string): Record<string, string> {
-  const headers: Record<string, string> = {
-    "Ocp-Apim-Subscription-Key": config.subscriptionKey,
-  };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
 }
 
 function mapearError(err: unknown): string {
@@ -174,10 +102,6 @@ function normalizarNombre(nombre: string): string {
     .toUpperCase()
     .replace(/[ÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛ]/g, (c) => ACENTOS[c] ?? c)
     .replace(/\s+/g, " ");
-}
-
-function es401(err: unknown): boolean {
-  return err instanceof AppError && err.httpStatus === 401;
 }
 
 export class ProvMercantilAndinaACL implements IProveedorACL {
@@ -208,7 +132,7 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
         return errorItem(ERROR.noDisponible);
       }
 
-      const token = await this.obtenerJWT(config, signal);
+      const token = await obtenerJWT(this.httpClient, config, signal);
       // Localidad y vehículo no dependen entre sí: se piden a la vez (ahorra ~1,5 s de la cadena).
       const [localidad, infoauto] = await Promise.all([
         this.buscarLocalidad(config, token, nombreLocalidad, solicitud.codigoPostal, signal),
@@ -223,9 +147,8 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       try {
         return await this.cotizarConToken(config, token, request, signal);
       } catch (err) {
-        if (!es401(err) || !tokenCache) throw err;
-        tokenCache = null;
-        const nuevo = await this.obtenerJWT(config, signal);
+        if (!es401(err) || !invalidarToken()) throw err;
+        const nuevo = await obtenerJWT(this.httpClient, config, signal);
         return await this.cotizarConToken(config, nuevo, request, signal);
       }
     } catch (err) {
@@ -250,49 +173,6 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       return errorItem(ERROR.noDisponible);
     }
     return resultado.map((plan) => this.toCanonical(plan, response));
-  }
-
-  private async obtenerJWT(config: ConfigMercantil, signal: AbortSignal): Promise<string> {
-    const ahora = nowMs();
-    if (tokenCache && ahora < tokenCache.expiraEn - MARGEN_RENOVACION_MS) {
-      return tokenCache.access_token;
-    }
-    if (renovacionEnVuelo) return renovacionEnVuelo;
-
-    renovacionEnVuelo = this.pedirToken(config, signal).finally(() => {
-      renovacionEnVuelo = null;
-    });
-    return renovacionEnVuelo;
-  }
-
-  private async pedirToken(config: ConfigMercantil, signal: AbortSignal): Promise<string> {
-    const body = new URLSearchParams({
-      client_id: config.clientId,
-      username: config.username,
-      password: config.password,
-      grant_type: config.grantType,
-    }).toString();
-
-    const response = await this.httpClient.post<{ access_token?: string; expires_in?: number }>(
-      "/credenciales/v2/",
-      body,
-      signal,
-      {
-        ...cabecerasAuth(config),
-        "content-type": "application/x-www-form-urlencoded",
-      },
-    );
-
-    if (!response.access_token) {
-      throw new AppError("token ausente", "TOKEN_PROVEEDOR");
-    }
-
-    const expiresInS = response.expires_in ?? 3600;
-    tokenCache = {
-      access_token: response.access_token,
-      expiraEn: nowMs() + expiresInS * 1000,
-    };
-    return response.access_token;
   }
 
   private async buscarLocalidad(
