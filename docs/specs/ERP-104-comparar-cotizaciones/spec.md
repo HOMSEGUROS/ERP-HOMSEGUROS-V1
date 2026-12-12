@@ -143,7 +143,7 @@ En los cuatro casos de falla ninguna tarjeta queda «Listo», así que la pantal
 
 1. «Calcular cotización» valida, guarda el vehículo y navega a `/cotizar/resultado`. Ya funciona así (`formulario-vehiculo.tsx:186-187`).
 2. La pantalla verifica cliente y vehículo. Sin cliente vuelve a «Datos del asegurado» y sin vehículo a «Cargá el vehículo», como hoy (`resultado-cotizacion.tsx:268-272`).
-3. `alEntrar` decide. Sin resultado se consulta. Con resultado vigente se muestra tal cual, con la selección. Con resultado vencido se quita, se muestra el aviso de precios caducados y se consulta.
+3. `alEntrar` decide. Sin resultado se consulta. Con una falla de la consulta entera (`timeout`, `sin_conexion`, `error_hub`) también se consulta, sin importar la hora (SUP-18). Con resultado vigente se muestra tal cual, con la selección. Con resultado vencido se quita, se muestra el aviso de precios caducados y se consulta.
 4. Una consulta es un solo `consultarCotizacion(vehiculo, cotizadorVehiculo)`. Mientras dura, todas las tarjetas de `COMPANIAS_CONSULTADAS` están en «Cargando» y la pantalla responde a «Volver». La respuesta se guarda con `guardarResultado`, con `para: vehiculo` y `en: Date.now()`.
 5. El PAS marca planes de tarjetas «Listo» (RN-5).
 6. Entre los marcados, el de menor precio queda como «Opción destacada» y los demás como «Alternativa» (RN-8).
@@ -268,7 +268,7 @@ CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedid
 - [ ] CA-7: Si ninguna compañía cotiza, incluidas las fallas de la consulta entera y la lista vacía, la pantalla muestra el aviso de «Ninguna cotiza» y «Armar propuesta» está deshabilitado.
 - [ ] CA-8: «Armar propuesta» conserva la selección y navega a `/cotizar/propuesta`, que muestra los planes elegidos.
 - [ ] CA-9: Cambiar ramo, cliente o vehículo borra resultado, selección y `consultadaEn`. «Calcular cotización» vuelve a consultar.
-- [ ] CA-10: Al volver desde la propuesta antes de 30 minutos, la pantalla muestra las cotizaciones y la selección sin llamar a `cotizar`. Después de 30 minutos avisa que los precios caducaron y consulta de nuevo.
+- [ ] CA-10: Al volver desde la propuesta antes de 30 minutos, la pantalla muestra las cotizaciones y la selección sin llamar a `cotizar`. Si lo guardado es una falla de la consulta entera, consulta de nuevo aunque no hayan pasado 30 minutos (SUP-18). Después de 30 minutos avisa que los precios caducaron y consulta de nuevo.
 - [ ] CA-11: «Volver» abre «Cargá el vehículo» en el formulario, con los datos del vehículo cargado (confirmado en PA-8).
 - [ ] CA-12: Una respuesta para un vehículo que ya no es el actual no cambia el resultado ni la selección.
 - [ ] CA-13: Consultar y marcar no escribe nada en base, almacenamiento del navegador ni auditoría.
@@ -310,6 +310,7 @@ CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedid
 - [x] SUP-15: Volver al formulario y tocar «Calcular cotización» sin cambiar nada consulta de nuevo y crea otra cotización real. `cargarVehiculo` descarta el resultado aunque el vehículo sea igual, y un test existente lo exige (`estado.test.ts:170`). Alternativa: comparar el vehículo campo por campo y conservar el resultado, que cambia ese test. → *confirmado por: Yaco, 2026-12-10*
 - [x] SUP-16: Todas las primas son en pesos. La destacada compara números sin convertir moneda. Si un ACL futuro devuelve USD, se revisa. → *confirmado por: Yaco, 2026-12-10*
 - [x] SUP-17: Mientras carga, la pantalla no muestra el aviso «Puede tardar hasta 30 segundos» de la provisoria de ERP-330, porque los frames de «Comparar primas» no lo tienen. Solo cada tarjeta dice «Consultando a la compañía…». → *confirmado por: Yaco, 2026-12-10*
+- [x] SUP-18: Una falla de la consulta entera (`timeout`, `sin_conexion`, `error_hub`) no se guarda como cotización vigente: `alEntrar` devuelve `consultar` aunque no hayan pasado 30 minutos. Una respuesta `ok` en la que ninguna compañía cotiza sí cuenta como respuesta del hub y se muestra, con «Reintentar» a mano, para no encadenar consultas que crean cotizaciones reales (RN-15). Corrige la rebanada 1 de ERP-104 (PR #84), que mostraba la falla durante 30 minutos. → *confirmado por: Yaco, 2026-12-12*
 
 ## 10. Preguntas abiertas
 
@@ -329,3 +330,4 @@ CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedid
 |---|---|---|---|
 | 2026-12-06 | Versión inicial (borrador) | | |
 | 2026-12-10 | Reescrita sobre `cotizadorVehiculo` de ERP-330: pedido único, «Reintentar» global, reemplazo de `/cotizar/resultado`, estado con `seleccion` y `consultadaEn`. Se elimina SUP-3. Se cierra PA-1. Nuevos SUP-11 a SUP-17 y PA-6 a PA-9. | ERP-330 conectó el hub y Yaco decidió no consultar por compañía | |
+| 2026-12-12 | `alEntrar` consulta de nuevo ante una falla de la consulta entera. Se suma SUP-18 y se ajustan 4.1 paso 3 y CA-10. | Revisión del PR #84: la falla quedaba como resultado vigente 30 minutos. Se cambió un test existente (`comparacion.test.ts`, «con resultado de una falla vigente, también lo muestra»). | Corrección de #84 |

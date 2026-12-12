@@ -151,7 +151,8 @@ export interface EstadoAlEntrar {
 export type AccionAlEntrar = "consultar" | "mostrar" | "caducado";
 
 // Qué hace la pantalla al entrar (spec 4.1, paso 3). Un resultado sin `consultadaEn` no se sabe de cuándo es: se trata como vencido.
+// Una falla de la consulta entera (`timeout`, `sin_conexion`, `error_hub`) no es una cotización y no se guarda 30 minutos: se consulta de nuevo (SUP-18).
 export function alEntrar(estado: EstadoAlEntrar, ahora: number): AccionAlEntrar {
-  if (estado.resultado === undefined) return "consultar";
+  if (estado.resultado?.tipo !== "ok") return "consultar";
   return estado.consultadaEn !== undefined && vigente(estado.consultadaEn, ahora) ? "mostrar" : "caducado";
 }

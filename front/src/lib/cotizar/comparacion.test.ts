@@ -259,8 +259,16 @@ describe("vigencia de las cotizaciones (SUP-2)", () => {
       expect(alEntrar({ resultado, consultadaEn: CONSULTADA }, minutos(30))).toBe("caducado");
     });
 
-    it("con resultado de una falla vigente, también lo muestra", () => {
-      expect(alEntrar({ resultado: { tipo: "timeout" }, consultadaEn: CONSULTADA }, minutos(1))).toBe("mostrar");
+    it.each<ResultadoHub>([{ tipo: "timeout" }, { tipo: "sin_conexion" }, { tipo: "error_hub", status: 502 }])(
+      "con una falla de la consulta entera vigente («$tipo»), consulta de nuevo (SUP-18)",
+      (falla) => {
+        expect(alEntrar({ resultado: falla, consultadaEn: CONSULTADA }, minutos(1))).toBe("consultar");
+      },
+    );
+
+    it("con una respuesta del hub vigente en la que ninguna compañía cotiza, la muestra (SUP-18)", () => {
+      const ninguna = ok(fallado("No disponible"));
+      expect(alEntrar({ resultado: ninguna, consultadaEn: CONSULTADA }, minutos(1))).toBe("mostrar");
     });
 
     it("con resultado sin momento de consulta, lo trata como vencido", () => {
