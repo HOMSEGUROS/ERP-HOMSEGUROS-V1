@@ -10,7 +10,7 @@ import { HttpClient } from "../_shared/httpClient.ts";
 import { Orquestador } from "./orquestador.ts";
 import { ServicioCotizacion } from "./servicio.ts";
 import { ProvMercantilAndinaACL } from "./acl/mappers/prov_mercantil_andina.ts";
-import { Autenticador, autenticadorPorDefecto } from "./auth.ts";
+import { Autenticador, autenticadorPorDefecto } from "../_shared/auth.ts";
 
 const RAMOS = new Set(["automotor", "hogar"]);
 const COBERTURAS = new Set(["terceros", "terceros_completo", "todo_riesgo"]);

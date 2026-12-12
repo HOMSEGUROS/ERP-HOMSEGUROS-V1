@@ -7,7 +7,7 @@
 //     run --allow-net --allow-env --no-lock supabase/functions/cotizar/e2e_auth_local.ts
 // La anon key local sale de `supabase status`. Sale con código 1 si algún caso no da lo esperado.
 
-import { AutenticadorSupabase } from "./auth.ts";
+import { AutenticadorSupabase } from "../_shared/auth.ts";
 
 const url = Deno.env.get("API_URL");
 const anon = Deno.env.get("ANON_KEY");
