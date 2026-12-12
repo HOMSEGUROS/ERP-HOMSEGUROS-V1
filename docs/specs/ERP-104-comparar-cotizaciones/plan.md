@@ -108,7 +108,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 ### Fase 3, piezas de pantalla
 
 - [ ] **T-4. Tarjeta de compañía**
-  - **Qué:** vista pura `TarjetaCompania` con los cinco estados, una fila con casilla por plan, rótulos «Opción destacada» y «Alternativa», motivo de «No cotiza» o el motivo por defecto, y «Reintentar» en «No disponible» y «Sin respuesta», que llama a un `onReintentar`.
+  - **Qué:** vista pura `VistaTarjetaCompania` con los cinco estados, una fila con casilla por plan, rótulos «Opción destacada» y «Alternativa», motivo de «No cotiza» o el motivo por defecto, y «Reintentar» en «No disponible» y «Sin respuesta», que llama a un `onReintentar`.
   - **Archivos:** `front/src/components/cotizar/tarjeta-compania.tsx` (nuevo), `tarjeta-compania.test.tsx` (nuevo).
   - **Depende de:** T-1, frames verificados.
   - **Figma:** ver 2.1, fila T-4.
@@ -215,3 +215,4 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 | Fecha | Tarea | Nota |
 |---|---|---|
+| 2026-12-12 | T-4 | El componente se llama `VistaTarjetaCompania` y no `TarjetaCompania`, que es también el tipo de `comparacion.ts`. Sigue el nombre de `VistaFormularioCliente`. |

@@ -13,19 +13,25 @@ export type TarjetaVisible = DatosTarjeta | { estado: "cargando"; nombre: string
 
 type EstadoVisible = EstadoTarjeta | "cargando";
 
-// Textos y colores fijados por el frame (SUP-9). `detalle` es la línea bajo el nombre en los estados sin planes.
-const ESTADOS: Record<EstadoVisible, { etiqueta: string; badge: EstadoBadge; detalle?: string; reintentar: boolean }> = {
-  cargando: { etiqueta: "Cargando", badge: "info", detalle: "Consultando a la compañía…", reintentar: false },
-  listo: { etiqueta: "Listo", badge: "success", reintentar: false },
-  no_disponible: { etiqueta: "No disponible", badge: "danger", detalle: "La compañía devolvió un error.", reintentar: true },
-  sin_respuesta: { etiqueta: "Sin respuesta", badge: "warning", detalle: "No respondió a tiempo.", reintentar: true },
+// La línea bajo el nombre en los estados sin planes. `reintentar` vive acá y no en el estado: sin línea no hay dónde ponerlo.
+interface PieDeTarjeta {
+  texto: string;
+  reintentar: boolean;
+}
+
+// Textos y colores fijados por el frame (SUP-9).
+const ESTADOS: Record<EstadoVisible, { etiqueta: string; badge: EstadoBadge; pie?: PieDeTarjeta }> = {
+  cargando: { etiqueta: "Cargando", badge: "info", pie: { texto: "Consultando a la compañía…", reintentar: false } },
+  listo: { etiqueta: "Listo", badge: "success" },
+  no_disponible: { etiqueta: "No disponible", badge: "danger", pie: { texto: "La compañía devolvió un error.", reintentar: true } },
+  sin_respuesta: { etiqueta: "Sin respuesta", badge: "warning", pie: { texto: "No respondió a tiempo.", reintentar: true } },
   // No ofrece reintentar: el PAS lo corrige con «Volver» (CA-4).
-  no_cotiza: { etiqueta: "No cotiza", badge: "neutral", reintentar: false },
+  no_cotiza: { etiqueta: "No cotiza", badge: "neutral" },
 };
 
 const MOTIVO_NO_COTIZA = "El vehículo no se puede cotizar en esta compañía.";
 
-interface TarjetaCompaniaProps {
+interface VistaTarjetaCompaniaProps {
   tarjeta: TarjetaVisible;
   // Claves de los planes marcados (SUP-12) y la del más barato entre ellos (`destacada`).
   seleccion: readonly string[];
@@ -35,14 +41,17 @@ interface TarjetaCompaniaProps {
   onReintentar: () => void;
 }
 
-export function TarjetaCompania({ tarjeta, seleccion, destacada, onAlternarPlan, onReintentar }: TarjetaCompaniaProps) {
-  const { etiqueta, badge, detalle, reintentar } = ESTADOS[tarjeta.estado];
-  const planes = tarjeta.estado === "cargando" ? [] : tarjeta.planes;
+export function VistaTarjetaCompania({ tarjeta, seleccion, destacada, onAlternarPlan, onReintentar }: VistaTarjetaCompaniaProps) {
+  const { etiqueta, badge, pie } = ESTADOS[tarjeta.estado];
+  const cargando = tarjeta.estado === "cargando";
+  const planes = cargando ? [] : tarjeta.planes;
   const conMarcados = planes.some((p) => seleccion.includes(p.clave));
   const conDestacada = planes.some((p) => p.clave === destacada);
 
   return (
     <section
+      // Los lectores de pantalla saben que la tarjeta todavía no tiene su contenido.
+      aria-busy={cargando || undefined}
       className={cn(
         "flex w-full flex-col gap-2 rounded-xl border border-line bg-white px-3 py-2.5 lg:p-4",
         conMarcados && "border-2 border-primary",
@@ -76,10 +85,10 @@ export function TarjetaCompania({ tarjeta, seleccion, destacada, onAlternarPlan,
         <p className="text-[13px] leading-[18px] text-slate">{tarjeta.motivo || MOTIVO_NO_COTIZA}</p>
       )}
 
-      {detalle && (
+      {pie && (
         <div className="flex items-center gap-2 text-hint">
-          <p className="min-w-0 flex-1 text-xs leading-4">{detalle}</p>
-          {reintentar ? (
+          <p className="min-w-0 flex-1 text-xs leading-4">{pie.texto}</p>
+          {pie.reintentar ? (
             <BrandButton variant="secondary" className="h-7 w-auto shrink-0 px-3 text-xs leading-4" onClick={onReintentar}>
               Reintentar
             </BrandButton>
