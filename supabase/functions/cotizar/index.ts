@@ -41,3 +41,6 @@ export default async function handler(req: Request): Promise<Response> {
 
   return conCors(await handleCotizar(req));
 }
+
+// El runtime de Edge Functions solo atiende requests si el módulo llama a Deno.serve (ADR-005).
+Deno.serve(handler);

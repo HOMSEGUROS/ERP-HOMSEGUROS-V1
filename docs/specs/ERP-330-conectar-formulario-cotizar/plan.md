@@ -91,7 +91,7 @@ Los tamaños son estimaciones mías (inferido), no medidas. Cada una queda bajo 
 | 3 | `erp-330-token-sesion` | T-7 | `npm test`, mutation (`npm run mutation`), CodeQL | conformidad de Figma | 3 (`lib/auth/**`). `revisión-previa`, aprobación de otra persona |
 | 4 | `erp-330-cotizar-accion` | T-8 | `npm test`, lint, typecheck, build | 2 y 3 | 2 (`app/**`). Incluye acción de servidor que reenvía datos de cliente |
 | 5 | `erp-330-resultado-pantalla` | T-9, T-10, T-11 | `npm test`, build, E2E con hub falso | 4 y Figma aprobado | 2. Flujo crítico: E2E obligatorio. Espera tu revisión (cambia lo que ve el PAS) |
-| 6 | `erp-330-e2e-real` | T-12 | `npm run e2e -- cotizar-hub.spec.ts` contra hub local y apidev | 5 y PA-4 | 2 (`front/e2e/**`) |
+| 6 | `erp-330-e2e-real` | T-12 | `E2E_MERCANTIL_REAL=1 npm run e2e -- cotizar-hub.spec.ts` contra hub local y apidev | 5 y PA-4 | 3 (`supabase/functions/cotizar/index.ts`) y 2 (`front/e2e/**`) |
 
 Por pedido de Yaco, ninguna rebanada arranca antes de la conformidad sobre los frames, aunque las 1 a 4 no dependan de ellos. Después, las 1 y 2 pueden ir en paralelo (archivos distintos) y la 3 también. ERP-300 va aparte, después de la 3. La 4 espera a la 2 y a la 3, y la 5 a la 4 y a Figma.
 
@@ -161,7 +161,7 @@ Por pedido de Yaco, ninguna rebanada arranca antes de la conformidad sobre los f
 
 ### Fase 6, evidencia (rebanada 6)
 
-- [ ] **T-12. E2E.**
+- [x] **T-12. E2E.**
   - **Qué:** un hub falso para los estados (planes, parcial, error, timeout) y una corrida real contra el hub local y Mercantil apidev, con el mapa criterio a prueba. Los datos son de prueba (la política de evidencia prohíbe datos reales en videos).
   - **Archivos:** `front/e2e/cotizar-hub.spec.ts`, `front/e2e/fixtures/hub-falso.ts` (nuevos).
   - **Verificación:** `npm run e2e -- cotizar-hub.spec.ts` en escritorio y mobile. Video y trace a la rama `evidencia` (`PR-<n>/cotizar-hub-<proyecto>/`). La corrida real se hace pocas veces y solo tras PA-4.
@@ -217,3 +217,5 @@ No se verifica en este plan. Despliegue fuera de local, ERP-300, ERP-244, ERP-30
 | 2026-12-09 | T-9 a T-11 | Un solo PR por decisión de Yaco (el plan lo preveía así, aunque pasa de ~400 líneas). `Volver` en el resultado lleva a «Datos del asegurado» conservando al cliente y descartando vehículo y resultado (decisión de Yaco). `resultado` es opcional en `EstadoCotizacion` (ausente = sin respuesta) para no tocar los tests existentes. La guarda de disparo único vive en `lib/cotizar/consulta.ts` (un `WeakSet` por vehículo, sobrevive al doble montaje) y no en un `useRef`; `guardarResultado` ignora la respuesta si el vehículo cambió. No hay tests de componente con efectos (el repo no tiene jsdom ni testing-library y no se agregan dependencias): el efecto lo cubre el E2E. |
 | 2026-12-09 | T-11 | Desvío de verificación. Todavía no hay hub falso (T-12, rebanada 6): el E2E de esta rebanada corre contra el Supabase local sin la Edge Function servida, así que la consulta termina en «Ninguna compañía respondió». Los estados con planes, parcial y error se prueban con tests de la vista pura y se recorren de punta a punta en la rebanada 6. |
 | 2026-12-09 | T-10 | Hallazgo. El hub arma la vigencia como fecha de cotización más un mes (`calcularVigenciaHasta` en el ACL), no los seis meses del ejemplo de Figma, y `vigenciaDesde` es lo que devuelve Mercantil en `fecha_cotizacion`. La pantalla muestra lo que llega. Los textos, nombres y primas de los frames son ejemplos. |
+| 2026-12-09 | T-12 | Desvío. Sin hub falso: el E2E real contra apidev cubre el camino completo y los estados parcial y error ya se prueban con tests de la vista pura (decisión de Yaco). El spec `cotizar-hub.spec.ts` se omite sin `E2E_MERCANTIL_REAL=1`, porque cada corrida registra una cotización en apidev. Los videos van en la descripción del PR, no en la rama `evidencia`. |
+| 2026-12-09 | T-1 / T-12 | Hallazgo. `supabase/functions/cotizar/index.ts` exportaba el handler pero no llamaba a `Deno.serve`: con `supabase functions serve` toda llamada quedaba colgada. Se agregó `Deno.serve(handler)` (ADR-005), por eso la rebanada sube a nivel 3. Medido contra apidev con el Palio de ERP-327: 12 s y 21 s hasta 7 planes reales. Con el Gol de las notas el hub devuelve `proveedor no disponible` (sin diagnosticar). |
