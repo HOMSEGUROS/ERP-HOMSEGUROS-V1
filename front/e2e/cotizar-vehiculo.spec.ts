@@ -236,7 +236,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     });
   });
 
-  test.describe("pantalla del resultado (CA-9, CA-14, CA-16, CA-17)", () => {
+  test.describe("pantalla del resultado (CA-14, CA-16, CA-17)", () => {
     async function cargarVehiculoCompleto(page: Page) {
       await page.fill("input[name=patente]", "aa111aa");
       await page.getByRole("button", { name: "Continuar" }).click();
@@ -247,15 +247,29 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.locator("label:has-text('GNC')").click();
     }
 
-    test("muestra el cliente y el vehículo consultado (CA-9)", async ({ page }) => {
+    // ERP-104: la pantalla es «Comparar primas». Sin hub local la consulta falla y se ve «Ninguna cotiza» (CA-7).
+    // Cada consulta es una Server Action: una al entrar y una por «Reintentar» (CA-1, CA-3, CA-14).
+    test("«Comparar primas» sin hub muestra «Ninguna cotiza» y «Reintentar» consulta una sola vez (ERP-104)", async ({ page }) => {
       await llegarConClienteElegido(page);
       await cargarVehiculoCompleto(page);
+      const consultas: string[] = [];
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.headers()["next-action"]) consultas.push(new URL(r.url()).pathname);
+      });
       await page.getByRole("button", { name: "Calcular cotización" }).click();
       await page.waitForURL(/cotizar\/resultado/);
-      await expect(page.getByRole("heading", { name: "Resultado de la cotización" })).toBeVisible();
-      await expect(page.getByText("Ana Unoa")).toBeVisible();
-      await expect(page.getByText("AA111AA · Chevrolet Onix 1.2 LT · 2021", { exact: true })).toBeVisible();
-      await expect(page.getByText("Tandil (1425) · Comercial · Suma asegurada $ 1.500.000", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Comparar primas" })).toBeVisible();
+      const ninguna = page.getByText("Ninguna compañía devolvió una cotización.");
+      await expect(ninguna).toBeVisible({ timeout: 45_000 });
+      await expect(page.getByText("Mercantil Andina")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Armar propuesta" })).toBeDisabled();
+      expect(consultas).toEqual(["/cotizar/resultado"]);
+      // Sin hub la falla vuelve enseguida: se espera la respuesta de la consulta nueva, no el «Cargando» intermedio.
+      const reintento = page.waitForResponse((r) => r.request().method() === "POST" && !!r.request().headers()["next-action"], { timeout: 45_000 });
+      await page.getByRole("button", { name: "Reintentar" }).click();
+      await reintento;
+      await expect(ninguna).toBeVisible();
+      expect(consultas).toEqual(["/cotizar/resultado", "/cotizar/resultado"]);
     });
 
     test("los datos no se guardan en el navegador y recargar los pierde (CA-17)", async ({ page }) => {
@@ -275,7 +289,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await cargarVehiculoCompleto(page);
       await page.getByRole("button", { name: "Calcular cotización" }).click();
       await page.waitForURL(/cotizar\/resultado/);
-      await page.getByRole("button", { name: "Volver" }).click();
+      await page.getByRole("link", { name: "‹ Volver" }).click();
       await page.waitForURL(/cotizar\/asegurado/);
       // «Volver» conserva al cliente y descarta el vehículo y el resultado (decisión de Yaco, ERP-330).
       await expect(page.getByRole("heading", { name: "Datos del asegurado" })).toBeVisible();

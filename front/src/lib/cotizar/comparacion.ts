@@ -141,8 +141,7 @@ export function vigente(consultadaEn: number, ahora: number): boolean {
   return ahora - consultadaEn < VIGENCIA_COTIZACION_MS;
 }
 
-// Lo que `alEntrar` lee del estado. No usa `EstadoCotizacion` porque `consultadaEn` llega con la rebanada 2
-// (spec 4.3). Cuando exista, `EstadoCotizacion` encaja en este tipo sin cambios.
+// Lo que `alEntrar` lee del estado. `EstadoCotizacion` encaja en este tipo.
 export interface EstadoAlEntrar {
   resultado?: ResultadoHub;
   consultadaEn?: number;
