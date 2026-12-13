@@ -331,3 +331,5 @@ CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedid
 | 2026-12-06 | Versión inicial (borrador) | | |
 | 2026-12-10 | Reescrita sobre `cotizadorVehiculo` de ERP-330: pedido único, «Reintentar» global, reemplazo de `/cotizar/resultado`, estado con `seleccion` y `consultadaEn`. Se elimina SUP-3. Se cierra PA-1. Nuevos SUP-11 a SUP-17 y PA-6 a PA-9. | ERP-330 conectó el hub y Yaco decidió no consultar por compañía | |
 | 2026-12-12 | `alEntrar` consulta de nuevo ante una falla de la consulta entera. Se suma SUP-18 y se ajustan 4.1 paso 3 y CA-10. | Revisión del PR #84: la falla quedaba como resultado vigente 30 minutos. Se cambió un test existente (`comparacion.test.ts`, «con resultado de una falla vigente, también lo muestra»). | Corrección de #84 |
+| 2026-12-12 | Aprobada por Yaco | Revisión de la spec | #80 |
+| 2026-12-13 | Estado Aprobada e Implementada, criterios verificados marcados, referencias al CU-18 corregido (PR #94) | Cierre tras las rebanadas 1 a 7 | #95 |
