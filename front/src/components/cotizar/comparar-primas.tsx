@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cotizadorVehiculo } from "../../lib/cotizar";
 import { alEntrar, destacada as calcularDestacada, vistaDeComparacion, type VistaComparacion } from "../../lib/cotizar/comparacion";
@@ -17,6 +17,8 @@ import { VistaTarjetaCompania, type TarjetaVisible } from "./tarjeta-compania";
 
 const PROPUESTA = "/cotizar/propuesta";
 const ASEGURADO = "/cotizar/asegurado";
+// «Volver» abre el formulario con los datos del vehículo (RN-11, PA-8). El resultado queda hasta «Calcular cotización» (SUP-15).
+const VEHICULO = "/cotizar/vehiculo";
 
 interface VistaProps {
   vista: VistaComparacion;
@@ -28,7 +30,6 @@ interface VistaProps {
   onAlternarPlan: (clave: string) => void;
   onReintentar: () => void;
   onArmarPropuesta: () => void;
-  onVolver: () => void;
 }
 
 function tarjetasDe(vista: VistaComparacion): TarjetaVisible[] {
@@ -37,12 +38,12 @@ function tarjetasDe(vista: VistaComparacion): TarjetaVisible[] {
 }
 
 // Vista pura: no sabe del hub ni de la navegación. La prueban los tests por estado.
-export function VistaCompararPrimas({ vista, seleccion, destacada, caducado, onAlternarPlan, onReintentar, onArmarPropuesta, onVolver }: VistaProps) {
+export function VistaCompararPrimas({ vista, seleccion, destacada, caducado, onAlternarPlan, onReintentar, onArmarPropuesta }: VistaProps) {
   const ningunaCotiza = vista.tipo === "comparacion" && vista.ningunaCotiza;
   return (
     // En mobile el pie de «Armar propuesta» es fijo: el contenido deja su alto libre.
     <div className="flex flex-col items-start gap-3 pb-16 lg:gap-4 lg:pb-0">
-      <Encabezado volver={{ href: ASEGURADO, texto: "‹ Volver", onClick: onVolver }} titulo="Comparar primas" />
+      <Encabezado volver={{ href: VEHICULO, texto: "‹ Volver" }} titulo="Comparar primas" />
       {/* El frame de «Ninguna cotiza» no lleva subtítulo ni nota (212:3525, 212:4551). */}
       {!ningunaCotiza && (
         // 4 px bajo el título, como en el frame: compensa el espacio entre hijos de la columna.
@@ -96,14 +97,10 @@ export function CompararPrimas() {
   const [caducado, setCaducado] = useState(entrada.accion === "caducado");
   // Un resultado vencido o una falla de la consulta entera no se muestra mientras el efecto de abajo lo quita.
   const visible = entrada.accion !== "mostrar" && resultado === entrada.resultado ? undefined : resultado;
-  // «Volver» quita el vehículo y navega: sin esta marca, la redirección de abajo (hay cliente pero no vehículo)
-  // pisaría esa navegación y llevaría al formulario del vehículo. Se conserva el destino de ERP-330 hasta la rebanada 7.
-  const saliendo = useRef(false);
 
   useEffect(() => {
-    if (saliendo.current) return;
     if (!cliente) router.replace(ASEGURADO);
-    else if (!vehiculo) router.replace("/cotizar/vehiculo");
+    else if (!vehiculo) router.replace(VEHICULO);
   }, [cliente, vehiculo, router]);
 
   useEffect(() => {
@@ -130,10 +127,6 @@ export function CompararPrimas() {
       onAlternarPlan={(clave) => enviar({ tipo: "alternarPlan", clave })}
       onReintentar={() => enviar({ tipo: "quitarResultado" })}
       onArmarPropuesta={() => router.push(PROPUESTA)}
-      onVolver={() => {
-        saliendo.current = true;
-        enviar({ tipo: "quitarVehiculo" });
-      }}
     />
   );
 }

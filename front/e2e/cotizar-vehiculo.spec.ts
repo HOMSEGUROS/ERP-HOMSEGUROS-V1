@@ -272,6 +272,49 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       expect(consultas).toEqual(["/cotizar/resultado", "/cotizar/resultado"]);
     });
 
+    // ERP-104 CA-11, RN-11 y CA-9: «Volver» abre el formulario con los datos; el resultado queda hasta «Calcular cotización»,
+    // que consulta de nuevo con el vehículo corregido (SUP-15). Cada consulta es una Server Action, como en el test de arriba.
+    test("«‹ Volver» abre el formulario con los datos y «Calcular cotización» consulta de nuevo (ERP-104)", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      await cargarVehiculoCompleto(page);
+      const consultas: string[] = [];
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.headers()["next-action"]) consultas.push(r.postData() ?? "");
+      });
+      await page.getByRole("button", { name: "Calcular cotización" }).click();
+      await page.waitForURL(/cotizar\/resultado/);
+      await expect(page.getByText("Ninguna compañía devolvió una cotización.")).toBeVisible({ timeout: 45_000 });
+      expect(consultas).toHaveLength(1);
+
+      await page.getByRole("link", { name: "‹ Volver" }).click();
+      await page.waitForURL(/cotizar\/vehiculo/);
+      await expect(page.getByRole("heading", { name: "Cargá el vehículo" })).toBeVisible();
+      await expect(page.getByText("AA111AA", { exact: true })).toBeVisible();
+      await expect(page.locator("input[name=marca]")).toHaveValue("Chevrolet");
+      await expect(page.locator("input[name=modelo]")).toHaveValue("Onix 1.2 LT");
+      await expect(page.locator("input[name=anio]")).toHaveValue("2021");
+      await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
+      await expect(page.locator("input[name=localidad]")).toHaveValue("Tandil");
+      await expect(page.locator("input[name=sumaAsegurada]")).toHaveValue("1500000");
+      await expect(page.locator("select[name=uso]")).toHaveValue("comercial");
+      await expect(page.locator("input[name=gnc]")).toBeChecked();
+      await expect(page.locator("input[name=ceroKm]")).not.toBeChecked();
+      // Volver no consulta.
+      expect(consultas).toHaveLength(1);
+
+      await page.fill("input[name=codigoPostal]", "7000");
+      const nueva = page.waitForResponse((r) => r.request().method() === "POST" && !!r.request().headers()["next-action"], { timeout: 45_000 });
+      await page.getByRole("button", { name: "Calcular cotización" }).click();
+      await page.waitForURL(/cotizar\/resultado/);
+      await nueva;
+      await expect(page.getByText("Ninguna compañía devolvió una cotización.")).toBeVisible();
+      // Una sola consulta nueva, con el código postal corregido.
+      expect(consultas).toHaveLength(2);
+      expect(consultas[0]).toContain("1425");
+      expect(consultas[1]).toContain("7000");
+      expect(consultas[1]).not.toContain("1425");
+    });
+
     test("los datos no se guardan en el navegador y recargar los pierde (CA-17)", async ({ page }) => {
       await llegarConClienteElegido(page);
       await cargarVehiculoCompleto(page);
@@ -289,9 +332,12 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await cargarVehiculoCompleto(page);
       await page.getByRole("button", { name: "Calcular cotización" }).click();
       await page.waitForURL(/cotizar\/resultado/);
+      // «‹ Volver» abre el formulario con el vehículo (ERP-104 RN-11); su «Volver» lleva a «Datos del asegurado»
+      // con el cliente y descarta el vehículo.
       await page.getByRole("link", { name: "‹ Volver" }).click();
+      await page.waitForURL(/cotizar\/vehiculo/);
+      await page.getByRole("button", { name: "Volver" }).click();
       await page.waitForURL(/cotizar\/asegurado/);
-      // «Volver» conserva al cliente y descarta el vehículo y el resultado (decisión de Yaco, ERP-330).
       await expect(page.getByRole("heading", { name: "Datos del asegurado" })).toBeVisible();
       await expect(page.getByText("Ana Unoa")).toBeVisible();
       await page.getByRole("button", { name: "Elegir otro cliente" }).click();
