@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { decodificador as decodificadorPorDefecto } from "../../lib/cotizar";
 import { procesarPatente, type DecodificadorPatente } from "../../lib/cotizar/decodificador";
 import { RAMOS } from "../../lib/cotizar/ramos";
-import { fusionarDecodificado, type ValoresFormularioVehiculo } from "../../lib/cotizar/vehiculo";
+import { fusionarDecodificado, type ValoresFormularioVehiculo, type VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
 import { useCotizacion } from "./cotizacion-provider";
@@ -55,20 +55,37 @@ export function VistaCargarVehiculo({ ramo, patente, error, decodificando, onCam
   );
 }
 
-// CU-17 pasos 1 a 3 y paso a la etapa 2.
+// El vehículo ya cargado, escrito como lo ve el formulario.
+function valoresDe(vehiculo: VehiculoCotizacion): ValoresFormularioVehiculo {
+  return {
+    marca: vehiculo.marca,
+    modelo: vehiculo.modelo,
+    anio: String(vehiculo.anio),
+    codigoPostal: vehiculo.codigoPostal,
+    localidad: vehiculo.localidad,
+    sumaAsegurada: String(vehiculo.sumaAsegurada),
+    uso: vehiculo.uso,
+    gnc: vehiculo.gnc,
+    ceroKm: vehiculo.ceroKm,
+  };
+}
+
+// CU-17 pasos 1 a 3 y paso a la etapa 2. Con un vehículo ya cargado («Volver» desde «Comparar primas»)
+// arranca en la etapa 2 con sus datos (ERP-104 RN-11, CU-17 `4b`).
 export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { decodificador?: DecodificadorPatente }) {
   const { estado, enviar } = useCotizacion();
   const router = useRouter();
   const cliente = estado.cliente;
   const ramo = RAMOS.find((r) => r.id === estado.ramo);
+  const cargado = estado.vehiculo;
 
-  const [etapa, setEtapa] = useState<EtapaVehiculo>("patente");
+  const [etapa, setEtapa] = useState<EtapaVehiculo>(cargado ? "formulario" : "patente");
   // Lo escrito en el campo de la etapa 1.
   const [patente, setPatente] = useState("");
   // La patente ya confirmada. Los valores del formulario viven acá para que
   // «Cambiar patente» conserve código postal, uso, GNC, 0 km y suma (SUP-2).
-  const [patenteConfirmada, setPatenteConfirmada] = useState("");
-  const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => valoresIniciales(null));
+  const [patenteConfirmada, setPatenteConfirmada] = useState(cargado?.patente ?? "");
+  const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => (cargado ? valoresDe(cargado) : valoresIniciales(null)));
   const [error, setError] = useState<string | undefined>();
   const [decodificando, setDecodificando] = useState(false);
   // Un doble toque en «Continuar» no lanza dos decodificaciones, y un pedido

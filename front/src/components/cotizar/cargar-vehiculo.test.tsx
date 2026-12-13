@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import type { ClienteCotizacion } from "../../lib/cotizar/estado";
+import type { VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
 import { CargarVehiculo, ERROR_PATENTE, VistaCargarVehiculo } from "./cargar-vehiculo";
 import { CotizacionProvider } from "./cotizacion-provider";
 
@@ -78,5 +79,51 @@ describe("CargarVehiculo (CA-1)", () => {
       </CotizacionProvider>,
     );
     expect(h).toBe("");
+  });
+});
+
+// ERP-104 CA-11 y RN-11: «Volver» desde «Comparar primas» abre el formulario con los datos del vehículo cargado.
+describe("CargarVehiculo con un vehículo ya cargado (ERP-104 CA-11, RN-11)", () => {
+  const VEHICULO: VehiculoCotizacion = {
+    patente: "AB123CD", marca: "Chevrolet Argentina", modelo: "Onix Plus", anio: 2022, codigoPostal: "1425", localidad: "Tandil",
+    uso: "comercial", gnc: true, ceroKm: false, sumaAsegurada: 1500000,
+  };
+  const h = renderToStaticMarkup(
+    <CotizacionProvider inicial={{ ramo: "automotor", cliente: CLIENTE, vehiculo: VEHICULO }}>
+      <CargarVehiculo />
+    </CotizacionProvider>,
+  );
+
+  it("arranca en el formulario con la patente confirmada, sin el campo de la etapa 1", () => {
+    expect(h).toContain("AB123CD");
+    expect(h).toContain("Cambiar patente");
+    expect(h).toContain("Calcular cotización");
+    expect(h).not.toContain('name="patente"');
+  });
+
+  it("cada campo muestra el valor del vehículo cargado", () => {
+    for (const [campo, valor] of [
+      ["marca", "Chevrolet Argentina"],
+      ["modelo", "Onix Plus"],
+      ["anio", "2022"],
+      ["codigoPostal", "1425"],
+      ["localidad", "Tandil"],
+      ["sumaAsegurada", "1500000"],
+    ]) {
+      expect(h).toMatch(new RegExp(`<input[^>]*name="${campo}"[^>]*value="${valor}"|<input[^>]*value="${valor}"[^>]*name="${campo}"`));
+    }
+    expect(h).toMatch(/<option value="comercial" selected="">/);
+    expect(h).toMatch(/<input[^>]*name="gnc"[^>]*checked=""/);
+    expect(h).not.toMatch(/<input[^>]*name="ceroKm"[^>]*checked=""/);
+  });
+
+  it("sin vehículo cargado arranca en la patente vacía", () => {
+    const vacio = renderToStaticMarkup(
+      <CotizacionProvider inicial={{ ramo: "automotor", cliente: CLIENTE, vehiculo: null }}>
+        <CargarVehiculo />
+      </CotizacionProvider>,
+    );
+    expect(vacio).toMatch(/<input[^>]*name="patente"[^>]*value=""/);
+    expect(vacio).not.toContain("Calcular cotización");
   });
 });

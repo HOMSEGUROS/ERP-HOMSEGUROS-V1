@@ -30,7 +30,7 @@ const CARGANDO: VistaComparacion = { tipo: "cargando", companias: [MERCANTIL] };
 
 type Opciones = Partial<{ seleccion: string[]; destacada: string | null; caducado: boolean }>;
 const props = (vista: VistaComparacion, { seleccion = [], destacada = null, caducado = false }: Opciones = {}) => ({
-  vista, seleccion, destacada, caducado, onAlternarPlan: vi.fn(), onReintentar: vi.fn(), onArmarPropuesta: vi.fn(), onVolver: vi.fn(),
+  vista, seleccion, destacada, caducado, onAlternarPlan: vi.fn(), onReintentar: vi.fn(), onArmarPropuesta: vi.fn(),
 });
 const html = (vista: VistaComparacion, o: Opciones = {}) => renderToStaticMarkup(<VistaCompararPrimas {...props(vista, o)} />);
 
@@ -47,9 +47,9 @@ const CADUCADO = "Los precios caducaron. Estamos consultando de nuevo a las comp
 describe("cargando (CA-1, RN-4)", () => {
   const h = html(CARGANDO);
 
-  it("título, «‹ Volver» a «Datos del asegurado» y «Armar propuesta»", () => {
+  it("título, «‹ Volver» al formulario del vehículo (RN-11) y «Armar propuesta»", () => {
     expect(h).toMatch(/<h1[^>]*>Comparar primas<\/h1>/);
-    expect(h).toMatch(/<a[^>]*href="\/cotizar\/asegurado"[^>]*>‹ Volver<\/a>/);
+    expect(h).toMatch(/<a[^>]*href="\/cotizar\/vehiculo"[^>]*>‹ Volver<\/a>/);
     expect(texto(h)).toContain("Armar propuesta");
   });
 
