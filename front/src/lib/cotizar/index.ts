@@ -14,5 +14,5 @@ export const clientesRepo: ClientesRepo = new ClientesRepoRemoto();
 export const decodificador: DecodificadorPatente = new DecodificadorPatenteEjemplo();
 
 // Consulta al hub de cotizaciones por el vehículo (ERP-330). Sale por una Server Action: el token del PAS
-// y la URL del hub no pasan por el navegador. Nada de la pantalla lo usa todavía (rebanada 5).
+// y la URL del hub no pasan por el navegador. Lo usa la pantalla «Comparar primas» (ERP-104).
 export const cotizadorVehiculo: CotizadorVehiculo = new CotizadorVehiculoRemoto();
