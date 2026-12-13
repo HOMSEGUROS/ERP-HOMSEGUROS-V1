@@ -225,14 +225,14 @@ El momento se toma al guardar la respuesta, no al enviar el pedido. La diferenci
 | RN-8 | Entre los marcados, el de menor precio es «Opción destacada». Los demás son «Alternativa». | CU-18 RN_8 |
 | RN-9 | Una cotización es una oferta ajena que caduca. No es una póliza ni obliga a emitirla. | CU-18 RN_9 |
 | RN-10 | Cambiar el cliente o los datos del vehículo invalida las cotizaciones y la selección. | CU-18 RN_10 |
-| RN-11 | «Volver» desde la comparación abre el formulario del vehículo con los datos cargados (PA-8). | CU-18 RN_12 (primera) |
-| RN-12 | Las coberturas se muestran con un nombre común. Hasta tener la tabla, se muestra el texto del plan (PA-3). | CU-18 RN_12 (segunda) |
+| RN-11 | «Volver» desde la comparación abre el formulario del vehículo con los datos cargados (PA-8). | CU-18 RN_12 |
+| RN-12 | Las coberturas se muestran con un nombre común. Hasta tener la tabla, se muestra el texto del plan (PA-3). | CU-18 RN_15 |
 | RN-13 | Consultar y marcar no se audita. | CU-18 RN_13 |
 | RN-14 | Un plan con `estimado: true` nunca es marcable. | ADR-012 |
 | RN-15 | «Reintentar» repite la consulta entera. Cada consulta registra otra cotización real en cada compañía que la soporta. | Decisión de Yaco (2026-12-10), `APIS/MercantilAndina/WIRE-REAL.md:104` |
 | RN-16 | No hay dos consultas a la vez para el mismo vehículo, aunque la pantalla se monte dos veces o el PAS toque dos veces. | ERP-330 D-2, `consulta.ts:9-12` |
 
-El CU numera dos reglas como `RN_12`. Esta spec las separa en RN-11 y RN-12. CU-18 `3a.4` y `3b.4` dicen «vuelve a consultar solo a esa compañía». RN-15 se aparta de eso (PA-7).
+El CU numeraba dos reglas como `RN_12`; la segunda pasó a `RN_15` y la spec la llama RN-12. CU-18 `3a.4`, `3b.4` y `4a.3` decían «vuelve a consultar solo a esa compañía»; ya dicen que consulta a todas, como RN-15 (PA-7). Corregido en el PR de documentos de PA-5.
 
 ## 6. Casos borde y manejo de errores
 

@@ -19,14 +19,14 @@
 3a.1. La API de la compañía devuelve un error
 3a.2. El sistema pasa su tarjeta a "No disponible" y no muestra precio
 3a.3. El PAS puede marcar las demás cotizaciones, o selecciona "Reintentar" en esa tarjeta
-3a.4. Si reintenta, el sistema vuelve a consultar solo a esa compañía
+3a.4. Si reintenta, el sistema vuelve a consultar a todas las compañías, porque la consulta es una sola, y descarta la selección
 3a.5. **IR A (3)**
 
 `3b. Una compañía no responde a tiempo`
 3b.1. La compañía excede el tiempo máximo de espera
 3b.2. El sistema pasa su tarjeta a "Sin respuesta" y la comparación queda parcial
-3b.3. El PAS puede seguir con las compañías que respondieron o reintentar esa
-3b.4. Si reintenta, el sistema vuelve a consultar solo a esa compañía
+3b.3. El PAS puede seguir con las compañías que respondieron o reintentar
+3b.4. Si reintenta, el sistema vuelve a consultar a todas las compañías, porque la consulta es una sola, y descarta la selección
 3b.5. **IR A (3)**
 
 `3c. Una compañía rechaza el riesgo`
@@ -44,17 +44,17 @@
 `4a. Ninguna compañía cotiza`
 4a.1. Todas las compañías quedaron en "No disponible", "Sin respuesta" o "No cotiza"
 4a.2. El sistema informa que no hay cotizaciones y deja deshabilitado "Armar propuesta"
-4a.3. El PAS reintenta las compañías que fallaron o no respondieron, y el sistema vuelve a consultarlas
+4a.3. El PAS reintenta y el sistema vuelve a consultar a todas las compañías
 4a.4. **IR A (3)**
 
-`4a.3. El PAS decide no reintentar`
-4a.3.1. El PAS corrige el vehículo o el cliente
-4a.3.2. **IR A (6a)**
+`4b. El PAS decide no reintentar y corrige el riesgo`
+4b.1. El PAS corrige el vehículo o el cliente
+4b.2. **IR A (6a)**
 
-`4a.3. El PAS decide no reintentar (sale)`
-4a.3.1. El PAS sale sin continuar
-4a.3.2. La cotización queda "En curso" (REF CU-12-Multicotizador_Guardar_y_Retomar_Cotizacion)
-4a.3.3. **FIN**
+`4c. El PAS decide no reintentar y sale`
+4c.1. El PAS sale sin continuar
+4c.2. La cotización queda "En curso" (REF CU-12-Multicotizador_Guardar_y_Retomar_Cotizacion)
+4c.3. **FIN**
 
 `6a. El PAS corrige el riesgo`
 6a.1. El PAS vuelve a la carga del vehículo (REF CU-17-AUT-Multicotizador_Cargar_Riesgo) o a los datos del cliente (REF CU-10-Multicotizador_Seleccionar_o_Crear_Cliente)
@@ -97,9 +97,9 @@ RN_9: Una cotización de una compañía es una oferta ajena que caduca. No es un
 RN_10: Cambiar el cliente o los datos del vehículo invalida las cotizaciones obtenidas. Hay que volver a consultar.
 RN_11: Retomar una cotización "En curso" vuelve a consultar a las compañías, porque solo conserva el riesgo y no los precios (REF CU-12-Multicotizador_Guardar_y_Retomar_Cotizacion).
 RN_12: Una vez dadas las cotizaciones de las compañías, "Volver" abre el formulario de carga del bien con los campos que el PAS cargó. Esos datos persisten en la caché de ese cliente (REF CU-17, CU-10).
-RN_12: Las coberturas de todas las compañías se muestran con un nombre común, por ejemplo "Terceros completo", para que sean comparables.
 RN_13: Consultar a las compañías y marcar cotizaciones no se audita como acción del PAS. La auditoría empieza al generar la propuesta (REF CU 13, CU 51).
 RN_14: Cómo se comunica el sistema con cada compañía (autenticación, formato de los mensajes, tiempos y reintentos) se define en las especificaciones técnicas, no en este caso.
+RN_15: Las coberturas de todas las compañías se muestran con un nombre común, por ejemplo "Terceros completo", para que sean comparables.
 
 *Supuestos a confirmar*
 SUP_1: Estimado mientras responde la compañía. Si se incorpora, hay que dejar claro que es un valor aproximado y no una cotización, y que no se puede marcar ni enviar. Hoy el prototipo muestra "—" mientras espera.
