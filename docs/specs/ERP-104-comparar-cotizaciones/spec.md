@@ -6,7 +6,7 @@
 | **Épica** | Multicotizador (ERP-238, feature `F-multicotizador-auto`, ver `docs/specs/INDEX.md`) |
 | **CU origen** | CU-18 `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-18-AUT-Multicotizador_Comparar_Cotizaciones.md` |
 | **Tipo** | Pantalla/UI |
-| **Estado** | Borrador. Todos los SUP y PA están respondidos el 2026-12-10. Falta la revisión y aprobación de Yaco para pasar a Aprobada. |
+| **Estado** | Aprobada por Yaco el 2026-12-12 (PR #80). Implementada en las rebanadas 1 a 7 (#84, #87, #89 a #93). |
 | **Autor** | Yaco con IA |
 | **Revisor** | Pendiente |
 | **Fecha** | 2026-12-10 (reescrita sobre el código de ERP-330; versión inicial del 2026-12-06) |
@@ -20,7 +20,7 @@
 - El estado reusa `resultado` y suma `seleccion` y `consultadaEn`. Cambiar ramo, cliente o vehículo los borra.
 - Solo front, nivel 2. No toca `supabase/functions/**` ni agrega dependencias.
 - Riesgo principal. Los frames «Parcial» y «Reintentando» y el «Reintentar» por tarjeta no coinciden con un pedido único (PA-6). CA-3 se aparta del criterio de Jira y del CU (PA-7).
-- Respondidos el 2026-12-10: SUP-11 a SUP-17 y PA-6 a PA-9. Quedan pendientes fuera de la spec: actualizar el criterio en Jira (PA-7) y corregir el CU en un PR aparte (PA-5, PA-7).
+- Respondidos el 2026-12-10: SUP-11 a SUP-17 y PA-6 a PA-9. Hecho el 2026-12-13: el criterio de ERP-104 en Jira se actualizó (PA-7) y el CU-18 se corrige en el PR #94 (PA-5, PA-7).
 
 ## 1. Contexto y objetivo
 
@@ -259,20 +259,20 @@ El CU numeraba dos reglas como `RN_12`; la segunda pasó a `RN_15` y la spec la 
 
 CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedido único. CA-3 se aparta del texto de Jira (PA-7). CA-9 a CA-14 salen del CU y de ERP-330.
 
-- [ ] CA-1: Con cliente y vehículo cargados y sin resultado vigente, al entrar a «Comparar primas» sale una sola llamada a `cotizadorVehiculo.cotizar`. Mientras dura, las tarjetas de `COMPANIAS_CONSULTADAS` están en «Cargando» y «Volver» responde.
-- [ ] CA-2: Hay una tarjeta por cada `proveedorId` de la respuesta. Cada una muestra «Listo» con cobertura y precio mensual, «No disponible», «Sin respuesta» o «No cotiza», según la tabla de 4.
-- [ ] CA-3: Si una compañía falla o no responde, la comparación queda parcial y el PAS puede marcar las demás. «Reintentar» hace una sola consulta nueva a todas las compañías, vuelve todas las tarjetas a «Cargando» y borra la selección.
-- [ ] CA-4: Una compañía que rechaza el riesgo muestra «No cotiza» con el motivo, o el motivo por defecto, y no ofrece «Reintentar».
-- [ ] CA-5: Solo se pueden marcar planes de tarjetas «Listo» y nunca uno con `estimado: true`. Sin planes marcados, «Armar propuesta» está deshabilitado.
-- [ ] CA-6: Entre los marcados, el de menor precio muestra «Opción destacada» y los demás «Alternativa». Con empate gana el primero de la respuesta.
-- [ ] CA-7: Si ninguna compañía cotiza, incluidas las fallas de la consulta entera y la lista vacía, la pantalla muestra el aviso de «Ninguna cotiza» y «Armar propuesta» está deshabilitado.
-- [ ] CA-8: «Armar propuesta» conserva la selección y navega a `/cotizar/propuesta`, que muestra los planes elegidos.
-- [ ] CA-9: Cambiar ramo, cliente o vehículo borra resultado, selección y `consultadaEn`. «Calcular cotización» vuelve a consultar.
-- [ ] CA-10: Al volver desde la propuesta antes de 30 minutos, la pantalla muestra las cotizaciones y la selección sin llamar a `cotizar`. Si lo guardado es una falla de la consulta entera, consulta de nuevo aunque no hayan pasado 30 minutos (SUP-18). Después de 30 minutos avisa que los precios caducaron y consulta de nuevo.
-- [ ] CA-11: «Volver» abre «Cargá el vehículo» en el formulario, con los datos del vehículo cargado (confirmado en PA-8).
-- [ ] CA-12: Una respuesta para un vehículo que ya no es el actual no cambia el resultado ni la selección.
-- [ ] CA-13: Consultar y marcar no escribe nada en base, almacenamiento del navegador ni auditoría.
-- [ ] CA-14: Montar la pantalla dos veces o tocar «Reintentar» dos veces produce una sola llamada a `cotizar`.
+- [x] CA-1: Con cliente y vehículo cargados y sin resultado vigente, al entrar a «Comparar primas» sale una sola llamada a `cotizadorVehiculo.cotizar`. Mientras dura, las tarjetas de `COMPANIAS_CONSULTADAS` están en «Cargando» y «Volver» responde.
+- [x] CA-2: Hay una tarjeta por cada `proveedorId` de la respuesta. Cada una muestra «Listo» con cobertura y precio mensual, «No disponible», «Sin respuesta» o «No cotiza», según la tabla de 4.
+- [x] CA-3: Si una compañía falla o no responde, la comparación queda parcial y el PAS puede marcar las demás. «Reintentar» hace una sola consulta nueva a todas las compañías, vuelve todas las tarjetas a «Cargando» y borra la selección.
+- [x] CA-4: Una compañía que rechaza el riesgo muestra «No cotiza» con el motivo, o el motivo por defecto, y no ofrece «Reintentar».
+- [x] CA-5: Solo se pueden marcar planes de tarjetas «Listo» y nunca uno con `estimado: true`. Sin planes marcados, «Armar propuesta» está deshabilitado.
+- [x] CA-6: Entre los marcados, el de menor precio muestra «Opción destacada» y los demás «Alternativa». Con empate gana el primero de la respuesta.
+- [x] CA-7: Si ninguna compañía cotiza, incluidas las fallas de la consulta entera y la lista vacía, la pantalla muestra el aviso de «Ninguna cotiza» y «Armar propuesta» está deshabilitado.
+- [x] CA-8: «Armar propuesta» conserva la selección y navega a `/cotizar/propuesta`, que muestra los planes elegidos. (por tests unitarios: el botón llama a la navegación y la propuesta muestra los elegidos; sin E2E de la navegación real)
+- [x] CA-9: Cambiar ramo, cliente o vehículo borra resultado, selección y `consultadaEn`. «Calcular cotización» vuelve a consultar.
+- [x] CA-10: Al volver desde la propuesta antes de 30 minutos, la pantalla muestra las cotizaciones y la selección sin llamar a `cotizar`. Si lo guardado es una falla de la consulta entera, consulta de nuevo aunque no hayan pasado 30 minutos (SUP-18). Después de 30 minutos avisa que los precios caducaron y consulta de nuevo. (por tests unitarios de `alEntrar` y del contenedor; sin E2E)
+- [x] CA-11: «Volver» abre «Cargá el vehículo» en el formulario, con los datos del vehículo cargado (confirmado en PA-8).
+- [x] CA-12: Una respuesta para un vehículo que ya no es el actual no cambia el resultado ni la selección.
+- [ ] CA-13: Consultar y marcar no escribe nada en base, almacenamiento del navegador ni auditoría. (sin prueba explícita: ningún código de esta historia escribe en base ni almacenamiento, pero falta un test o una revisión de QA que lo demuestre)
+- [x] CA-14: Montar la pantalla dos veces o tocar «Reintentar» dos veces produce una sola llamada a `cotizar`.
 
 > «Retomar una cotización En curso vuelve a consultar», último criterio de vigencia en Jira, depende de CU-12 y queda fuera hasta ERP-93 (SUP-8).
 
@@ -331,3 +331,5 @@ CA-1 a CA-8 salen de los criterios de Jira en el mismo orden, adaptados al pedid
 | 2026-12-06 | Versión inicial (borrador) | | |
 | 2026-12-10 | Reescrita sobre `cotizadorVehiculo` de ERP-330: pedido único, «Reintentar» global, reemplazo de `/cotizar/resultado`, estado con `seleccion` y `consultadaEn`. Se elimina SUP-3. Se cierra PA-1. Nuevos SUP-11 a SUP-17 y PA-6 a PA-9. | ERP-330 conectó el hub y Yaco decidió no consultar por compañía | |
 | 2026-12-12 | `alEntrar` consulta de nuevo ante una falla de la consulta entera. Se suma SUP-18 y se ajustan 4.1 paso 3 y CA-10. | Revisión del PR #84: la falla quedaba como resultado vigente 30 minutos. Se cambió un test existente (`comparacion.test.ts`, «con resultado de una falla vigente, también lo muestra»). | Corrección de #84 |
+| 2026-12-12 | Aprobada por Yaco | Revisión de la spec | #80 |
+| 2026-12-13 | Estado Aprobada e Implementada, criterios verificados marcados, referencias al CU-18 corregido (PR #94) | Cierre tras las rebanadas 1 a 7 | #95 |

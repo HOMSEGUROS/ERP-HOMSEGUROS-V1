@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | [`spec.md`](spec.md) (aprobada por Yaco el 2026-12-12, PR #80; este plan no se mergea hasta que ese PR esté mergeado) |
 | **US** | ERP-104 |
-| **Estado** | Borrador |
+| **Estado** | Ejecutado. Las 7 rebanadas están en `main` (2026-12-13) |
 | **Autor** | Yaco con IA |
 | **Revisor** | Pendiente |
 
@@ -25,13 +25,13 @@ Primero lo puro, que todo lo demás consume y se prueba sin navegador. Son tarje
 
 ## 2. Antes de empezar
 
-- [x] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas. Aprobada por Yaco el 2026-12-12. Falta el merge del PR #80.
-- [ ] PA-7 respondida y el criterio de ERP-104 actualizado en Jira con tu confirmación. CA-3 cambia «Reintentar solo esa tarjeta» por un reintento global.
+- [x] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas. Aprobada por Yaco el 2026-12-12 y mergeada en el PR #80.
+- [x] PA-7 respondida y el criterio de ERP-104 actualizado en Jira el 2026-12-13, por pedido de Yaco. CA-3 cambia «Reintentar solo esa tarjeta» por un reintento global.
 - [x] Frames de «Comparar primas» aprobados por Yaco el 2026-12-09 (ver 2.1). PA-6 decide cómo se leen «Parcial», «Reintentando» y el «Reintentar» por tarjeta.
 - [x] ERP-101 y ERP-330 hasta su rebanada 5 en `main` (`3f36fbb`, `efd850e`). Nada de este plan los espera.
-- [ ] Hub falso de ERP-330 T-12 disponible, o aceptado que el E2E de la rebanada 5 cubra solo «Ninguna cotiza» (ver riesgos).
-- [ ] Antes de las rebanadas con rutas (4, 5, 7), leer la guía de Next en `front/node_modules/next/dist/docs/` (regla de `CLAUDE.md`).
-- [ ] Una rama y un worktree por rebanada, desde `origin/main`. La spec va en `erp-104-spec-comparar` y el plan en su propio PR, porque la spec toca una integración (`docs/guia-spec-driven.md`, paso 5).
+- [x] Hub falso de ERP-330 T-12 no existe. Se aceptó que el E2E de la rebanada 5 cubra solo «Ninguna cotiza» (ver riesgos).
+- [x] Antes de las rebanadas con rutas (4, 5, 7), leer la guía de Next en `front/node_modules/next/dist/docs/` (regla de `CLAUDE.md`).
+- [x] Una rama y un worktree por rebanada, desde `origin/main`. La spec va en `erp-104-spec-comparar` y el plan en su propio PR, porque la spec toca una integración (`docs/guia-spec-driven.md`, paso 5).
 
 ### 2.1 Figma por tarea de front
 
@@ -82,14 +82,14 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ### Fase 1, lógica pura
 
-- [ ] **T-1. Tarjetas y traducción de la respuesta**
+- [x] **T-1. Tarjetas y traducción de la respuesta**
   - **Qué:** tipos `EstadoTarjeta`, `PlanComparable`, `TarjetaCompania`, `VistaComparacion` y la función `vistaDeComparacion(resultado?)` según las dos tablas de la spec (4, «Traducción»). Agrupa por `proveedorId` en el orden de la respuesta. Las fallas de la consulta entera usan `COMPANIAS_CONSULTADAS`.
   - **Archivos:** `front/src/lib/cotizar/comparacion.ts` (nuevo), `comparacion.test.ts` (nuevo).
   - **Depende de:** ninguna.
   - **Cubre:** CA-2, CA-4, CA-7, RN-4, RN-5, RN-14.
   - **Verificación:** un test por fila de cada tabla. Grupo con planes válidos y con error, cada texto de error, estimado sin error, prima 0, lista vacía, `timeout`, `sin_conexion`, `error_hub`, dos compañías en orden y `ningunaCotiza`. `npm test -- comparacion` pasa.
 
-- [ ] **T-2. Claves, destacada, vigencia y qué hacer al entrar**
+- [x] **T-2. Claves, destacada, vigencia y qué hacer al entrar**
   - **Qué:** clave de plan (SUP-12), `planesElegidos`, `destacada` (menor prima, empate por orden de la respuesta), `VIGENCIA_COTIZACION_MS`, `vigente(consultadaEn, ahora)` y `alEntrar(estado, ahora)`.
   - **Archivos:** `front/src/lib/cotizar/comparacion.ts`, `comparacion.test.ts`.
   - **Depende de:** T-1.
@@ -98,7 +98,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ### Fase 2, estado
 
-- [ ] **T-3. Selección y momento de la consulta**
+- [x] **T-3. Selección y momento de la consulta**
   - **Qué:** `seleccion?` y `consultadaEn?` en `EstadoCotizacion`. `guardarResultado` suma `en` y borra la selección. `quitarResultado` y `sinResultado` borran los dos campos. Acción nueva `alternarPlan` que ignora claves que no son de un plan «Listo» del resultado actual. En `resultado-cotizacion.tsx` se agrega `en: Date.now()` al despacho existente, para que compile.
   - **Archivos:** `front/src/lib/cotizar/estado.ts`, `estado.test.ts`, `front/src/components/cotizar/resultado-cotizacion.tsx`.
   - **Depende de:** T-2.
@@ -107,7 +107,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ### Fase 3, piezas de pantalla
 
-- [ ] **T-4. Tarjeta de compañía**
+- [x] **T-4. Tarjeta de compañía**
   - **Qué:** vista pura `VistaTarjetaCompania` con los cinco estados, una fila con casilla por plan, rótulos «Opción destacada» y «Alternativa», motivo de «No cotiza» o el motivo por defecto, y «Reintentar» en «No disponible» y «Sin respuesta», que llama a un `onReintentar`.
   - **Archivos:** `front/src/components/cotizar/tarjeta-compania.tsx` (nuevo), `tarjeta-compania.test.tsx` (nuevo).
   - **Depende de:** T-1, frames verificados.
@@ -115,7 +115,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
   - **Cubre:** CA-2, CA-4, CA-5, CA-6, RN-4, RN-6.
   - **Verificación:** tests con `renderToStaticMarkup` por estado. Sin botón en «Listo», «Cargando» ni «No cotiza». Casilla solo en «Listo». El motivo se escapa como texto. `npm test -- tarjeta-compania` pasa.
 
-- [ ] **T-5. Propuesta provisoria**
+- [x] **T-5. Propuesta provisoria**
   - **Qué:** ruta `/cotizar/propuesta` con `verifySession` y rol PAS, igual que `resultado/page.tsx`. Muestra los planes elegidos con su compañía y precio, avisa que armar la propuesta viene después y tiene «Volver» a `/cotizar/resultado`. Sin selección vuelve a `/cotizar/resultado`. Nada enlaza a esta ruta hasta la rebanada 5.
   - **Archivos:** `front/src/app/(app)/cotizar/propuesta/page.tsx`, `page.test.tsx`, `front/src/components/cotizar/propuesta-provisoria.tsx`, `propuesta-provisoria.test.tsx` (nuevos).
   - **Depende de:** T-3.
@@ -125,7 +125,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ### Fase 4, pantalla
 
-- [ ] **T-6. Vista pura de «Comparar primas»**
+- [x] **T-6. Vista pura de «Comparar primas»**
   - **Qué:** `VistaCompararPrimas` con título, subtítulo, nota de precio, aviso de precios caducados, aviso de «Ninguna cotiza», grilla de tarjetas, «‹ Volver» y «Armar propuesta» deshabilitado sin selección. Recibe `VistaComparacion`, `seleccion`, la destacada y los callbacks.
   - **Archivos:** `front/src/components/cotizar/comparar-primas.tsx` (nuevo), `comparar-primas.test.tsx` (nuevo).
   - **Depende de:** T-4.
@@ -133,7 +133,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
   - **Cubre:** CA-1, CA-2, CA-5, CA-6, CA-7, RN-3, RN-7.
   - **Verificación:** tests por estado de la vista. Cargando sin «Armar propuesta» habilitado, con selección y destacada, fallas con tarjetas «Listo», ninguna cotiza y precios caducados.
 
-- [ ] **T-7. Contenedor y ruta**
+- [x] **T-7. Contenedor y ruta**
   - **Qué:** `CompararPrimas` lee el estado, aplica `alEntrar`, consulta con `consultarCotizacion(vehiculo, cotizadorVehiculo)` y guarda con `guardarResultado` y `en: Date.now()`. «Reintentar» despacha `quitarResultado`. Las casillas despachan `alternarPlan`. «Armar propuesta» navega a `/cotizar/propuesta`. «Volver» conserva el comportamiento actual de ERP-330 hasta la rebanada 7. `resultado/page.tsx` monta `CompararPrimas`.
   - **Archivos:** `comparar-primas.tsx`, `comparar-primas.test.tsx`, `front/src/app/(app)/cotizar/resultado/page.tsx`, `page.test.tsx`.
   - **Depende de:** T-6, T-5.
@@ -141,7 +141,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
   - **Cubre:** CA-1, CA-3, CA-8, CA-10, CA-14, RN-15, RN-16.
   - **Verificación:** tests con `renderToStaticMarkup` y `CotizacionProvider inicial`, como `resultado-cotizacion.test.tsx`. Sin resultado se ve «Cargando». Con resultado vigente se ve la comparación. Sin cliente o sin vehículo no se ve nada. El repo no tiene jsdom ni testing-library (ERP-330 bitácora), así que el efecto y los toques se prueban en T-8.
 
-- [ ] **T-8. E2E del flujo**
+- [x] **T-8. E2E del flujo**
   - **Qué:** actualizar `cotizar-vehiculo.spec.ts`. El título pasa a «Comparar primas» (hoy lo espera en la línea 255). Sumar un recorrido «Calcular cotización» a «Ninguna cotiza» contra el Supabase local sin la Edge Function, que es lo que hoy termina en falla (ERP-330 bitácora T-11). Con el hub falso de ERP-330 T-12, sumar selección, destacada, «Armar propuesta», «Volver» desde la propuesta y precios caducados con `page.clock`.
   - **Archivos:** `front/e2e/cotizar-vehiculo.spec.ts`.
   - **Depende de:** T-7. Hub falso para los recorridos con planes.
@@ -150,7 +150,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ### Fase 5, limpieza
 
-- [ ] **T-9. Retirar la pantalla provisoria de ERP-330**
+- [x] **T-9. Retirar la pantalla provisoria de ERP-330**
   - **Qué:** borrar `resultado-cotizacion.tsx`, su test y, de `resultado.ts`, `vistaDeResultado`, `VistaResultado`, `formatearFecha` y `formatearVigencia` con sus tests. Quedan `COMPANIAS_CONSULTADAS`, `nombreCompania` y `formatearPrima`. Corregir el comentario de `index.ts:16-17`, que dice que nada usa `cotizadorVehiculo`. Avisar a Yaco para que borre los frames de la página `204:2266`, salvo «Calculando…».
   - **Archivos:** los de la rebanada 6 y `front/src/lib/cotizar/index.ts` (comentario).
   - **Depende de:** T-7.
@@ -159,7 +159,7 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ### Fase 6, volver
 
-- [ ] **T-10. «Volver» abre el formulario con los datos**
+- [x] **T-10. «Volver» abre el formulario con los datos**
   - **Qué:** con un vehículo en el estado, `CargarVehiculo` arranca en la etapa del formulario con la patente y los valores de ese vehículo. «Volver» de «Comparar primas» navega a `/cotizar/vehiculo` sin quitar el vehículo. Solo si PA-8 se responde a favor del CU.
   - **Archivos:** `front/src/components/cotizar/cargar-vehiculo.tsx`, `cargar-vehiculo.test.tsx`, `comparar-primas.tsx`, `comparar-primas.test.tsx`, `front/e2e/cotizar-vehiculo.spec.ts`.
   - **Depende de:** T-7, PA-8, frame o excepción del formulario completo (2.1).
@@ -201,15 +201,15 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 
 ## 7. Validación final
 
-- [ ] `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` pasan en cada rebanada.
-- [ ] Todos los criterios de aceptación de la spec recorridos y marcados.
-- [ ] Spec actualizada si el diseño cambió durante la implementación.
-- [ ] Cada PR declara su nivel de riesgo (propuesto: 2) con su motivo, el mapa criterio a prueba y «Qué NO se verificó».
-- [ ] E2E: aplica en las rebanadas 5 y 7, porque tocan el flujo de cotizar, que ERP-330 trató como crítico. Comando, video y trace enlazados.
-- [ ] Rendimiento. No aplica. La pantalla hace la misma consulta que ERP-330 y no agrega trabajo medible.
-- [ ] Jira. Criterio de ERP-104 actualizado tras PA-7, subtareas `[Dev]` y `[QA]` creadas con tu confirmación, ERP-104 a «En revisión» al abrir el PR de la rebanada 5. Tareas aparte para PA-2, PA-3 y la corrección del CU (PA-5), con tu confirmación.
+- [x] `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` pasan en cada rebanada (CI verde en #84, #87, #89 a #93).
+- [x] Todos los criterios de aceptación de la spec recorridos. CA-1 a CA-12 y CA-14 marcados, CA-8 y CA-10 solo con tests unitarios, CA-13 sin prueba explícita (spec 7).
+- [x] Spec actualizada si el diseño cambió durante la implementación (SUP-18, estado Aprobada, referencias al CU).
+- [x] Cada PR declara su nivel de riesgo (propuesto: 2) con su motivo, el mapa criterio a prueba y «Qué NO se verificó».
+- [x] E2E: aplica en las rebanadas 5 y 7, porque tocan el flujo de cotizar, que ERP-330 trató como crítico. Comando, video y trace enlazados.
+- [x] Rendimiento. No aplica. La pantalla hace la misma consulta que ERP-330 y no agrega trabajo medible.
+- [ ] Jira. Hecho el 2026-12-13: criterio actualizado tras PA-7, decisiones y verificación en la descripción, `[Diseño] Spec` y `[Diseño] Revisión` Finalizadas. Pendiente con tu confirmación: subtareas `[Dev]` y `[QA]`, el estado de ERP-104 y las Tareas para PA-2, PA-3 y el filtro por compañía. La corrección del CU (PA-5) es el PR #94.
 - [ ] Aviso a Yaco para borrar los frames de «Temporales» tras la rebanada 6.
-- [ ] Tras el merge de cada rebanada, aviso para eliminar worktree y rama.
+- [x] Tras el merge de cada rebanada, aviso para eliminar worktree y rama. Eliminados el 2026-12-13 con tu confirmación.
 
 ## 8. Bitácora de ejecución
 
@@ -219,3 +219,9 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 | 2026-12-12 | T-2 (corrección de la rebanada 1, PR #84) | `alEntrar` devolvía `mostrar` para `timeout`, `sin_conexion` y `error_hub` vigentes. Ahora devuelve `consultar` (spec SUP-18). Desvío de la spec escrita, resuelto con Yaco. Se reemplazó un test existente por tres casos y uno de «ninguna cotiza» que se sigue mostrando. |
 | 2026-12-12 | T-8 | El E2E de ERP-101 «muestra el cliente y el vehículo consultado (CA-9)» se reemplaza por el recorrido de «Ninguna cotiza» con «Reintentar». Los frames de «Comparar primas» no muestran cliente ni vehículo, así que esas aserciones de la pantalla provisoria no tienen equivalente. «‹ Volver» pasa a ser un enlace del encabezado y cambia su selector en «elegir otro cliente borra el vehículo cargado». `resultado/page.test.tsx` no cambia: la página no renderiza el componente en el test. |
 | 2026-12-12 | T-6 | Con «Ninguna cotiza» no se muestran subtítulo ni nota de precio, como en `212:3525` y `212:4551`. El aviso de precios caducados se ve solo mientras se consulta de nuevo. |
+| 2026-12-13 | T-3 (rebanada 2, PR #87) | El plan decía que los 4 tests existentes de `estado.test.ts` solo sumaban el campo `en`. Con eso solo falló la aserción de la línea 141, que comparaba el estado completo y ahora el estado guarda `consultadaEn` (spec 4.3). Pasó a `toEqual({ ...conResultado, consultadaEn: EN })`, que sigue siendo igualdad exacta. Las otras 3 no cambiaron. |
+| 2026-12-13 | T-4 (rebanada 3, PR #89) | «Cargando» no es un `EstadoTarjeta` sino de la pantalla: la vista lo recibe con el tipo `TarjetaVisible`. El motivo de «No cotiza» se muestra como lo manda el hub, en minúscula y sin punto. La tarjeta con un plan marcado lleva borde de la marca y la de la destacada también el fondo, tomado de `212:3106`. |
+| 2026-12-13 | T-5 (rebanada 4, PR #90) | «Volver» de la propuesta es un `Link` y no un botón con `router.push`. La destacada se muestra primera. |
+| 2026-12-13 | T-9 (rebanada 6, PR #92) | Borró 678 líneas y agregó 3, sobre las ~650 estimadas. Se conservaron `COMPANIAS_CONSULTADAS`, `nombreCompania` y `formatearPrima`, que usan las pantallas nuevas. |
+| 2026-12-13 | T-10 (rebanada 7, PR #93) | Excepción de frame aprobada por Yaco el 2026-12-12: el formulario completo al volver reusa «Datos decodificados» (`171-205`, `172-244`, `174-1683`, `175-2028`). «Volver» pasa a ser un enlace a `/cotizar/vehiculo`; se borran `onVolver` y `saliendo`. El E2E «elegir otro cliente borra el vehículo cargado» pasa ahora por el formulario. |
+| 2026-12-13 | T-12 de ERP-330 | El hub falso no existe. Los caminos con cotizaciones reales (selección, destacada, vigencia, «Armar propuesta») quedan en tests unitarios. |
