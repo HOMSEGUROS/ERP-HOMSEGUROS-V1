@@ -159,3 +159,212 @@ Deno.test(
     assertEquals(llamadas.length, 0);
   }, {}),
 );
+
+// ---- Catálogo y valor (T-5 y T-6). Formas de la colección de Postman de Mercantil. ----
+
+const gets = (llamadas: Llamada[]) => llamadas.filter((l) => l.metodo === "GET");
+
+const wireMarcas = [
+  { desc: "CHEVROLET", codigo: 12 },
+  { desc: "FIAT", codigo: 17 },
+  { desc: "---------------", codigo: 0 }, // separador entre las más usadas y el resto
+  { desc: "  ALFA  ROMEO ", codigo: 3 },
+  { desc: "SIN CODIGO" },
+  { desc: "CODIGO TEXTO", codigo: "7" },
+  { codigo: 9 },
+];
+
+Deno.test(
+  "marcas filtra el separador y lo inválido, limpia espacios y conserva el orden",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([wireMarcas]);
+    const marcas = await new ServicioVehiculos(cliente).marcas(signal);
+    assertEquals(marcas, [
+      { codigo: 12, nombre: "CHEVROLET" },
+      { codigo: 17, nombre: "FIAT" },
+      { codigo: 3, nombre: "ALFA ROMEO" },
+    ]);
+    assertEquals(gets(llamadas)[0].path, "/vehiculos/v1/marcas");
+  }),
+);
+
+Deno.test(
+  "marcas se guarda 1 hora: la segunda llamada no vuelve a Mercantil y a la hora sí",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([wireMarcas]);
+    let ahora = 5_000_000;
+    const servicio = new ServicioVehiculos(cliente, () => ahora);
+    await servicio.marcas(signal);
+    ahora += 3_600_000 - 1;
+    await servicio.marcas(signal);
+    assertEquals(gets(llamadas).length, 1);
+    ahora += 1;
+    await servicio.marcas(signal);
+    assertEquals(gets(llamadas).length, 2);
+  }),
+);
+
+Deno.test(
+  "marcas no guarda un fallo: la llamada siguiente vuelve a pedir",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([new AppError("HTTP 500", "HTTP_PROVEEDOR", 500), wireMarcas]);
+    const servicio = new ServicioVehiculos(cliente);
+    await assertRejects(() => servicio.marcas(signal), AppError);
+    assertEquals((await servicio.marcas(signal)).length, 3);
+    assertEquals(gets(llamadas).length, 2);
+  }),
+);
+
+Deno.test(
+  "marcas con respuesta que no es una lista da lista vacía",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([{ datos: [] }]);
+    assertEquals(await new ServicioVehiculos(cliente).marcas(signal), []);
+  }),
+);
+
+Deno.test(
+  "modelos pide marca y año, devuelve los textos tal cual y descarta lo que no es texto",
+  conEntorno(async () => {
+    const wireModelos = ["CAMARO SS                     L|17", "ONIX", "", 5, null, "SPIN"];
+    const { cliente, llamadas } = clienteFalso([wireModelos]);
+    const r = await new ServicioVehiculos(cliente).modelos(12, 2024, signal);
+    assertEquals(r, ["CAMARO SS                     L|17", "ONIX", "SPIN"]);
+    assertEquals(gets(llamadas)[0].path, "/vehiculos/v1/marcas/12/2024");
+  }),
+);
+
+Deno.test(
+  "modelos de una marca que Mercantil rechaza con 400 (ERR0066) es SOLICITUD_INVALIDA",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([new AppError("HTTP 400", "HTTP_PROVEEDOR", 400)]);
+    const err = await assertRejects(() => new ServicioVehiculos(cliente).modelos(9999, 2024, signal), AppError);
+    assertEquals([(err as AppError).code, (err as AppError).httpStatus], ["SOLICITUD_INVALIDA", 400]);
+  }),
+);
+
+Deno.test(
+  "modelos con un 500 sigue siendo un fallo del proveedor",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([new AppError("HTTP 500", "HTTP_PROVEEDOR", 500)]);
+    const err = await assertRejects(() => new ServicioVehiculos(cliente).modelos(12, 2024, signal), AppError);
+    assertEquals((err as AppError).code, "HTTP_PROVEEDOR");
+  }),
+);
+
+Deno.test(
+  "versiones codifica el modelo en la ruta y devuelve infoauto y nombre sin espacios de relleno",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([[
+      { codigo: 120606, desc: "ONIX 1.0T LTZ L/21" },
+      { codigo: 120578, desc: "ONIX 1.0T PLUS PREMIER I       L/19" },
+      { codigo: "x", desc: "CODIGO TEXTO" },
+      { codigo: 5, desc: "   " },
+      { codigo: 6 },
+    ]]);
+    const r = await new ServicioVehiculos(cliente).versiones(12, 2024, "CAMARO SS   L|17", signal);
+    assertEquals(r, [
+      { infoauto: 120606, nombre: "ONIX 1.0T LTZ L/21" },
+      { infoauto: 120578, nombre: "ONIX 1.0T PLUS PREMIER I L/19" },
+    ]);
+    assertEquals(gets(llamadas)[0].path, "/vehiculos/v1/marcas/12/2024/CAMARO%20SS%20%20%20L%7C17");
+  }),
+);
+
+Deno.test(
+  "versiones con un modelo que intenta cambiar la ruta lo deja codificado",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([[]]);
+    await new ServicioVehiculos(cliente).versiones(12, 2024, "A/../B?x=1", signal);
+    assertEquals(gets(llamadas)[0].path, "/vehiculos/v1/marcas/12/2024/A%2F..%2FB%3Fx%3D1");
+  }),
+);
+
+Deno.test(
+  "versiones de un modelo que Mercantil rechaza con 400 es SOLICITUD_INVALIDA",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([new AppError("HTTP 400", "HTTP_PROVEEDOR", 400)]);
+    const err = await assertRejects(() => new ServicioVehiculos(cliente).versiones(12, 2024, "X", signal), AppError);
+    assertEquals((err as AppError).code, "SOLICITUD_INVALIDA");
+  }),
+);
+
+const registros = (...ids: Array<unknown>) => ids.map((id) => ({ nombre: "X", infoauto: 170502, estado: "A", id }));
+const valores = (...datos: Array<{ anio: number; valor: unknown }>) => ({ descripcion: "X", desde: 2006, hasta: 2007, datos });
+
+Deno.test(
+  "valor pasa de infoauto a id y devuelve el valor del año pedido (CA-9)",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([
+      registros(984911),
+      valores({ anio: 2007, valor: 7_524_000 }, { anio: 2006, valor: 7_467_000 }),
+    ]);
+    assertEquals(await new ServicioVehiculos(cliente).valor(170502, 2006, signal), 7_467_000);
+    assertEquals(gets(llamadas).map((g) => g.path), [
+      "/vehiculos/v1/infoauto/170502",
+      "/vehiculos/v1/984911/valores",
+    ]);
+  }),
+);
+
+Deno.test(
+  "valor con varios registros del mismo infoauto usa el primero",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([
+      registros(984911, 937211, 555),
+      valores({ anio: 2007, valor: 100 }),
+    ]);
+    await new ServicioVehiculos(cliente).valor(120503, 2007, signal);
+    assertEquals(gets(llamadas)[1].path, "/vehiculos/v1/984911/valores");
+  }),
+);
+
+Deno.test(
+  "valor salta un primer registro sin id entero",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([registros(undefined, "7", 937211), valores({ anio: 2007, valor: 100 })]);
+    assertEquals(await new ServicioVehiculos(cliente).valor(1, 2007, signal), 100);
+    assertEquals(gets(llamadas)[1].path, "/vehiculos/v1/937211/valores");
+  }),
+);
+
+Deno.test(
+  "valor da null si el año no está, si el valor no es un número o si no hay datos",
+  conEntorno(async () => {
+    for (const wireValores of [valores({ anio: 2006, valor: 1 }), valores({ anio: 2007, valor: "100" }), valores(), {}]) {
+      const { cliente } = clienteFalso([registros(1), wireValores]);
+      assertEquals(await new ServicioVehiculos(cliente).valor(170502, 2007, signal), null);
+    }
+  }),
+);
+
+Deno.test(
+  "valor da null y no pide /valores si el infoauto no tiene registros",
+  conEntorno(async () => {
+    const { cliente, llamadas } = clienteFalso([[]]);
+    assertEquals(await new ServicioVehiculos(cliente).valor(1, 2007, signal), null);
+    assertEquals(gets(llamadas).length, 1);
+  }),
+);
+
+Deno.test(
+  "valor da null si Mercantil responde 400 (EMI2923, el vehículo no existe), en cualquiera de los dos pasos",
+  conEntorno(async () => {
+    const el400 = new AppError("HTTP 400", "HTTP_PROVEEDOR", 400);
+    const enInfoauto = clienteFalso([el400]);
+    assertEquals(await new ServicioVehiculos(enInfoauto.cliente).valor(1, 2007, signal), null);
+    const enValores = clienteFalso([registros(1), el400]);
+    assertEquals(await new ServicioVehiculos(enValores.cliente).valor(1, 2007, signal), null);
+  }),
+);
+
+Deno.test(
+  "valor con un 500 o un tiempo agotado falla: el front muestra «No disponible»",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([registros(1), new AppError("HTTP 500", "HTTP_PROVEEDOR", 500)]);
+    await assertRejects(() => new ServicioVehiculos(cliente).valor(1, 2007, signal), AppError);
+    const abortado = clienteFalso([new AppError("abortada", "ABORTED")]);
+    const err = await assertRejects(() => new ServicioVehiculos(abortado.cliente).valor(1, 2007, signal), AppError);
+    assertEquals((err as AppError).code, "ABORTED");
+  }),
+);
