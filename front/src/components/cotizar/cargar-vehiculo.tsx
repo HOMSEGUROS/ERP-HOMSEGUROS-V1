@@ -58,12 +58,15 @@ export function VistaCargarVehiculo({ ramo, patente, error, decodificando, onCam
 // El vehículo ya cargado, escrito como lo ve el formulario.
 function valoresDe(vehiculo: VehiculoCotizacion): ValoresFormularioVehiculo {
   return {
-    marca: vehiculo.marca,
-    modelo: vehiculo.modelo,
+    ...(vehiculo.infoauto !== undefined && vehiculo.nombre !== undefined
+      ? { version: { infoauto: vehiculo.infoauto, nombre: vehiculo.nombre } }
+      : {}),
+    marca: vehiculo.marca ?? "",
+    modelo: vehiculo.modelo ?? "",
     anio: String(vehiculo.anio),
     codigoPostal: vehiculo.codigoPostal,
     localidad: vehiculo.localidad,
-    sumaAsegurada: String(vehiculo.sumaAsegurada),
+    sumaAsegurada: vehiculo.sumaAsegurada !== undefined ? String(vehiculo.sumaAsegurada) : "",
     uso: vehiculo.uso,
     gnc: vehiculo.gnc,
     ceroKm: vehiculo.ceroKm,

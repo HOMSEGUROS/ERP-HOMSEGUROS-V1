@@ -49,4 +49,30 @@ describe("armarSolicitudHub (ERP-330)", () => {
     expect(Object.keys(s).every((k) => permitidas.includes(k))).toBe(true);
     expect(Object.keys(s.vehiculo as object).sort()).toEqual(["anio", "marca", "modelo", "patente"]);
   });
+
+  it("con infoauto manda solo infoauto, anio y patente y omite nombre, marca, modelo y suma ausente (CA-12)", () => {
+    const vehiculoCatalogo: VehiculoCotizacion = {
+      patente: "AB123CD",
+      infoauto: 180234,
+      nombre: "VOLKSWAGEN GOL TREND 1.6",
+      anio: 2021,
+      codigoPostal: "7000",
+      localidad: "Tandil",
+      uso: "particular",
+      gnc: false,
+      ceroKm: false,
+    };
+    const s = armarSolicitudHub(vehiculoCatalogo);
+    expect(s).toEqual({
+      ramo: "automotor",
+      vehiculo: { infoauto: 180234, anio: 2021, patente: "AB123CD" },
+      codigoPostal: "7000",
+      localidad: "Tandil",
+      uso: "particular",
+      gnc: false,
+      ceroKm: false,
+    });
+    expect("sumaAsegurada" in s).toBe(false);
+    expect(Object.keys(s.vehiculo).sort()).toEqual(["anio", "infoauto", "patente"]);
+  });
 });

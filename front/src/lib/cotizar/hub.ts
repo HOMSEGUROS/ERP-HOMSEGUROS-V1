@@ -4,19 +4,24 @@ import type { UsoVehiculo } from "./vehiculo";
 // Espeja `SolicitudCotizacion` y `CotizacionCanonica` de `supabase/functions/_shared/types.ts`:
 // el front no importa código de las Edge Functions, así que los tipos se repiten acá.
 
+// Vehículo en la solicitud al hub: con infoauto marca y modelo son opcionales; sin él son obligatorios (ERP-333).
+export type VehiculoSolicitudHub =
+  | { infoauto: number; anio: number; patente: string; marca?: string; modelo?: string }
+  | { infoauto?: undefined; marca: string; modelo: string; anio: number; patente: string };
+
 // Lo que el hub acepta para automotor. No lleva `conductor` ni `coberturaDeseada`: son opcionales
 // en automotor, el front no los tiene y Mercantil no los usa (ERP-330, PA-1).
 export interface SolicitudHub {
   ramo: "automotor";
-  vehiculo: { marca: string; modelo: string; anio: number; patente: string };
+  vehiculo: VehiculoSolicitudHub;
   codigoPostal: string;
   // Mercantil busca la localidad por nombre, no por código postal (ERP-327).
   localidad: string;
   uso: UsoVehiculo;
   gnc: boolean;
   ceroKm: boolean;
-  // En pesos.
-  sumaAsegurada: number;
+  // En pesos. Opcional: la aseguradora determina el valor desde InfoAuto (ERP-333).
+  sumaAsegurada?: number;
 }
 
 // Un plan de una compañía. Si la compañía falló, llega con `error` (prima 0 y textos vacíos).
