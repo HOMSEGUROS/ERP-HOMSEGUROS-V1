@@ -4,6 +4,7 @@
 import {
   CotizacionCanonica,
   SolicitudCotizacion,
+  VehiculoSolicitud,
 } from "../_shared/types.ts";
 import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import { HttpClient } from "../_shared/httpClient.ts";
@@ -75,17 +76,25 @@ function conductorValido(valor: unknown): boolean {
   return esTexto(valor.dni) && esTexto(valor.fechaNacimiento);
 }
 
-function vehiculoValido(valor: unknown): boolean {
+function vehiculoValido(valor: unknown): valor is VehiculoSolicitud {
   if (
     !esRegistro(valor) ||
     !clavesPermitidas(valor, ["marca", "modelo", "anio", "patente", "infoauto"])
   ) {
     return false;
   }
-  if (valor.infoauto !== undefined && !(Number.isInteger(valor.infoauto) && (valor.infoauto as number) > 0)) {
+  if (!esNumero(valor.anio) || !esTexto(valor.patente)) {
     return false;
   }
-  return esTexto(valor.marca) && esTexto(valor.modelo) && esNumero(valor.anio) && esTexto(valor.patente);
+  if (valor.infoauto !== undefined) {
+    if (typeof valor.infoauto !== "number" || !Number.isInteger(valor.infoauto) || valor.infoauto <= 0) {
+      return false;
+    }
+    if (valor.marca !== undefined && !esTexto(valor.marca)) return false;
+    if (valor.modelo !== undefined && !esTexto(valor.modelo)) return false;
+    return true;
+  }
+  return esTexto(valor.marca) && esTexto(valor.modelo);
 }
 
 function inmuebleValido(valor: unknown): boolean {

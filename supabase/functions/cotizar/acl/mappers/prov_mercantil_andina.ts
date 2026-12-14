@@ -207,7 +207,7 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
   private async buscarInfoauto(
     config: ConfigMercantil,
     token: string,
-    vehiculo: NonNullable<SolicitudCotizacion["vehiculo"]>,
+    vehiculo: { marca: string; modelo: string; anio: number },
     signal: AbortSignal,
   ): Promise<number | undefined> {
     const q = `${vehiculo.marca} ${vehiculo.modelo}`;
