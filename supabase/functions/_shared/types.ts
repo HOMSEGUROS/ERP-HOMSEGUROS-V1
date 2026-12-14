@@ -2,6 +2,23 @@
 // Paso 02 de la cadena PLAN_ESTILO_ARQUITECTONICO
 // Este archivo es la fuente de verdad de contratos entre capas.
 
+// Vehículo en la solicitud: con código InfoAuto marca y modelo son opcionales; sin él son obligatorios (ERP-333).
+export type VehiculoSolicitud =
+  | {
+      infoauto: number;
+      anio: number;
+      patente: string;
+      marca?: string;
+      modelo?: string;
+    }
+  | {
+      infoauto?: undefined;
+      marca: string;
+      modelo: string;
+      anio: number;
+      patente: string;
+    };
+
 // Entrada canónica (ramo: automotor | hogar)
 export interface SolicitudCotizacion {
   ramo: "automotor" | "hogar";
@@ -12,13 +29,7 @@ export interface SolicitudCotizacion {
     fechaNacimiento: string; // ISO 8601
   };
   coberturaDeseada?: "terceros" | "terceros_completo" | "todo_riesgo";
-  vehiculo?: {
-    marca: string;
-    modelo: string;
-    anio: number;
-    patente: string;
-    infoauto?: number; // código InfoAuto, si el llamador ya lo conoce (evita buscar el vehículo)
-  };
+  vehiculo?: VehiculoSolicitud;
   inmueble?: {
     direccion: string;
     tipoPropiedad: "casa" | "departamento" | "consorcio" | "comercio";

@@ -16,7 +16,7 @@ const ENV_KEYS = [
   "SANCOR_PRODUCT_CODE",
 ] as const;
 
-const solicitud: SolicitudCotizacion = {
+const solicitud = {
   ramo: "automotor",
   conductor: { dni: "30123456", fechaNacimiento: "1990-01-01" },
   coberturaDeseada: "terceros",
@@ -31,7 +31,7 @@ const solicitud: SolicitudCotizacion = {
   localidad: "Tandil",
   uso: "particular",
   sumaAsegurada: 7524000,
-};
+} satisfies SolicitudCotizacion;
 
 const wireLocalidades = {
   localities: [

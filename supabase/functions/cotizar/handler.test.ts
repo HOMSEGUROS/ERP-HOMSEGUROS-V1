@@ -410,3 +410,91 @@ Deno.test("sin SUPABASE_URL ni SUPABASE_ANON_KEY el handler no deja pasar: 503 (
     if (anon !== undefined) Deno.env.set("SUPABASE_ANON_KEY", anon);
   }
 });
+
+// ERP-333 (T-7, CA-12): con infoauto, marca y modelo son opcionales; sin infoauto siguen siendo obligatorios.
+
+Deno.test("vehiculo con infoauto sin marca ni modelo responde 200 y llega al servicio (ERP-333)", async () => {
+  let recibida: SolicitudCotizacion | undefined;
+  const res = await handleCotizar(
+    post({
+      ramo: "automotor",
+      vehiculo: { infoauto: 170499, anio: 2021, patente: "AB123CD" },
+      codigoPostal: "7000",
+      localidad: "Tandil",
+    }),
+    { servicio: { cotizar: (s) => { recibida = s; return Promise.resolve([]); } } },
+  );
+  assertEquals(res.status, 200);
+  assertEquals(recibida?.vehiculo?.infoauto, 170499);
+  assertEquals(recibida?.vehiculo?.anio, 2021);
+  assertEquals(recibida?.vehiculo?.patente, "AB123CD");
+  assertEquals(recibida?.vehiculo?.marca, undefined);
+  assertEquals(recibida?.vehiculo?.modelo, undefined);
+});
+
+Deno.test("vehiculo con infoauto y marca y/o modelo string responde 200 por compatibilidad (ERP-333)", async () => {
+  const vehiculos = [
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", marca: "Chevrolet" },
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", modelo: "Onix 1.2 LT" },
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", marca: "Chevrolet", modelo: "Onix 1.2 LT" },
+  ];
+  for (const vehiculo of vehiculos) {
+    let recibida: SolicitudCotizacion | undefined;
+    const res = await handleCotizar(
+      post({ ramo: "automotor", vehiculo }),
+      { servicio: { cotizar: (s) => { recibida = s; return Promise.resolve([]); } } },
+    );
+    assertEquals(res.status, 200);
+    assertEquals(recibida?.vehiculo, vehiculo);
+  }
+});
+
+Deno.test("vehiculo con infoauto y marca o modelo no string responde 400 sin invocar servicio (ERP-333)", async () => {
+  const vehiculos = [
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", marca: 123 },
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", marca: null },
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", modelo: 456 },
+    { infoauto: 170499, anio: 2021, patente: "AB123CD", modelo: null },
+  ];
+  for (const vehiculo of vehiculos) {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizar(post({ ramo: "automotor", vehiculo }), { servicio: spy });
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
+    assertEquals(llamado, false);
+  }
+});
+
+Deno.test("vehiculo sin infoauto y sin marca o modelo responde 400 sin invocar servicio (ERP-333)", async () => {
+  const vehiculos = [
+    { modelo: "Gol", anio: 2020, patente: "AB123CD" },
+    { marca: "VW", anio: 2020, patente: "AB123CD" },
+    { anio: 2020, patente: "AB123CD" },
+  ];
+  for (const vehiculo of vehiculos) {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizar(post({ ramo: "automotor", vehiculo }), { servicio: spy });
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
+    assertEquals(llamado, false);
+  }
+});
+
+Deno.test("vehiculo con infoauto sin anio o sin patente responde 400 sin invocar servicio (ERP-333)", async () => {
+  const vehiculos = [
+    { infoauto: 170499, patente: "AB123CD" },
+    { infoauto: 170499, anio: 2021 },
+    { infoauto: null, anio: 2021, patente: "AB123CD" },
+    { infoauto: -1, anio: 2021, patente: "AB123CD" },
+  ];
+  for (const vehiculo of vehiculos) {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizar(post({ ramo: "automotor", vehiculo }), { servicio: spy });
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
+    assertEquals(llamado, false);
+  }
+});
