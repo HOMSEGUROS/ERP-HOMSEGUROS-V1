@@ -3,8 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
+import type { VersionVehiculo } from "../../lib/cotizar/catalogo";
 import type { VehiculoDecodificado } from "../../lib/cotizar/decodificador";
+import { anioValido } from "../../lib/cotizar/normalizar";
 import {
+  formatearSumaAsegurada,
   LOCALIDAD_MAXIMA,
   NOMBRE_USO,
   resolverFormularioVehiculo,
@@ -18,10 +21,25 @@ import { claseCampo } from "../ui/field-style";
 import { Interruptor } from "../ui/interruptor";
 import { StatusBadge } from "../ui/status-badge";
 import { TextField } from "../ui/text-field";
+import { BuscadorVehiculo } from "./buscador-vehiculo";
 import { useCotizacion } from "./cotizacion-provider";
 import { Encabezado } from "./encabezado";
 
 const BOTON = "h-9 text-[13px] lg:w-auto lg:px-4";
+
+function anioParaBuscador(anioTexto: string, anioActual?: number): number | null {
+  const limpio = anioTexto.trim();
+  if (!/^\d{4}$/.test(limpio)) return null;
+  const numero = Number(limpio);
+  const hoy = anioActual !== undefined ? new Date(anioActual, 0, 1) : new Date();
+  return anioValido(numero, hoy) ? numero : null;
+}
+
+function sumaReferencia(valor: string): string {
+  const limpio = valor.trim();
+  const numero = /^\d+$/.test(limpio) ? Number(limpio) : 0;
+  return numero > 0 && Number.isSafeInteger(numero) ? formatearSumaAsegurada(numero) : "—";
+}
 
 export function EncabezadoVehiculo({ ramo }: { ramo?: string }) {
   return (
@@ -35,10 +53,10 @@ export function EncabezadoVehiculo({ ramo }: { ramo?: string }) {
   );
 }
 
-// «Particular» por defecto, interruptores apagados (CA-13). Con lo decodificado
-// se precargan marca, modelo y año; sin eso quedan vacíos y sin error (CA-4).
 export function valoresIniciales(decodificado: VehiculoDecodificado | null): ValoresFormularioVehiculo {
   return {
+    version: null,
+    textoBusqueda: decodificado ? `${decodificado.marca} ${decodificado.modelo}`.trim() : "",
     marca: decodificado?.marca ?? "",
     modelo: decodificado?.modelo ?? "",
     anio: decodificado ? String(decodificado.anio) : "",
@@ -57,16 +75,31 @@ interface VistaProps {
   valores: ValoresFormularioVehiculo;
   errores: ErroresVehiculo;
   enviando: boolean;
+  anioActual?: number;
   onCambiar: <K extends keyof ValoresFormularioVehiculo>(campo: K, valor: ValoresFormularioVehiculo[K]) => void;
+  onElegirVersion: (version: VersionVehiculo) => void;
+  onCambiarVehiculo: () => void;
   onCalcular: (e: FormEvent) => void;
   onEditarPatente: () => void;
   onVolver: () => void;
 }
 
-// Vista pura de la etapa 2 (se prueba sin navegador, como las demás).
-export function VistaFormularioVehiculo({ ramo, patente, valores, errores, enviando, onCambiar, onCalcular, onEditarPatente, onVolver }: VistaProps) {
+export function VistaFormularioVehiculo({
+  ramo,
+  patente,
+  valores,
+  errores,
+  enviando,
+  anioActual,
+  onCambiar,
+  onElegirVersion,
+  onCambiarVehiculo,
+  onCalcular,
+  onEditarPatente,
+  onVolver,
+}: VistaProps) {
   const campo = (
-    name: "marca" | "modelo" | "anio" | "codigoPostal" | "localidad" | "sumaAsegurada",
+    name: "anio" | "codigoPostal" | "localidad",
     label: string,
     placeholder: string,
     extra: { inputMode?: "numeric"; maxLength?: number } = {},
@@ -87,7 +120,7 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
   );
 
   return (
-    <form noValidate onSubmit={onCalcular} className="flex flex-col items-start gap-3 lg:max-w-[560px] lg:gap-4">
+    <form noValidate onSubmit={onCalcular} className="flex w-full flex-col items-start gap-3 lg:max-w-[560px] lg:gap-4">
       <EncabezadoVehiculo ramo={ramo} />
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-title">Patente</span>
@@ -104,13 +137,19 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
         </div>
       </div>
       <div className="flex w-full items-start gap-3">
-        {campo("marca", "Marca", "Ej: Fiat")}
-        {campo("modelo", "Modelo/línea", "Ej: Cronos 1.3")}
-      </div>
-      <div className="flex w-full items-start gap-3">
         {campo("anio", "Año", "4 números", { inputMode: "numeric" })}
         {campo("codigoPostal", "Código postal", "4 números", { inputMode: "numeric" })}
       </div>
+      <BuscadorVehiculo
+        anio={anioParaBuscador(valores.anio, anioActual)}
+        texto={valores.textoBusqueda ?? ""}
+        version={valores.version ?? null}
+        error={errores.vehiculo}
+        deshabilitado={enviando}
+        onCambiarTexto={(texto) => onCambiar("textoBusqueda", texto)}
+        onElegir={onElegirVersion}
+        onCambiarVehiculo={onCambiarVehiculo}
+      />
       <div className="flex w-full items-start gap-3">
         {campo("localidad", "Localidad", "Ej: Tandil", { maxLength: LOCALIDAD_MAXIMA })}
       </div>
@@ -131,7 +170,12 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
             ))}
           </select>
         </label>
-        {campo("sumaAsegurada", "Suma asegurada", "Mínimo $100.000", { inputMode: "numeric" })}
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
+          <span className="text-sm font-medium text-title">Suma asegurada (referencia)</span>
+          <div className="flex h-10 w-full items-center rounded-md border border-field bg-disabled px-3 text-sm text-hint">
+            {sumaReferencia(valores.sumaAsegurada)}
+          </div>
+        </div>
       </div>
       <div className="flex items-center gap-4">
         <Interruptor name="gnc" label="GNC" checked={valores.gnc} disabled={enviando} onChange={(e) => onCambiar("gnc", e.target.checked)} />
@@ -152,24 +196,30 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
 interface FormularioProps {
   ramo?: string;
   patente: string;
-  // Los valores viven en el contenedor para sobrevivir a «Cambiar patente».
   valores: ValoresFormularioVehiculo;
   onCambiarValor: VistaProps["onCambiar"];
+  onElegirVersion: (version: VersionVehiculo) => void;
+  onCambiarVehiculo: () => void;
   onEditarPatente: () => void;
   onVolver: () => void;
-  // Solo lo usan las pruebas; en la app es el año de hoy.
   anioActual?: number;
 }
 
-// CU-17 pasos 4 a 6. «Calcular cotización» valida todo a la vez, guarda el
-// vehículo en la cotización y pasa a la pantalla del resultado, que es la que
-// consulta a las compañías (ERP-330). El botón no consulta nada (RN-7).
-export function FormularioVehiculo({ ramo, patente, valores, onCambiarValor, onEditarPatente, onVolver, anioActual }: FormularioProps) {
+export function FormularioVehiculo({
+  ramo,
+  patente,
+  valores,
+  onCambiarValor,
+  onElegirVersion,
+  onCambiarVehiculo,
+  onEditarPatente,
+  onVolver,
+  anioActual,
+}: FormularioProps) {
   const { enviar } = useCotizacion();
   const router = useRouter();
   const [errores, setErrores] = useState<ErroresVehiculo>({});
   const [enviando, setEnviando] = useState(false);
-  // Un doble toque en «Calcular cotización» no navega dos veces.
   const yaEnviado = useRef(false);
 
   function calcular(e: FormEvent) {
@@ -194,7 +244,10 @@ export function FormularioVehiculo({ ramo, patente, valores, onCambiarValor, onE
       valores={valores}
       errores={errores}
       enviando={enviando}
+      anioActual={anioActual}
       onCambiar={onCambiarValor}
+      onElegirVersion={onElegirVersion}
+      onCambiarVehiculo={onCambiarVehiculo}
       onCalcular={calcular}
       onEditarPatente={onEditarPatente}
       onVolver={onVolver}

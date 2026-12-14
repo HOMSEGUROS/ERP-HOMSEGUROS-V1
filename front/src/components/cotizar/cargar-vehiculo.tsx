@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { decodificador as decodificadorPorDefecto } from "../../lib/cotizar";
+import type { VersionVehiculo } from "../../lib/cotizar/catalogo";
 import { procesarPatente, type DecodificadorPatente } from "../../lib/cotizar/decodificador";
 import { RAMOS } from "../../lib/cotizar/ramos";
 import { fusionarDecodificado, type ValoresFormularioVehiculo, type VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
@@ -55,12 +56,13 @@ export function VistaCargarVehiculo({ ramo, patente, error, decodificando, onCam
   );
 }
 
-// El vehículo ya cargado, escrito como lo ve el formulario.
 function valoresDe(vehiculo: VehiculoCotizacion): ValoresFormularioVehiculo {
   return {
-    ...(vehiculo.infoauto !== undefined && vehiculo.nombre !== undefined
-      ? { version: { infoauto: vehiculo.infoauto, nombre: vehiculo.nombre } }
-      : {}),
+    version:
+      vehiculo.infoauto !== undefined && vehiculo.nombre !== undefined
+        ? { infoauto: vehiculo.infoauto, nombre: vehiculo.nombre }
+        : null,
+    textoBusqueda: vehiculo.nombre ?? "",
     marca: vehiculo.marca ?? "",
     modelo: vehiculo.modelo ?? "",
     anio: String(vehiculo.anio),
@@ -71,6 +73,17 @@ function valoresDe(vehiculo: VehiculoCotizacion): ValoresFormularioVehiculo {
     gnc: vehiculo.gnc,
     ceroKm: vehiculo.ceroKm,
   };
+}
+
+export function aplicarCambioValor<K extends keyof ValoresFormularioVehiculo>(
+  anterior: ValoresFormularioVehiculo,
+  campo: K,
+  valor: ValoresFormularioVehiculo[K],
+): ValoresFormularioVehiculo {
+  if (campo === "anio" && anterior.version != null) {
+    return { ...anterior, [campo]: valor, version: null, sumaAsegurada: "" };
+  }
+  return { ...anterior, [campo]: valor };
 }
 
 // CU-17 pasos 1 a 3 y paso a la etapa 2. Con un vehículo ya cargado («Volver» desde «Comparar primas»)
@@ -143,13 +156,30 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
     router.push("/cotizar/asegurado");
   };
 
+  const cambiarValor = <K extends keyof ValoresFormularioVehiculo>(
+    campo: K,
+    valor: ValoresFormularioVehiculo[K],
+  ) => {
+    setValores((anterior) => aplicarCambioValor(anterior, campo, valor));
+  };
+
+  const elegirVersion = (version: VersionVehiculo) => {
+    setValores((anterior) => ({ ...anterior, version, textoBusqueda: version.nombre }));
+  };
+
+  const cambiarVehiculo = () => {
+    setValores((anterior) => ({ ...anterior, version: null, textoBusqueda: "", sumaAsegurada: "" }));
+  };
+
   if (etapa === "formulario") {
     return (
       <FormularioVehiculo
         ramo={ramo?.nombre}
         patente={patenteConfirmada}
         valores={valores}
-        onCambiarValor={(campo, valor) => setValores((v) => ({ ...v, [campo]: valor }))}
+        onCambiarValor={cambiarValor}
+        onElegirVersion={elegirVersion}
+        onCambiarVehiculo={cambiarVehiculo}
         onEditarPatente={editarPatente}
         onVolver={volver}
       />

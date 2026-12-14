@@ -112,6 +112,7 @@ export function validarVehiculo(datos: DatosFormularioVehiculo, anioActual: numb
 
 // Lo que el formulario del vehículo guarda además de la patente.
 export interface ValoresFormularioVehiculo extends Omit<DatosFormularioVehiculo, "patente"> {
+  textoBusqueda?: string;
   uso: UsoVehiculo;
   gnc: boolean;
   ceroKm: boolean;
@@ -170,7 +171,8 @@ export function fusionarDecodificado(
   if (!decodificado || !patenteCambio) return valores;
   return {
     ...valores,
-    ...(valores.version !== undefined ? { version: null } : {}),
+    ...(valores.version !== undefined ? { version: null, sumaAsegurada: "" } : {}),
+    textoBusqueda: `${decodificado.marca} ${decodificado.modelo}`.trim(),
     marca: decodificado.marca,
     modelo: decodificado.modelo,
     anio: String(decodificado.anio),

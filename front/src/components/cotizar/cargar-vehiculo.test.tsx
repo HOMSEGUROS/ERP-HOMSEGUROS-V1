@@ -7,8 +7,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import type { ClienteCotizacion } from "../../lib/cotizar/estado";
-import type { VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
-import { CargarVehiculo, ERROR_PATENTE, VistaCargarVehiculo } from "./cargar-vehiculo";
+import type { ValoresFormularioVehiculo, VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
+import { aplicarCambioValor, CargarVehiculo, ERROR_PATENTE, VistaCargarVehiculo } from "./cargar-vehiculo";
 import { CotizacionProvider } from "./cotizacion-provider";
 
 const CLIENTE: ClienteCotizacion = { id: "c1", nombre: "Andrés Molina", tipoDocumento: "DNI", numeroDocumento: "30123456" };
@@ -82,11 +82,18 @@ describe("CargarVehiculo (CA-1)", () => {
   });
 });
 
-// ERP-104 CA-11 y RN-11: «Volver» desde «Comparar primas» abre el formulario con los datos del vehículo cargado.
 describe("CargarVehiculo con un vehículo ya cargado (ERP-104 CA-11, RN-11)", () => {
   const VEHICULO: VehiculoCotizacion = {
-    patente: "AB123CD", marca: "Chevrolet Argentina", modelo: "Onix Plus", anio: 2022, codigoPostal: "1425", localidad: "Tandil",
-    uso: "comercial", gnc: true, ceroKm: false, sumaAsegurada: 1500000,
+    patente: "AB123CD",
+    infoauto: 170499,
+    nombre: "CHEVROLET ONIX PLUS",
+    anio: 2022,
+    codigoPostal: "1425",
+    localidad: "Tandil",
+    uso: "comercial",
+    gnc: true,
+    ceroKm: false,
+    sumaAsegurada: 1500000,
   };
   const h = renderToStaticMarkup(
     <CotizacionProvider inicial={{ ramo: "automotor", cliente: CLIENTE, vehiculo: VEHICULO }}>
@@ -101,14 +108,16 @@ describe("CargarVehiculo con un vehículo ya cargado (ERP-104 CA-11, RN-11)", ()
     expect(h).not.toContain('name="patente"');
   });
 
-  it("cada campo muestra el valor del vehículo cargado", () => {
+  it("muestra la versión elegida, la suma de referencia y los campos del vehículo cargado", () => {
+    expect(h).toContain("CHEVROLET ONIX PLUS");
+    expect(h).toContain("Año 2022");
+    expect(h).toContain("Cambiar vehículo");
+    expect(h).toContain("Suma asegurada (referencia)");
+    expect(h).toContain("$ 1.500.000");
     for (const [campo, valor] of [
-      ["marca", "Chevrolet Argentina"],
-      ["modelo", "Onix Plus"],
       ["anio", "2022"],
       ["codigoPostal", "1425"],
       ["localidad", "Tandil"],
-      ["sumaAsegurada", "1500000"],
     ]) {
       expect(h).toMatch(new RegExp(`<input[^>]*name="${campo}"[^>]*value="${valor}"|<input[^>]*value="${valor}"[^>]*name="${campo}"`));
     }
@@ -125,5 +134,35 @@ describe("CargarVehiculo con un vehículo ya cargado (ERP-104 CA-11, RN-11)", ()
     );
     expect(vacio).toMatch(/<input[^>]*name="patente"[^>]*value=""/);
     expect(vacio).not.toContain("Calcular cotización");
+  });
+});
+
+describe("aplicarCambioValor (ERP-333 CA-11, RN-5)", () => {
+  const BASE: ValoresFormularioVehiculo = {
+    version: { infoauto: 170499, nombre: "CHEVROLET ONIX PLUS" },
+    textoBusqueda: "CHEVROLET ONIX PLUS",
+    marca: "",
+    modelo: "",
+    anio: "2022",
+    codigoPostal: "1425",
+    localidad: "Tandil",
+    sumaAsegurada: "1500000",
+    uso: "particular",
+    gnc: false,
+    ceroKm: false,
+  };
+
+  it("al cambiar el año con versión elegida limpia version y sumaAsegurada", () => {
+    const actualizado = aplicarCambioValor(BASE, "anio", "2023");
+    expect(actualizado).toMatchObject({ anio: "2023", version: null, sumaAsegurada: "" });
+  });
+
+  it("al cambiar otro campo conserva version y sumaAsegurada", () => {
+    const actualizado = aplicarCambioValor(BASE, "codigoPostal", "7000");
+    expect(actualizado).toMatchObject({
+      codigoPostal: "7000",
+      version: BASE.version,
+      sumaAsegurada: "1500000",
+    });
   });
 });
