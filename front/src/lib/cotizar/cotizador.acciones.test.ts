@@ -81,6 +81,35 @@ describe("cotizarVehiculoAccion (Server Action, ERP-330)", () => {
     );
   });
 
+  it("un PAS cotiza con vehículo del catálogo (infoauto + nombre, sin marca, modelo ni suma)", async () => {
+    const vehiculoCatalogo: VehiculoCotizacion = {
+      patente: "AB123CD",
+      infoauto: 180234,
+      nombre: "VOLKSWAGEN GOL TREND 1.6",
+      anio: 2020,
+      codigoPostal: "7000",
+      localidad: "Tandil",
+      uso: "particular",
+      gnc: false,
+      ceroKm: false,
+    };
+    const resultado = await cotizarVehiculoAccion(vehiculoCatalogo);
+
+    expect(resultado).toEqual(OK);
+    expect(cotizarHub).toHaveBeenCalledWith(
+      {
+        ramo: "automotor",
+        vehiculo: { infoauto: 180234, anio: 2020, patente: "AB123CD" },
+        codigoPostal: "7000",
+        localidad: "Tandil",
+        uso: "particular",
+        gnc: false,
+        ceroKm: false,
+      },
+      { token: TOKEN },
+    );
+  });
+
   it("llama al hub en la URL de las Edge Functions derivada de la URL de Supabase", async () => {
     await cotizarVehiculoAccion(VEHICULO);
     expect(construido).toHaveBeenCalledWith({ url: `${URL_SUPABASE}/functions/v1/cotizar` });
@@ -128,7 +157,7 @@ describe("cotizarVehiculoAccion (Server Action, ERP-330)", () => {
     ["un texto", "AB123CD"],
     ["patente inválida", { ...VEHICULO, patente: "1234" }],
     ["año fuera de rango", { ...VEHICULO, anio: 1900 }],
-    ["suma menor al mínimo", { ...VEHICULO, sumaAsegurada: 10 }],
+    ["suma negativa", { ...VEHICULO, sumaAsegurada: -10 }],
     ["uso desconocido", { ...VEHICULO, uso: "oficial" }],
     ["un campo que falta", { ...VEHICULO, localidad: undefined }],
   ])("un vehículo inválido (%s) no llega al hub", async (_nombre, entrada) => {

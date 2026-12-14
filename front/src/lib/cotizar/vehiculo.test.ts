@@ -78,21 +78,35 @@ describe("localidad (ERP-329)", () => {
   });
 });
 
-describe("suma asegurada (CA-7, SUP-8)", () => {
-  it.each(["100000", "1500000"])("acepta %s", (sumaAsegurada) => {
+describe("suma asegurada (ERP-333, PA-3)", () => {
+  it.each(["", "50000", "100000", "1500000", "mucho"])("no valida ni bloquea %j", (sumaAsegurada) => {
     expect(validar({ sumaAsegurada }).sumaAsegurada).toBeUndefined();
-  });
-
-  it.each(["99999", "1.500.000", "", "-200000", "150000,5", "mucho"])("rechaza %j", (sumaAsegurada) => {
-    expect(validar({ sumaAsegurada }).sumaAsegurada).toBe("La suma asegurada mínima es $100.000");
   });
 });
 
-describe("marca y modelo", () => {
-  it("son obligatorias y un texto en blanco cuenta como vacío", () => {
+describe("marca, modelo y versión del catálogo (CA-10)", () => {
+  it("sin versión del catálogo, marca y modelo son obligatorias", () => {
     const errores = validar({ marca: "  ", modelo: "" });
     expect(errores.marca).toBe("Campo obligatorio");
     expect(errores.modelo).toBe("Campo obligatorio");
+  });
+
+  it("con versión nula exige elegir un vehículo de la lista y no pide marca ni modelo", () => {
+    const errores = validar({ version: null, marca: "", modelo: "" });
+    expect(errores).toEqual({ vehiculo: "Elegí un vehículo de la lista" });
+  });
+
+  it.each([
+    { infoauto: 0, nombre: "GOL TREND" },
+    { infoauto: -5, nombre: "GOL TREND" },
+    { infoauto: 12345, nombre: "   " },
+  ])("rechaza una versión inválida %j", (version) => {
+    expect(validar({ version, marca: "", modelo: "" })).toEqual({ vehiculo: "Elegí un vehículo de la lista" });
+  });
+
+  it("con versión válida no exige marca ni modelo", () => {
+    const errores = validar({ version: { infoauto: 12345, nombre: "VOLKSWAGEN GOL TREND 1.6" }, marca: "", modelo: "" });
+    expect(errores).toEqual({});
   });
 });
 
@@ -103,10 +117,10 @@ describe("validarVehiculo (CA-8)", () => {
 
   it("con todos los campos inválidos devuelve un mensaje por campo", () => {
     const errores = validarVehiculo(
-      { patente: "AB12C", marca: "", modelo: "", anio: "1979", codigoPostal: "123", localidad: "", sumaAsegurada: "99999" },
+      { patente: "AB12C", marca: "", modelo: "", anio: "1979", codigoPostal: "123", localidad: "", sumaAsegurada: "" },
       ANIO_ACTUAL,
     );
-    expect(Object.keys(errores).sort()).toEqual(["anio", "codigoPostal", "localidad", "marca", "modelo", "patente", "sumaAsegurada"]);
+    expect(Object.keys(errores).sort()).toEqual(["anio", "codigoPostal", "localidad", "marca", "modelo", "patente"]);
   });
 });
 
@@ -146,6 +160,43 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
     expect(r.tipo === "valido" && r.vehiculo).toMatchObject({ uso: "comercial", gnc: true, ceroKm: true });
   });
 
+  it("con versión del catálogo resuelve infoauto y nombre y omite marca, modelo y suma vacía", () => {
+    const r = resolverFormularioVehiculo(
+      "aa111aa",
+      {
+        ...VALORES,
+        version: { infoauto: 180234, nombre: "  VOLKSWAGEN GOL TREND 1.6  " },
+        marca: "",
+        modelo: "",
+        sumaAsegurada: "",
+      },
+      ANIO_ACTUAL,
+    );
+    expect(r).toEqual({
+      tipo: "valido",
+      vehiculo: {
+        patente: "AA111AA",
+        infoauto: 180234,
+        nombre: "VOLKSWAGEN GOL TREND 1.6",
+        anio: 2021,
+        codigoPostal: "1425",
+        localidad: "Tandil",
+        uso: "particular",
+        gnc: false,
+        ceroKm: false,
+      },
+    });
+    expect(r.tipo === "valido" && "sumaAsegurada" in r.vehiculo).toBe(false);
+    expect(r.tipo === "valido" && "marca" in r.vehiculo).toBe(false);
+    expect(r.tipo === "valido" && "modelo" in r.vehiculo).toBe(false);
+  });
+
+  it("omite sumaAsegurada cuando llega vacía", () => {
+    const r = resolverFormularioVehiculo("AAA111", { ...VALORES, sumaAsegurada: "" }, ANIO_ACTUAL);
+    expect(r.tipo).toBe("valido");
+    expect(r.tipo === "valido" && "sumaAsegurada" in r.vehiculo).toBe(false);
+  });
+
   it("con varios campos inválidos devuelve todos los errores a la vez y no arma el vehículo", () => {
     const r = resolverFormularioVehiculo(
       "AAA111",
@@ -153,7 +204,7 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
       ANIO_ACTUAL,
     );
     expect(r.tipo).toBe("invalido");
-    expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "codigoPostal", "localidad", "marca", "modelo", "sumaAsegurada"]);
+    expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "codigoPostal", "localidad", "marca", "modelo"]);
   });
 
   it("con el decodificador sin datos, marca, modelo y año vacíos se marcan sin otro error", () => {
@@ -196,6 +247,14 @@ describe("fusionarDecodificado (CA-12, SUP-2)", () => {
         gnc: true,
         ceroKm: true,
       });
+    });
+
+    it("limpia la versión elegida del catálogo cuando el formulario trabaja en modo buscador", () => {
+      const conVersion: ValoresFormularioVehiculo = {
+        ...CORREGIDOS,
+        version: { infoauto: 180234, nombre: "CHEVROLET ONIX PLUS" },
+      };
+      expect(fusionarDecodificado(conVersion, NUEVO, true).version).toBeNull();
     });
   });
 
