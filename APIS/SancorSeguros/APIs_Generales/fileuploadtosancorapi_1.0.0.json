@@ -1,0 +1,100 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "Api Carga de archivos de siniestros",
+        "version": "1.0.0",
+        "description": "Servicio para cargar archivos de siniestros"
+    },
+    "paths": {
+        "/v2/claim/serviceorders/fileupload": {
+            "post": {
+                "responses": {
+                    "200": {
+                        "description": "success",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "Authorization",
+                        "required": true,
+                        "in": "header",
+                        "type": "string",
+                        "description": "Token del usuario."
+                    },
+                    {
+                        "name": "body",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "userName": {
+                                    "type": "string",
+                                    "description": "Nombre de usuario."
+                                },
+                                "claimNumber": {
+                                    "type": "string",
+                                    "description": "Numero de reclamo."
+                                },
+                                "descript": {
+                                    "type": "string",
+                                    "description": "Descripci\u00f3n."
+                                },
+                                "file": {
+                                    "type": "string",
+                                    "description": "Archivo de siniestro."
+                                },
+                                "fileDocTypeID": {
+                                    "type": "number",
+                                    "description": "ID de tipo de documento."
+                                },
+                                "fileName": {
+                                    "type": "string",
+                                    "description": "Nombre de archivo."
+                                },
+                                "lossNumber": {
+                                    "type": "string",
+                                    "description": "Numero de siniestro."
+                                },
+                                "serviceOrderNumber": {
+                                    "type": "integer",
+                                    "format": "int64",
+                                    "description": "Numero de orden."
+                                },
+                                "trackingNumber": {
+                                    "type": "string",
+                                    "description": "Numero de seguimiento."
+                                }
+                            }
+                        },
+                        "in": "body"
+                    }
+                ]
+            }
+        }
+    },
+    "securityDefinitions": {
+        "clientID": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "gss_apiclient_id"
+        }
+    },
+    "security": [
+        {
+            "clientID": []
+        }
+    ],
+    "schemes": [
+        "https"
+    ],
+    "host": "external-pre-api.gruposancorseguros.com",
+    "basePath": "/apissa/pre-catalog"
+}
