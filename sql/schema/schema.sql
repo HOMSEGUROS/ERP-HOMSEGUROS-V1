@@ -87,6 +87,20 @@ VALUES
     ('PASAPORTE', 94, 'Pasaporte Extranjero')
 ON CONFLICT (sigla) DO NOTHING;
 
+-- Catalogo Zurich (ADR-017). IDs de provincia/localidad de Zurich, no del ERP.
+-- Seed desde el Excel de parametros MOTOR; no hardcodear filas aca.
+CREATE TABLE IF NOT EXISTS zurich_localidad (
+    id_provincia integer NOT NULL,
+    id_localidad integer NOT NULL,
+    nombre_provincia text NOT NULL,
+    nombre_localidad text NOT NULL,
+    codigo_postal text,
+    PRIMARY KEY (id_provincia, id_localidad)
+);
+
+CREATE INDEX IF NOT EXISTS zurich_localidad_cp_nombre_idx
+    ON zurich_localidad (codigo_postal, lower(trim(nombre_localidad)));
+
 CREATE TABLE IF NOT EXISTS productor (
     id INTEGER NOT NULL,
     -- Matricula oficial SSN: solo digitos, sin separadores (ver FORMATO_NRO_MATRICULA.md).
@@ -458,6 +472,8 @@ ALTER TABLE poliza_comercio ENABLE ROW LEVEL SECURITY;
 ALTER TABLE poliza_comercio FORCE ROW LEVEL SECURITY;
 ALTER TABLE tipos_documento ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tipos_documento FORCE ROW LEVEL SECURITY;
+ALTER TABLE zurich_localidad ENABLE ROW LEVEL SECURITY;
+ALTER TABLE zurich_localidad FORCE ROW LEVEL SECURITY;
 ALTER TABLE aseguradora ENABLE ROW LEVEL SECURITY;
 ALTER TABLE aseguradora FORCE ROW LEVEL SECURITY;
 ALTER TABLE endoso ENABLE ROW LEVEL SECURITY;
@@ -534,6 +550,17 @@ USING (sesion_es_admin() OR sesion_es_productor());
 
 DROP POLICY IF EXISTS tipos_documento_escritura ON tipos_documento;
 CREATE POLICY tipos_documento_escritura ON tipos_documento
+FOR ALL
+USING (sesion_es_admin())
+WITH CHECK (sesion_es_admin());
+
+DROP POLICY IF EXISTS zurich_localidad_select ON zurich_localidad;
+CREATE POLICY zurich_localidad_select ON zurich_localidad
+FOR SELECT
+USING (sesion_es_admin() OR sesion_es_productor());
+
+DROP POLICY IF EXISTS zurich_localidad_escritura ON zurich_localidad;
+CREATE POLICY zurich_localidad_escritura ON zurich_localidad
 FOR ALL
 USING (sesion_es_admin())
 WITH CHECK (sesion_es_admin());
