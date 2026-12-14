@@ -15,11 +15,16 @@ function autenticadorCon(r: ResultadoAutenticacion): Autenticador {
 
 function catalogoFalso(comportamiento: (q: string, anio: number, s: AbortSignal) => Promise<ResultadoBusqueda>) {
   const llamadas: Array<{ q: string; anio: number }> = [];
+  const noEsperado = () => Promise.reject(new Error("no se esperaba esta operación"));
   const catalogo: CatalogoPuerto = {
     buscar: (q, anio, s) => {
       llamadas.push({ q, anio });
       return comportamiento(q, anio, s);
     },
+    marcas: noEsperado,
+    modelos: noEsperado,
+    versiones: noEsperado,
+    valor: noEsperado,
   };
   return { catalogo, llamadas };
 }
