@@ -3,12 +3,12 @@ TEMPLATE DE PLAN. Copiar a docs/specs/ERP-<n>-<slug>/plan.md
 Guía: docs/guia-spec-driven.md
 
 Instrucciones para quien lo completa (humano o IA):
-- Solo se escribe con la spec en estado "Aprobada". El plan ejecuta la spec, no la redefine.
+- Con el diseño resuelto puede acompañar a la spec si lo permite la guía. El plan ejecuta la spec, no la redefine.
 - Si al planificar falta una decisión de diseño: parar y volver a la spec.
 - Tareas chicas: un cambio coherente, verificable por sí solo, idealmente un commit.
 - Cada tarea nombra los archivos que toca y cómo se verifica.
 - No agregar tareas que la spec no pida.
-- Empieza con el TL;DR (máximo 10 líneas) y divide el trabajo en PRs de máximo ~400 líneas de diff (sección 3).
+- Empieza con el TL;DR (máximo 10 líneas) y divide el trabajo en rebanadas funcionales (sección 3).
 - Borrar estos comentarios al terminar.
 -->
 
@@ -30,7 +30,7 @@ Instrucciones para quien lo completa (humano o IA):
 
 <2–4 líneas: en qué orden se construye y por qué. Ej.: primero datos y lógica con mocks, después la pantalla, al final el pulido.>
 
-## 2. Antes de empezar
+## 2. Antes de implementar
 
 - [ ] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas.
 - [ ] Rama creada: `<nombre-de-rama>`
@@ -38,7 +38,7 @@ Instrucciones para quien lo completa (humano o IA):
 
 ## 3. Rebanadas (PRs)
 
-> Cada rebanada es un PR de máximo ~400 líneas de diff (sin lockfiles ni archivos generados), mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
+> Cada rebanada es un PR con un objetivo funcional, integrable por sí solo y con su verificación. Incluí las pruebas y contratos del comportamiento. Una rama y un worktree por rebanada, desde `origin/main`.
 
 | # | Rama | Tareas | Verificación | Depende de | Crítica (ítem) |
 |---|---|---|---|---|---|
@@ -89,12 +89,11 @@ Cada criterio de aceptación debe tener al menos una tarea.
 
 ## 7. Validación final
 
-- [ ] `npm run lint` sin errores
-- [ ] `npm run build` pasa
+- [ ] Verificaciones aplicables de `docs/politica-evidencia.md` ejecutadas y resultados comprobados
 - [ ] Todos los criterios de aceptación de la spec recorridos y marcados
 - [ ] Spec actualizada si el diseño cambió durante la implementación
 - [ ] PR abierto, revisado por <persona>
-- [ ] Tras el merge de cada rebanada: worktree y rama eliminados (con confirmación)
+- [ ] Tras el merge de cada rebanada: limpieza ofrecida (solo borrar con confirmación)
 
 ## 8. Bitácora de ejecución
 
