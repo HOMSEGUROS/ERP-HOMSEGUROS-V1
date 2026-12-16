@@ -1,92 +1,36 @@
-# HOM ERP — estado para revisión
+# HOM ERP — instrucciones compartidas
 
-Sistema de registro operativo de una red de intermediación de seguros. No es la aseguradora: no underwritea ni paga siniestros. La póliza legal vive en la compañía.
+Estas reglas rigen para cualquier agente. Leé las instrucciones del subsistema afectado. Las preferencias locales, memorias, skills y planes históricos no cambian las garantías ni los criterios de división del proyecto. No hace falta importar memorias de otro agente ni usar una metodología personal.
 
-Los casos de uso y la documentación vigente están en `docs/`, relativa a la raíz de este repositorio (`design/`). Índice: `docs/casos-de-uso/lista-casos-de-uso-HOM-ERP.md`. Cualquier agente que abra `design/` resuelve esa ruta desde aquí.
+## Dominio y arquitectura
 
-Arquitectura adoptada: [ADR-002](docs/ADRs/ADR-002.md) (Aggregator + ACL), [ADR-003](docs/ADRs/ADR-003.md) (Circuit Breaker, **diferido**) y [ADR-004](docs/ADRs/ADR-004.md) (Supabase + Edge Functions). No usar como vigente los borradores `borrador_arquitectura_diseno_software.md`, `asesoramiento_diseno.md` ni la sección «Arquitectura (v1)» de `PRESENTACION-briefing-tecnico.md`.
+HOM opera una red de intermediación. El PAS opera su cartera, el directivo y el administrativo trabajan sobre la red. El asegurado y la compañía no operan el ERP. La aseguradora cotiza, emite y cobra, conserva la póliza legal y paga los siniestros. HOM no suscribe el riesgo.
 
-## Stack
+- Consultá el [índice funcional](docs/casos-de-uso/lista-casos-de-uso-HOM-ERP.md) y la spec en `docs/specs/`. La documentación está incompleta. No inventes reglas de negocio.
+- Implementá en `front/` (Next.js, TypeScript, Tailwind) y `supabase/`. Antes de escribir Next.js leé la guía aplicable en `front/node_modules/next/dist/docs/`. Usá las interfaces de `front/src/lib/`. Reservá el SDK de Supabase para sus implementaciones.
+- `prototype/` es una referencia visual. No lo importes ni implementes allí. Su esquema de cotizaciones es independiente del [modelo relacional](sql/schema/schema.sql). Los cambios persistentes se versionan con migraciones en `supabase/migrations/`.
+- Rigen [ADR-002](docs/ADRs/ADR-002.md), [ADR-003](docs/ADRs/ADR-003.md) y [ADR-004](docs/ADRs/ADR-004.md). PostgreSQL y Auth de Supabase, hub TypeScript/Deno en Edge Functions, Aggregator y ACL por proveedor, timeout de 4 s y resultados parciales. Circuit Breaker diferido. Go solo ante un cuello medido. Los borradores y la arquitectura v1 del briefing son históricos.
+- Para integraciones, consultá [contratos](docs/ADRs/ADR-005.md), [decisiones aplicables](docs/ADRs/) y [checklist de proveedores](docs/integracion-proveedores-api.md). Si ejecutás la [cadena del hub](docs/PLAN_ESTILO_ARQUITECTONICO/), usá la raíz del checkout actual y la skill correspondiente de `skills/` (una por sesión, ninguna en el paso 01).
 
-`prototype/` es un prototipo en Next.js. Sirve solo para validar requerimientos con el cliente. No es el stack de implementación. Plataforma: Supabase (cierra ERP-9; [ADR-004](docs/ADRs/ADR-004.md)).
+## Trabajo
 
-| Capa | Tecnología |
-| --- | --- |
-| Base de datos | PostgreSQL vía Supabase |
-| Autenticación | Supabase Auth (detrás de las interfaces de `front/src/lib/`) |
-| Hub de aseguradoras | Supabase Edge Functions (TypeScript/Deno): ACL + Aggregator, timeout 4 s. Integración paulatina de APIs reales (Mercantil Andina, Zurich, Sancor Seguros, Allianz y futuras); checklist: [`docs/integracion-proveedores-api.md`](docs/integracion-proveedores-api.md) |
-| Presentación | Next.js en `front/` |
-| Aggregator en Go | Solo si el fan-out concurrente a N compañías con circuit breaker es un cuello **medido**, no anticipado |
+1. Leé el issue y la [política de Jira](docs/politica-jira.md). Antes de crear o editar issues consultá la [guía](docs/guia-jira.md). Sin issue, proponelo y esperá confirmación. El alcance lo fijan los criterios de aceptación.
+2. Aplicá la [guía de specs y planes](docs/guia-spec-driven.md). Con las aprobaciones necesarias, completá todas las tareas de una rebanada en su rama y worktree. Un PR por objetivo verificable. El volumen de código, tests o contratos no obliga a dividir ni eleva el riesgo.
+3. Clasificá el [riesgo](docs/RISK.md) antes de implementar y revisalo con el diff final. En nivel 3 avisá y mostrá el plan antes de empezar. No uses credenciales de producción ni ejecutes migraciones en producción.
+4. Resolvé detalles internos y corregí fallos dentro del alcance. Consultá ante decisiones relevantes sin resolver (negocio, comportamiento visible, arquitectura, datos, seguridad o dependencias), cambios de alcance o acciones irreversibles. Registrá decisiones en la spec y, si son arquitectónicas, en un ADR. No amplíes el PR con mejoras ajenas.
+5. Ejecutá las [verificaciones aplicables](docs/politica-evidencia.md) sobre el cambio final. No debilites controles para pasar. No ejecutes integraciones con efectos externos sin autorización explícita.
 
-## Funcionalidades
+## Entrega
 
-El prototipo nombra cinco, en `prototype/README.md`: cotizar, comparar, propuesta, cartera y cobranzas.
+Listo para revisión significa que se cubrió el alcance aprobado, se respetaron los contratos y se verificaron los criterios. Informá cualquier bloqueo. Usá la [plantilla](.github/pull_request_template.md) para explicar decisiones, riesgo, evidencia reproducible, límites y atención humana pendiente. Reflejá el resultado en Jira según su política.
 
-El índice de casos de uso describe una operación más amplia (pendientes, siniestros, comisiones, directivo, back-office, rúbrica). Esa documentación no está completa.
+Antes de considerar el PR listo para merge, comprobá CI, hallazgos y aprobaciones según la [política de merges](docs/politica-de-merges.md). El agente deja el PR abierto. El merge y la autorización de limpieza corresponden a personas.
 
-## Actores
+## Code Review Rules
 
-| Actor | Relación con el sistema |
-| --- | --- |
-| PAS | Usuario final. Opera su cartera. |
-| organizador/ directivo de HOM | Habilita la red y ve la producción agregada. |
-| Administrativo | Opera con el directivo sobre la red. |
-| Back-office | Rol previsto. Sus casos no están escritos. |
-| Asegurado / tomador | No opera el ERP. |
-| Aseguradora | Origen de cotización, emisión y cobranza. No es usuario. |
-| SSN | Restricción legal. No es actor de la interfaz. |
+Priorizá defectos introducidos por el cambio. Indicá ubicación, escenario reproducible y consecuencia observable. Evitá preferencias de estilo y refactores ajenos.
 
-## Esquema de base de datos
-
-Hay dos esquemas y no están reconciliados.
-
-| Archivo | Qué es |
-| --- | --- |
-| `sql/schema/schema.sql` | Modelo de red: usuario, productor, asegurado, póliza de hogar y de automotor. |
-| `prototype/src/db/schema.sql` | Prototipo de cotización automotor. Una tabla `cotizaciones`, compañía por defecto Mercantil. |
-
-## Documentación
-
-Canónica y accesible desde la raíz del proyecto: `docs/`.
-
-No está completa.
-
-- `PRESENTACION-briefing-tecnico.md` cita `MODELO DE NEGOCIO.md` y `middleware.md`. Esos archivos no están en el repositorio.
-- El índice `docs/casos-de-uso/lista-casos-de-uso-HOM-ERP.md` anuncia carpetas sin archivos: cobranza (30–33), comisiones (39), cross-selling (57), `ADMINISTRATIVO-OWNER` (40–51 y 58–59) y back-office (52–54). Login, pendientes, cartera, siniestros y rúbrica viven en `docs/casos-de-uso/` (canónico). CU-05f sigue ausente.
-- Siguen abiertas `docs/cuestiones-a-resolver.md` y la sección «Decisiones abiertas» del índice.
-- `prototype/AGENTS.md` es el stub que regenera Next. Este archivo, en la raíz, es el que lee `gga`.
-
-## Ruta de implementación autorizada
-
-**Todos los cambios y la implementación de la cadena de prompts `docs/PLAN_ESTILO_ARQUITECTONICO/` (pasos 01→10) se efectúan sobre la raíz de este repositorio:**
-
-```
-/home/mateo/Documentos/MIGRACION_ERP/ERP ASEGURADORA/implementacion
-```
-
-**Bajo ninguna circunstancia sobre `prototype/`.**
-
-- `prototype/` es un prototipo en Next.js que sirve solo para validar requerimientos con el cliente. **No es el stack de implementación.**
-- Los artefactos de los prompts 01→10 se escriben bajo `supabase/functions/` de este repositorio: `supabase/functions/_shared/`, `supabase/functions/cotizar/`, `supabase/functions/cotizar/acl/mappers/`, etc.
-- `prototype/src/db/schema.sql` es un esquema de prototipo, no el esquema vigente. El esquema de base de datos relacional es `sql/schema/schema.sql` (PostgreSQL vía Supabase).
-
-## Skills de proyecto (hub Edge)
-
-Cadena de implementación: `docs/PLAN_ESTILO_ARQUITECTONICO/`. Una skill por sesión. El paso 01 no carga skill.
-
-| Skill | Cuándo |
-| --- | --- |
-| `canonical-types` | Contratos en `_shared/types.ts` |
-| `edge-http-handler` | Validación HTTP de `cotizar/handler.ts` |
-| `domain-service-supabase` | `ServicioCotizacion` |
-| `fanout-orchestrator` | Fan-out 4 s + `Promise.allSettled` |
-| `provider-acl` | Un mapper ACL por sesión |
-| `resilience-http` | Esqueleto CB (sin trip) o `HttpClient` |
-| `walking-skeleton-e2e` | Stub in-memory + POST `/cotizar` 200 |
-| `deno-contract-tests` | `Deno.test` de contrato ACL |
-
-Ruta: `skills/<nombre>/SKILL.md`. Borradores: `docs/PLAN_ESTILO_ARQUITECTONICO/skills-draft/`.
-
-## Revisión
-
-Un cambio no cumple si trata un borrador como arquitectura vigente, si ignora ADR-002/003/004, si presenta los dos esquemas como un solo modelo, si afirma que la documentación está completa, si toma `prototype/` como el stack de implementación, o si trata Go como el runtime actual del hub.
+- Comprobá identidad, aislamiento entre PAS y organizaciones, RLS, exposición de datos personales o secretos, pérdida de datos y compatibilidad de migraciones.
+- Verificá que precios simulados o estimados no se presenten como reales. Revisá monedas, importes, coberturas, normalización, contratos ACL y fallos parciales del fan-out.
+- Señalá incumplimientos concretos de criterios y ADR, imports del prototipo o acceso al SDK fuera de las implementaciones permitidas.
+- Señalá regresiones que queden ocultas por expectativas relajadas, mocks, exclusiones, CI permisivo o permisos ampliados. Diferenciá esos casos de un cambio de requisito aprobado que conserva las demás garantías.
