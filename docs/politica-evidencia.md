@@ -6,14 +6,16 @@ Partí de los criterios de aceptación. En el PR vinculá cada criterio con una 
 
 Ejecutá los controles sobre la versión final. Repetí las suites afectadas después de corregir código. Indicá comandos locales, resultados y qué quedó sin comprobar, incluidos tests omitidos. Los logs del CI se consultan en GitHub. No dupliques su contenido.
 
+Desde la raíz, `./scripts/verify.sh` ejecuta frontend y Edge en orden. También podés ejecutar cada suite por separado. La primera ejecución puede descargar dependencias y el build usa Google Fonts. Las integraciones externas, Playwright y las pruebas de base se ejecutan aparte.
+
 | Área | Verificación |
 |---|---|
-| Frontend | En `front/`, con dependencias del lockfile instaladas mediante `npm ci`, corré `npm run lint`, `npm run typecheck`, `npm test` y `npm run build`. El CI incluye también `npm audit --audit-level=high`. |
-| Edge Functions | Desde la raíz, `deno check supabase/functions/cotizar/index.ts supabase/functions/vehiculos/index.ts` y `deno test --allow-env --allow-read supabase/functions` con entorno de prueba, sin secretos reales. Incluí nuevos puntos de entrada. |
+| Frontend | Instalá con `npm ci` en `front/`. Desde la raíz, `./scripts/verify.sh front` ejecuta lint, tipos, Vitest y build. El CI agrega `npm audit --audit-level=high`. |
+| Edge Functions | Con Deno 2.5.6, `./scripts/verify.sh edge` comprueba los puntos de entrada y ejecuta las pruebas Deno sin credenciales heredadas ni permisos de red. |
 | Base y permisos | Reconstruí una instancia local desechable con `supabase db reset --local`. Comprobá el orden de migraciones y ejecutá los casos de `supabase/tests/` según sus encabezados. Verificá accesos permitidos y denegados, incluidos los de otro PAS. |
 | UI | Verificá los criterios en escritorio y móvil. En flujos críticos de nivel 2 o 3 agregá o actualizá la prueba Playwright y ejecutá en `front/` la suite aislada correspondiente, por ejemplo `npm run e2e -- cotizar-vehiculo.spec.ts` con Supabase local. |
 
-Para cambios transversales verificá todas las capas afectadas. El CI actual ejecuta las comprobaciones de frontend y CodeQL para JavaScript/TypeScript. Hasta que haya ejecución independiente de Deno, SQL y RLS, conservá sus controles locales y la revisión de resultados. En `perfil_rls.sql` compará las salidas esperadas. Para `asegurado_cotizar_rls.sql` prepará el estado anterior a esa migración y verificá los escenarios normal, limpio, duplicados y formato, incluido el motivo de cada aborto. Un código de salida exitoso por sí solo no basta.
+Para cambios transversales verificá todas las capas afectadas. El CI ejecuta frontend y Edge en paralelo. CodeQL analiza JavaScript/TypeScript. Confirmá el resultado de cada job en el PR. Conservá la verificación local y revisión de resultados para SQL y RLS mientras falte su ejecución independiente. En `perfil_rls.sql` compará las salidas esperadas. Para `asegurado_cotizar_rls.sql` prepará el estado anterior a esa migración y verificá los escenarios normal, limpio, duplicados y formato, incluido el motivo de cada aborto. Un código de salida exitoso por sí solo no basta.
 
 ## Evidencia proporcional
 
