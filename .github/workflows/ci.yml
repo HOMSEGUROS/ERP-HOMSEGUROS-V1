@@ -44,3 +44,18 @@ jobs:
           deno-version: v2.5.6
       - name: Tipos y pruebas aisladas de Edge Functions
         run: ./scripts/verify.sh edge
+
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - name: Instalar CLI de Supabase del lockfile
+        run: npm ci --prefix front --ignore-scripts --no-audit
+      - name: Migraciones, SQL y aislamiento entre productores
+        run: ./scripts/verify.sh db

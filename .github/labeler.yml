@@ -11,6 +11,7 @@ risk:3:
           # Aprobación obligatoria (datos y seguridad)
           - supabase/migrations/**
           - supabase/tests/**
+          - scripts/verify-db.sh
           - sql/schema/**
           - supabase/config.toml
           - front/src/proxy.ts

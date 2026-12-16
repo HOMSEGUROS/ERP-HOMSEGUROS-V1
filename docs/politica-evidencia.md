@@ -6,16 +6,18 @@ Partí de los criterios de aceptación. En el PR vinculá cada criterio con una 
 
 Ejecutá los controles sobre la versión final. Repetí las suites afectadas después de corregir código. Indicá comandos locales, resultados y qué quedó sin comprobar, incluidos tests omitidos. Los logs del CI se consultan en GitHub. No dupliques su contenido.
 
-Desde la raíz, `./scripts/verify.sh` ejecuta frontend y Edge en orden. También podés ejecutar cada suite por separado. La primera ejecución puede descargar dependencias y el build usa Google Fonts. Las integraciones externas, Playwright y las pruebas de base se ejecutan aparte.
+Desde la raíz, `./scripts/verify.sh` ejecuta frontend, Edge y base de datos en orden. También podés ejecutar cada suite por separado. La primera ejecución puede descargar dependencias y el build usa Google Fonts. Las integraciones externas y Playwright se ejecutan aparte.
 
 | Área | Verificación |
 |---|---|
 | Frontend | Instalá con `npm ci` en `front/`. Desde la raíz, `./scripts/verify.sh front` ejecuta lint, tipos, Vitest y build. El CI agrega `npm audit --audit-level=high`. |
 | Edge Functions | Con Deno 2.5.6, `./scripts/verify.sh edge` comprueba los puntos de entrada y ejecuta las pruebas Deno sin credenciales heredadas ni permisos de red. |
-| Base y permisos | Reconstruí una instancia local desechable con `supabase db reset --local`. Comprobá el orden de migraciones y ejecutá los casos de `supabase/tests/` según sus encabezados. Verificá accesos permitidos y denegados, incluidos los de otro PAS. |
+| Base y permisos | Con Docker y la CLI de Supabase instalada por `npm ci` en `front/`, ejecutá `./scripts/verify.sh db`. Crea un proyecto temporal sin enlaces remotos, aplica las migraciones y el seed, prueba SQL y RLS y elimina solo ese proyecto al terminar. |
 | UI | Verificá los criterios en escritorio y móvil. En flujos críticos de nivel 2 o 3 agregá o actualizá la prueba Playwright y ejecutá en `front/` la suite aislada correspondiente, por ejemplo `npm run e2e -- cotizar-vehiculo.spec.ts` con Supabase local. |
 
-Para cambios transversales verificá todas las capas afectadas. El CI ejecuta frontend y Edge en paralelo. CodeQL analiza JavaScript/TypeScript. Confirmá el resultado de cada job en el PR. Conservá la verificación local y revisión de resultados para SQL y RLS mientras falte su ejecución independiente. En `perfil_rls.sql` compará las salidas esperadas. Para `asegurado_cotizar_rls.sql` prepará el estado anterior a esa migración y verificá los escenarios normal, limpio, duplicados y formato, incluido el motivo de cada aborto. Un código de salida exitoso por sí solo no basta.
+Para cambios transversales verificá todas las capas afectadas. El CI ejecuta frontend, Edge y base de datos en paralelo. CodeQL analiza JavaScript/TypeScript. Confirmá el resultado de cada job en el PR.
+
+La suite de base verifica permisos propios y ajenos sobre el esquema actual. Para ERP-89 reconstruye además la versión previa a `asegurado_cotizar` y prueba datos normales, base limpia, duplicados y formato inválido. En los dos rechazos exige el motivo previsto y verifica la reversión de los cambios.
 
 ## Evidencia proporcional
 

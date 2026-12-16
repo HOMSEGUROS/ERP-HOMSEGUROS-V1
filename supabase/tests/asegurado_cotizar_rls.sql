@@ -1,25 +1,6 @@
--- Prueba reproducible de supabase/migrations/20261201120000_asegurado_cotizar.sql
--- (ERP-89, spec ERP-87-89 seccion 4.3). Prueba el ANTES y el DESPUES: en la
--- linea del marcador "@@MIGRACION@@" el propio archivo corre la migracion con \i,
--- siempre dentro del BEGIN de abajo. Un solo archivo; no se parte ni se concatena.
--- Todo termina en ROLLBACK: no deja nada aplicado.
---
--- \i lee el archivo del lado del cliente (cwd = raiz del repo). El contenedor de
--- Postgres no ve el host, asi que se usa un contenedor cliente efimero con el repo
--- montado de solo lectura. Si \i no encuentra la migracion, no se aplica nada.
---   PSQL='docker run --rm -i --network supabase_network_ERP-HOMSEGUROS-V1 -v '"$PWD"':/repo:ro -w /repo -e PGPASSWORD=postgres public.ecr.aws/supabase/postgres:17.11.0.018 psql -h supabase_db_ERP-HOMSEGUROS-V1 -U postgres'
---
--- Escenarios (cada uno debe terminar sin ERROR ni FALLA, salvo el ERROR esperado del aborto):
---   normal:    $PSQL -v ON_ERROR_STOP=1 < supabase/tests/asegurado_cotizar_rls.sql
---   limpia:    $PSQL -v ON_ERROR_STOP=1 -v limpia=1 < supabase/tests/asegurado_cotizar_rls.sql
---              (vacia aseguradora/asegurado/poliza/aviso antes: no depende del seed)
---   duplicados: $PSQL -v ON_ERROR_STOP=0 -v duplicados=1 < supabase/tests/asegurado_cotizar_rls.sql
---   formato:   $PSQL -v ON_ERROR_STOP=0 -v formato=1 < supabase/tests/asegurado_cotizar_rls.sql
---              En los dos ultimos la migracion debe abortar (muestra
---              "ERROR: asegurado: ..." con los ids) y la prueba comprueba que
---              la transaccion quedo abortada y que no quedo ningun cambio;
---              buscar "FALLA" en la salida.
--- Cada caso imprime su resultado esperado con \echo y falla (EXCEPTION) si no se cumple.
+-- ./scripts/verify.sh db ejecuta los cuatro casos en el esquema previo a ERP-89.
+-- El runner valida el primer error de los escenarios negativos y este archivo
+-- comprueba el rollback. El resto de las sentencias exige ON_ERROR_STOP.
 BEGIN;
 
 \if :{?limpia}
@@ -83,9 +64,6 @@ VALUES ('e7777777-7777-4777-8777-777777777777',900005,900001,'Hogar','cumpleanos
 CREATE TEMP TABLE previas AS SELECT id FROM public.asegurado;
 SAVEPOINT pre_migracion;
 
--- @@MIGRACION@@ (la migracion corre aca, dentro de la transaccion)
-\i supabase/migrations/20261201120000_asegurado_cotizar.sql
-
 \if :{?duplicados}
   \set abortar 1
 \elif :{?formato}
@@ -93,9 +71,12 @@ SAVEPOINT pre_migracion;
 \endif
 
 \if :{?abortar}
-\echo '--- (d) escenario con aborto esperado (duplicados o formato): la transaccion debe haber quedado abortada y sin cambios'
--- Si la migracion no aborto, este SELECT funciona y ERROR es false; si abortó, falla.
-SELECT 1;
+  \set ON_ERROR_STOP off
+\endif
+\i supabase/migrations/20261201120000_asegurado_cotizar.sql
+\set ON_ERROR_STOP on
+
+\if :{?abortar}
 \if :ERROR
   ROLLBACK TO pre_migracion;
 \else
