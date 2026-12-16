@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 usage() {
-  echo "Uso: $0 [front|edge|all]" >&2
+  echo "Uso: $0 [front|edge|db|all]" >&2
   exit 2
 }
 if (( $# > 1 )); then usage; fi
@@ -27,6 +27,7 @@ verify_edge() {
 case "${1-all}" in
   front) verify_front ;;
   edge) verify_edge ;;
-  all) verify_front; verify_edge ;;
+  db) ./scripts/verify-db.sh ;;
+  all) verify_front; verify_edge; ./scripts/verify-db.sh ;;
   *) usage ;;
 esac

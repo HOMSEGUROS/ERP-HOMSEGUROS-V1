@@ -13,6 +13,7 @@ Antes de implementar, usá el mapa para estimar el riesgo. En nivel 3 mostrá el
 ### Nivel 3 con aprobación previa de otra persona
 
 - `supabase/migrations/**`
+- `scripts/verify-db.sh`
 - `supabase/tests/**` (los tests de RLS son la red de seguridad de los permisos)
 - `sql/schema/**`
 - `supabase/config.toml` (auth, registro abierto, redirects)

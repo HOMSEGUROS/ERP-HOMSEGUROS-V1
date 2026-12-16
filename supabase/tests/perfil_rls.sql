@@ -1,7 +1,4 @@
--- Prueba reproducible de supabase/migrations/20261125000000_perfil_rls.sql.
--- Uso (no destructiva: todo corre en una transaccion que termina en ROLLBACK):
---   docker exec -i supabase_db_ERP-HOMSEGUROS-V1 psql -U postgres -v ON_ERROR_STOP=0 < supabase/tests/perfil_rls.sql
--- Simula la sesion del PAS de ejemplo (martin.gomez@hom.com.ar).
+-- Ejecutar con ./scripts/verify.sh db sobre el seed de prueba.
 BEGIN;
 CREATE TEMP TABLE ctx AS SELECT id AS yo FROM public.usuario WHERE email = 'martin.gomez@hom.com.ar';
 -- Otro PAS con matricula propia, creado solo dentro de esta transaccion.
@@ -15,22 +12,40 @@ GRANT SELECT ON ctx TO authenticated;
 SELECT set_config('request.jwt.claims', json_build_object('sub',(SELECT yo FROM ctx),'role','authenticated')::text, true);
 SET LOCAL ROLE authenticated;
 
-\echo '--- (a) actualizar nombre y telefono propios: esperado UPDATE 1'
-UPDATE public.usuario SET nombre='Martín Prueba', telefono='5491143219088' WHERE id=(SELECT yo FROM ctx);
-SELECT nombre, telefono FROM public.usuario WHERE id=(SELECT yo FROM ctx);
+DO $$
+DECLARE
+  yo uuid := (SELECT ctx.yo FROM ctx);
+  cambio text;
+BEGIN
+  UPDATE public.usuario SET nombre='Martín Prueba', telefono='5491143219088' WHERE id=yo;
+  IF NOT FOUND OR NOT EXISTS (
+    SELECT 1 FROM public.usuario WHERE id=yo AND nombre='Martín Prueba' AND telefono='5491143219088'
+  ) THEN
+    RAISE EXCEPTION 'No se actualizó el perfil propio';
+  END IF;
 
-\echo '--- (b) rol / estado / email / apellido / organizacion: esperado ERROR permission denied'
-SAVEPOINT s1; UPDATE public.usuario SET rol='directivo' WHERE id=(SELECT yo FROM ctx); ROLLBACK TO s1;
-SAVEPOINT s2; UPDATE public.usuario SET estado='suspendido' WHERE id=(SELECT yo FROM ctx); ROLLBACK TO s2;
-SAVEPOINT s3; UPDATE public.usuario SET email='x@y.com' WHERE id=(SELECT yo FROM ctx); ROLLBACK TO s3;
-SAVEPOINT s4; UPDATE public.usuario SET apellido='Z' WHERE id=(SELECT yo FROM ctx); ROLLBACK TO s4;
-SAVEPOINT s5; UPDATE public.usuario SET organizacion='Z' WHERE id=(SELECT yo FROM ctx); ROLLBACK TO s5;
+  FOREACH cambio IN ARRAY ARRAY[
+    'rol=''directivo''', 'estado=''suspendido''', 'email=''x@y.com''',
+    'apellido=''Z''', 'organizacion=''Y'''
+  ] LOOP
+    BEGIN
+      EXECUTE 'UPDATE public.usuario SET ' || cambio || ' WHERE id=$1' USING yo;
+      RAISE EXCEPTION 'Se permitió modificar %', cambio;
+    EXCEPTION WHEN insufficient_privilege THEN
+      NULL; -- Solo se acepta el rechazo por permisos.
+    END;
+  END LOOP;
 
-\echo '--- (c) fila ajena: UPDATE esperado 0 filas; SELECT esperado solo 1 fila (la propia)'
-UPDATE public.usuario SET nombre='Hackeado' WHERE id='e5555555-5555-4555-8555-555555555555';
-SELECT count(*) AS usuarios_visibles FROM public.usuario;
-
-\echo '--- (d) matricula: esperado solo la propia (42108), no 99999'
-SELECT matricula_ssn FROM public.productor;
+  UPDATE public.usuario SET nombre='Ajeno' WHERE id='e5555555-5555-4555-8555-555555555555';
+  IF FOUND THEN RAISE EXCEPTION 'Se actualizó un perfil ajeno'; END IF;
+  IF (SELECT count(*) FROM public.usuario) <> 1 OR NOT EXISTS (SELECT 1 FROM public.usuario WHERE id=yo) THEN
+    RAISE EXCEPTION 'El PAS debe ver solo su perfil';
+  END IF;
+  IF (SELECT count(*) FROM public.productor) <> 1 OR NOT EXISTS (
+    SELECT 1 FROM public.productor WHERE id=yo AND matricula_ssn='42108'
+  ) THEN
+    RAISE EXCEPTION 'El PAS debe ver solo su matrícula';
+  END IF;
+END $$;
 RESET ROLE;
 ROLLBACK;
