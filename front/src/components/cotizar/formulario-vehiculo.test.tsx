@@ -177,4 +177,22 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9, ERP-333)", () => {
   it("enviando: deshabilita «Calcular cotización»", () => {
     expect(vista({ enviando: true })).toMatch(/<button[^>]*disabled=""[^>]*>Calcular cotización<\/button>/);
   });
+
+  it("suma asegurada (referencia): muestra cargando, valor o no disponible sin bloquear «Calcular cotización» (CA-9)", () => {
+    const cargando = vista({ estadoValor: { tipo: "cargando" } });
+    expect(cargando).toContain("Cargando…");
+    expect(cargando).not.toMatch(/<button[^>]*disabled=""[^>]*>Calcular cotización<\/button>/);
+
+    const conValor = vista({ estadoValor: { tipo: "valor", monto: 7524000 } });
+    expect(conValor).toContain("$ 7.524.000");
+    expect(conValor).toContain("text-slate");
+    expect(conValor).not.toMatch(/<button[^>]*disabled=""[^>]*>Calcular cotización<\/button>/);
+
+    const noDisponible = vista({ estadoValor: { tipo: "no_disponible" } });
+    expect(noDisponible).toContain("No disponible");
+    expect(noDisponible).not.toMatch(/<button[^>]*disabled=""[^>]*>Calcular cotización<\/button>/);
+
+    const sinVehiculo = vista({ estadoValor: { tipo: "sin_vehiculo" } });
+    expect(sinVehiculo).toContain("—");
+  });
 });

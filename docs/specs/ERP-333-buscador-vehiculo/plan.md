@@ -154,14 +154,14 @@ R1 y R2 son independientes y pueden ir en paralelo (archivos distintos). R5 pued
 
   **Estados sin frame hoy:** Ninguno (14/14 confirmados por Yaco el 2026-12-14).
 
-- [ ] **T-11 – Buscador de texto en el formulario**
+- [x] **T-11 – Buscador de texto en el formulario**
   - **Qué:** componente `BuscadorVehiculo` (año primero, campo con espera de 300 ms, descarte de respuestas viejas, lista, estados vacío, cargando, sin resultados y error) y su integración en `formulario-vehiculo.tsx` y `cargar-vehiculo.tsx`. Precarga del año y del texto desde la patente (SUP-3). Medir si las Server Actions encolan (SUP-6, PA-4). Actualizar CU-17 y la spec de ERP-101 en el mismo PR (PA-3).
   - **Archivos:** `front/src/components/cotizar/{buscador-vehiculo,formulario-vehiculo,cargar-vehiculo}.tsx` y sus tests, `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-17-AUT-Multicotizador_Cargar_Riesgo.md`, `docs/specs/ERP-101-cargar-riesgo-automotor/spec.md`
   - **Depende de:** T-9, T-10
   - **Cubre:** CA-1, CA-5, CA-6, CA-8, CA-10, CA-11, CA-18
   - **Verificación:** `npm run test` con relojes simulados (espera y descarte), `build`, y revisión pantalla por pantalla contra los frames aprobados.
 
-- [ ] **T-12 – Cascada y valor de referencia**
+- [x] **T-12 – Cascada y valor de referencia**
   - **Qué:** cascada marca, modelo y versión como respaldo del buscador; campo «Suma asegurada (referencia)» de solo lectura con sus tres estados; «0 km» según la respuesta a PA-2.
   - **Archivos:** `front/src/components/cotizar/{buscador-vehiculo,cascada-vehiculo,formulario-vehiculo}.tsx` y sus tests
   - **Depende de:** T-11
@@ -229,3 +229,4 @@ R1 y R2 son independientes y pueden ir en paralelo (archivos distintos). R5 pued
 |---|---|---|
 | 2026-12-12 | — | Plan escrito junto con la spec en un solo PR, por decisión de Yaco (la guía los separa cuando toca arquitectura) |
 | 2026-12-14 | T-10 | Yaco confirmó los 56 frames de Figma (14 pantallas en WFm/WFe/AFm/AFe), PA-2 y PA-3 (actualización de CU-17 y spec de ERP-101) |
+| 2026-12-16 | T-12, T-13 | Por decisión de Yaco, R9 (`CascadaVehiculo` y valor de referencia) y la spec de Playwright de R10 (`front/e2e/buscador-vehiculo.spec.ts`) se implementaron en un mismo PR. La ejecución real con `E2E_MERCANTIL_REAL=1` contra apidev queda pendiente de credenciales y autorización expresa |

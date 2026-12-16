@@ -7,8 +7,45 @@ import type { CatalogoVehiculos, VersionVehiculo } from "../../lib/cotizar/catal
 import { prepararBusqueda, textoConsultable } from "../../lib/cotizar/normalizar";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
+import { CascadaVehiculo } from "./cascada-vehiculo";
 
 export const ESPERA_BUSQUEDA_MS = 300;
+
+export type EstadoValorReferencia =
+  | { tipo: "sin_vehiculo" }
+  | { tipo: "cargando" }
+  | { tipo: "valor"; monto: number }
+  | { tipo: "no_disponible" };
+
+interface OpcionesControladorValor {
+  catalogo: Pick<CatalogoVehiculos, "valor">;
+  onEstado: (estado: EstadoValorReferencia) => void;
+}
+
+export function crearControladorValor({ catalogo, onEstado }: OpcionesControladorValor) {
+  let secuencia = 0;
+
+  return {
+    async consultar(infoauto: number, anio: number) {
+      const id = ++secuencia;
+      onEstado({ tipo: "cargando" });
+      const respuesta = await catalogo.valor(infoauto, anio);
+      if (id !== secuencia) return;
+      if (respuesta.tipo === "ok" && respuesta.datos !== null && respuesta.datos > 0) {
+        onEstado({ tipo: "valor", monto: respuesta.datos });
+        return;
+      }
+      onEstado({ tipo: "no_disponible" });
+    },
+    limpiar() {
+      secuencia += 1;
+      onEstado({ tipo: "sin_vehiculo" });
+    },
+    cancelar() {
+      secuencia += 1;
+    },
+  };
+}
 
 export type EstadoBusqueda =
   | { tipo: "inactivo" }
@@ -233,20 +270,38 @@ export function BuscadorVehiculo({
   onAbrirCascada,
 }: BuscadorVehiculoProps) {
   const [estado, setEstado] = useState<EstadoBusqueda>({ tipo: "inactivo" });
+  const [modo, setModo] = useState<"texto" | "cascada">("texto");
   const controlador = useMemo(
     () => crearControladorBusqueda({ catalogo, onEstado: setEstado }),
     [catalogo],
   );
+  const enCascada = version === null && modo === "cascada" && anio !== null;
 
   useEffect(() => () => controlador.cancelar(), [controlador]);
 
   useEffect(() => {
-    if (version !== null) {
+    if (version !== null || enCascada) {
       controlador.cancelar();
       return;
     }
     controlador.buscar(texto, anio);
-  }, [controlador, version, texto, anio]);
+  }, [controlador, version, enCascada, texto, anio]);
+
+  if (enCascada) {
+    return (
+      <CascadaVehiculo
+        anio={anio}
+        error={error}
+        deshabilitado={deshabilitado}
+        catalogo={catalogo}
+        onElegir={(elegida) => {
+          setModo("texto");
+          onElegir(elegida);
+        }}
+        onVolverABuscar={() => setModo("texto")}
+      />
+    );
+  }
 
   return (
     <VistaBuscadorVehiculo
@@ -260,7 +315,10 @@ export function BuscadorVehiculo({
       onElegir={onElegir}
       onCambiarVehiculo={onCambiarVehiculo}
       onReintentar={() => controlador.reintentar(texto, anio)}
-      onAbrirCascada={onAbrirCascada}
+      onAbrirCascada={() => {
+        setModo("cascada");
+        onAbrirCascada?.();
+      }}
     />
   );
 }

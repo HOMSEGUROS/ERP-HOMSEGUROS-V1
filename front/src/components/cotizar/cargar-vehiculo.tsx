@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
-import { decodificador as decodificadorPorDefecto } from "../../lib/cotizar";
-import type { VersionVehiculo } from "../../lib/cotizar/catalogo";
+import { catalogoVehiculos, decodificador as decodificadorPorDefecto } from "../../lib/cotizar";
+import type { CatalogoVehiculos, VersionVehiculo } from "../../lib/cotizar/catalogo";
 import { procesarPatente, type DecodificadorPatente } from "../../lib/cotizar/decodificador";
 import { RAMOS } from "../../lib/cotizar/ramos";
 import { fusionarDecodificado, type ValoresFormularioVehiculo, type VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
+import { crearControladorValor, type EstadoValorReferencia } from "./buscador-vehiculo";
 import { useCotizacion } from "./cotizacion-provider";
 import { EncabezadoVehiculo, FormularioVehiculo, valoresIniciales } from "./formulario-vehiculo";
 
@@ -75,6 +76,12 @@ function valoresDe(vehiculo: VehiculoCotizacion): ValoresFormularioVehiculo {
   };
 }
 
+export function estadoValorInicial(cargado: VehiculoCotizacion | null): EstadoValorReferencia {
+  return cargado?.sumaAsegurada !== undefined && cargado.sumaAsegurada > 0
+    ? { tipo: "valor", monto: cargado.sumaAsegurada }
+    : { tipo: "sin_vehiculo" };
+}
+
 export function aplicarCambioValor<K extends keyof ValoresFormularioVehiculo>(
   anterior: ValoresFormularioVehiculo,
   campo: K,
@@ -88,7 +95,13 @@ export function aplicarCambioValor<K extends keyof ValoresFormularioVehiculo>(
 
 // CU-17 pasos 1 a 3 y paso a la etapa 2. Con un vehículo ya cargado («Volver» desde «Comparar primas»)
 // arranca en la etapa 2 con sus datos (ERP-104 RN-11, CU-17 `4b`).
-export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { decodificador?: DecodificadorPatente }) {
+export function CargarVehiculo({
+  decodificador = decodificadorPorDefecto,
+  catalogo = catalogoVehiculos,
+}: {
+  decodificador?: DecodificadorPatente;
+  catalogo?: CatalogoVehiculos;
+}) {
   const { estado, enviar } = useCotizacion();
   const router = useRouter();
   const cliente = estado.cliente;
@@ -102,6 +115,7 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
   // «Cambiar patente» conserve código postal, uso, GNC, 0 km y suma (SUP-2).
   const [patenteConfirmada, setPatenteConfirmada] = useState(cargado?.patente ?? "");
   const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => (cargado ? valoresDe(cargado) : valoresIniciales(null)));
+  const [estadoValor, setEstadoValor] = useState<EstadoValorReferencia>(() => estadoValorInicial(cargado));
   const [error, setError] = useState<string | undefined>();
   const [decodificando, setDecodificando] = useState(false);
   // Un doble toque en «Continuar» no lanza dos decodificaciones, y un pedido
@@ -109,12 +123,29 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
   const enCurso = useRef(false);
   const montado = useRef(true);
 
+  const controladorValor = useMemo(
+    () =>
+      crearControladorValor({
+        catalogo,
+        onEstado: (nuevo) => {
+          setEstadoValor(nuevo);
+          if (nuevo.tipo === "valor") {
+            setValores((anterior) =>
+              anterior.version != null ? { ...anterior, sumaAsegurada: String(nuevo.monto) } : anterior,
+            );
+          }
+        },
+      }),
+    [catalogo],
+  );
+
   useEffect(() => {
     montado.current = true;
     return () => {
       montado.current = false;
+      controladorValor.cancelar();
     };
-  }, []);
+  }, [controladorValor]);
 
   // Sin cliente (acceso directo o recarga) no hay a quién cargarle el vehículo (CA-1).
   useEffect(() => {
@@ -139,6 +170,9 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
     setError(undefined);
     // `resultado.patente` ya viene normalizada, igual que `patenteConfirmada`.
     const patenteCambio = resultado.patente !== patenteConfirmada;
+    if (patenteCambio && resultado.decodificado) {
+      controladorValor.limpiar();
+    }
     setValores((v) => fusionarDecodificado(v, resultado.decodificado, patenteCambio));
     setPatenteConfirmada(resultado.patente);
     setEtapa("formulario");
@@ -160,14 +194,23 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
     campo: K,
     valor: ValoresFormularioVehiculo[K],
   ) => {
+    if (campo === "anio") controladorValor.limpiar();
     setValores((anterior) => aplicarCambioValor(anterior, campo, valor));
   };
 
   const elegirVersion = (version: VersionVehiculo) => {
-    setValores((anterior) => ({ ...anterior, version, textoBusqueda: version.nombre }));
+    setValores((anterior) => ({ ...anterior, version, textoBusqueda: version.nombre, sumaAsegurada: "" }));
+    const anioTexto = valores.anio.trim();
+    const anioNumerico = /^\d{4}$/.test(anioTexto) ? Number(anioTexto) : null;
+    if (anioNumerico !== null) {
+      void controladorValor.consultar(version.infoauto, anioNumerico);
+    } else {
+      controladorValor.limpiar();
+    }
   };
 
   const cambiarVehiculo = () => {
+    controladorValor.limpiar();
     setValores((anterior) => ({ ...anterior, version: null, textoBusqueda: "", sumaAsegurada: "" }));
   };
 
@@ -177,6 +220,8 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
         ramo={ramo?.nombre}
         patente={patenteConfirmada}
         valores={valores}
+        estadoValor={estadoValor}
+        catalogo={catalogo}
         onCambiarValor={cambiarValor}
         onElegirVersion={elegirVersion}
         onCambiarVehiculo={cambiarVehiculo}

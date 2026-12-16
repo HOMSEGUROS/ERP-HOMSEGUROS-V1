@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResultadoBusquedaVehiculos, ResultadoCatalogo, VersionVehiculo } from "../../lib/cotizar/catalogo";
 import {
   crearControladorBusqueda,
+  crearControladorValor,
   ESPERA_BUSQUEDA_MS,
   VistaBuscadorVehiculo,
   type EstadoBusqueda,
+  type EstadoValorReferencia,
 } from "./buscador-vehiculo";
 
 const PALIO: VersionVehiculo = { infoauto: 160123, nombre: "FIAT PALIO 1.4 ELX 5 PTAS." };
@@ -227,5 +229,68 @@ describe("VistaBuscadorVehiculo", () => {
     const h = vista({ error: "Elegí un vehículo de la lista" });
     expect(h).toContain('aria-invalid="true"');
     expect(h).toContain("Elegí un vehículo de la lista");
+  });
+});
+
+describe("crearControladorValor (CA-9, CA-11)", () => {
+  it("emite cargando y luego el valor de referencia cuando el catálogo devuelve un monto positivo", async () => {
+    const estados: EstadoValorReferencia[] = [];
+    const valor = vi.fn<(infoauto: number, anio: number) => Promise<ResultadoCatalogo<number | null>>>(
+      async () => ({ tipo: "ok", datos: 7524000 }),
+    );
+    const ctrl = crearControladorValor({ catalogo: { valor }, onEstado: (e) => estados.push(e) });
+
+    await ctrl.consultar(160123, 2007);
+
+    expect(valor).toHaveBeenCalledWith(160123, 2007);
+    expect(estados).toEqual([{ tipo: "cargando" }, { tipo: "valor", monto: 7524000 }]);
+  });
+
+  it("emite no_disponible cuando el catálogo devuelve null, 0 o una falla", async () => {
+    const estados: EstadoValorReferencia[] = [];
+    const valor = vi
+      .fn<(infoauto: number, anio: number) => Promise<ResultadoCatalogo<number | null>>>()
+      .mockResolvedValueOnce({ tipo: "ok", datos: null })
+      .mockResolvedValueOnce({ tipo: "ok", datos: 0 })
+      .mockResolvedValueOnce({ tipo: "timeout" })
+      .mockResolvedValueOnce({ tipo: "sin_conexion" })
+      .mockResolvedValueOnce({ tipo: "error", status: 500 });
+    const ctrl = crearControladorValor({ catalogo: { valor }, onEstado: (e) => estados.push(e) });
+
+    for (let i = 0; i < 5; i += 1) {
+      await ctrl.consultar(160123, 2007);
+      expect(estados.at(-1)).toEqual({ tipo: "no_disponible" });
+    }
+  });
+
+  it("descarta respuestas tardías al cambiar de vehículo o año, y limpiar vuelve a sin_vehiculo", async () => {
+    const estados: EstadoValorReferencia[] = [];
+    const primera = pendiente<ResultadoCatalogo<number | null>>();
+    const segunda = pendiente<ResultadoCatalogo<number | null>>();
+    const tercera = pendiente<ResultadoCatalogo<number | null>>();
+    const valor = vi
+      .fn<(infoauto: number, anio: number) => Promise<ResultadoCatalogo<number | null>>>()
+      .mockReturnValueOnce(primera.promesa)
+      .mockReturnValueOnce(segunda.promesa)
+      .mockReturnValueOnce(tercera.promesa);
+    const ctrl = crearControladorValor({ catalogo: { valor }, onEstado: (e) => estados.push(e) });
+
+    const p1 = ctrl.consultar(160123, 2007);
+    const p2 = ctrl.consultar(160999, 2008);
+
+    segunda.resolver({ tipo: "ok", datos: 9100000 });
+    await p2;
+    primera.resolver({ tipo: "ok", datos: 7524000 });
+    await p1;
+
+    expect(estados.at(-1)).toEqual({ tipo: "valor", monto: 9100000 });
+    expect(estados.filter((e) => e.tipo === "valor")).toHaveLength(1);
+
+    const p3 = ctrl.consultar(160123, 2009);
+    ctrl.limpiar();
+    tercera.resolver({ tipo: "ok", datos: 8000000 });
+    await p3;
+
+    expect(estados.at(-1)).toEqual({ tipo: "sin_vehiculo" });
   });
 });

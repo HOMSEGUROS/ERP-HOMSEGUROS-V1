@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
-import type { VersionVehiculo } from "../../lib/cotizar/catalogo";
+import type { CatalogoVehiculos, VersionVehiculo } from "../../lib/cotizar/catalogo";
 import type { VehiculoDecodificado } from "../../lib/cotizar/decodificador";
 import { anioValido } from "../../lib/cotizar/normalizar";
 import {
@@ -21,7 +21,7 @@ import { claseCampo } from "../ui/field-style";
 import { Interruptor } from "../ui/interruptor";
 import { StatusBadge } from "../ui/status-badge";
 import { TextField } from "../ui/text-field";
-import { BuscadorVehiculo } from "./buscador-vehiculo";
+import { BuscadorVehiculo, type EstadoValorReferencia } from "./buscador-vehiculo";
 import { useCotizacion } from "./cotizacion-provider";
 import { Encabezado } from "./encabezado";
 
@@ -39,6 +39,26 @@ function sumaReferencia(valor: string): string {
   const limpio = valor.trim();
   const numero = /^\d+$/.test(limpio) ? Number(limpio) : 0;
   return numero > 0 && Number.isSafeInteger(numero) ? formatearSumaAsegurada(numero) : "—";
+}
+
+function vistaSumaReferencia(
+  estadoValor: EstadoValorReferencia | undefined,
+  valorGuardado: string,
+): { texto: string; tono: string } {
+  if (estadoValor) {
+    switch (estadoValor.tipo) {
+      case "cargando":
+        return { texto: "Cargando…", tono: "text-hint" };
+      case "valor":
+        return { texto: formatearSumaAsegurada(estadoValor.monto), tono: "text-slate" };
+      case "no_disponible":
+        return { texto: "No disponible", tono: "text-hint" };
+      case "sin_vehiculo":
+        break;
+    }
+  }
+  const formateado = sumaReferencia(valorGuardado);
+  return { texto: formateado, tono: formateado === "—" ? "text-hint" : "text-slate" };
 }
 
 export function EncabezadoVehiculo({ ramo }: { ramo?: string }) {
@@ -76,6 +96,8 @@ interface VistaProps {
   errores: ErroresVehiculo;
   enviando: boolean;
   anioActual?: number;
+  estadoValor?: EstadoValorReferencia;
+  catalogo?: CatalogoVehiculos;
   onCambiar: <K extends keyof ValoresFormularioVehiculo>(campo: K, valor: ValoresFormularioVehiculo[K]) => void;
   onElegirVersion: (version: VersionVehiculo) => void;
   onCambiarVehiculo: () => void;
@@ -91,6 +113,8 @@ export function VistaFormularioVehiculo({
   errores,
   enviando,
   anioActual,
+  estadoValor,
+  catalogo,
   onCambiar,
   onElegirVersion,
   onCambiarVehiculo,
@@ -98,6 +122,7 @@ export function VistaFormularioVehiculo({
   onEditarPatente,
   onVolver,
 }: VistaProps) {
+  const suma = vistaSumaReferencia(estadoValor, valores.sumaAsegurada);
   const campo = (
     name: "anio" | "codigoPostal" | "localidad",
     label: string,
@@ -146,6 +171,7 @@ export function VistaFormularioVehiculo({
         version={valores.version ?? null}
         error={errores.vehiculo}
         deshabilitado={enviando}
+        catalogo={catalogo}
         onCambiarTexto={(texto) => onCambiar("textoBusqueda", texto)}
         onElegir={onElegirVersion}
         onCambiarVehiculo={onCambiarVehiculo}
@@ -172,8 +198,8 @@ export function VistaFormularioVehiculo({
         </label>
         <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
           <span className="text-sm font-medium text-title">Suma asegurada (referencia)</span>
-          <div className="flex h-10 w-full items-center rounded-md border border-field bg-disabled px-3 text-sm text-hint">
-            {sumaReferencia(valores.sumaAsegurada)}
+          <div className={`flex h-10 w-full items-center rounded-md border border-field bg-disabled px-3 text-sm ${suma.tono}`}>
+            {suma.texto}
           </div>
         </div>
       </div>
@@ -197,6 +223,8 @@ interface FormularioProps {
   ramo?: string;
   patente: string;
   valores: ValoresFormularioVehiculo;
+  estadoValor?: EstadoValorReferencia;
+  catalogo?: CatalogoVehiculos;
   onCambiarValor: VistaProps["onCambiar"];
   onElegirVersion: (version: VersionVehiculo) => void;
   onCambiarVehiculo: () => void;
@@ -209,6 +237,8 @@ export function FormularioVehiculo({
   ramo,
   patente,
   valores,
+  estadoValor,
+  catalogo,
   onCambiarValor,
   onElegirVersion,
   onCambiarVehiculo,
@@ -245,6 +275,8 @@ export function FormularioVehiculo({
       errores={errores}
       enviando={enviando}
       anioActual={anioActual}
+      estadoValor={estadoValor}
+      catalogo={catalogo}
       onCambiar={onCambiarValor}
       onElegirVersion={onElegirVersion}
       onCambiarVehiculo={onCambiarVehiculo}
