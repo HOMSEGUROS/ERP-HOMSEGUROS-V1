@@ -2,7 +2,7 @@
 
 Cómo usamos **specs** y **planes** para diseñar antes de implementar, con la IA haciendo el borrador y nosotros revisando. Complementa la [guía de Jira](guia-jira.md).
 
-Templates listos para copiar:
+Para redactar una spec o un plan, partí de la plantilla correspondiente en `docs/templates/` y guardá el resultado en `docs/specs/ERP-<n>-<slug>/`.
 - [`templates/template-spec.md`](templates/template-spec.md)
 - [`templates/template-plan.md`](templates/template-plan.md)
 
@@ -58,8 +58,18 @@ La spec **no** repite el CU: lo referencia. El plan **no** redefine el diseño: 
 7. **Un PR no mezcla spec nueva con su implementación.** Primero se mergea la spec aprobada; después viene el código.
 8. **La spec y el plan se mergean solo con aprobación previa.** A diferencia del código no crítico (ver [`politica-de-merges.md`](politica-de-merges.md)), no vale «merge ahora y revisión después»: un error de diseño cuesta mucho más que uno de código.
 9. **Spec y plan empiezan con un TL;DR** de máximo 10 líneas: decisiones tomadas, supuestos, riesgos y preguntas abiertas.
-10. **Las specs de UI enlazan el diseño de Figma** y se escriben mirándolo.
+10. En UI aplicá la [cobertura de Figma](#cobertura-de-figma).
 11. **Nada de datos sensibles en specs ni prompts:** credenciales, datos reales de clientes o pólizas. Usar datos de ejemplo.
+
+Para cada decisión técnica relevante, presentá la opción recomendada y su justificación. Resumí las alternativas consideradas, qué se gana y qué se sacrifica con cada una y por qué se descartan. Resolvé directamente los detalles triviales de nombres, estilo y organización interna.
+
+### Cobertura de Figma
+
+Consultá el [diseño de Figma](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/) antes de especificar, planificar o implementar UI, incluso si el cambio no requiere spec o plan.
+
+- Enlazá el diseño desde la spec. En el plan, mapeá cada tarea de frontend a los IDs de alta fidelidad y wireframes en escritorio y móvil. Listá los estados sin frame.
+- Antes de ejecutar el plan y de cada rebanada de frontend, contrastá pantallas, textos, variantes y estados (vacío, cargando, error y enviando) en ambas vistas. Implementá la alta fidelidad vigente. Descartá frames obsoletos.
+- Si falta cobertura, completá el diseño en Figma y obtené aprobación, o pedí una excepción explícita del usuario. No implementes por tu cuenta el estado afectado.
 
 ### Qué NO se le delega a la IA sin revisión
 
@@ -74,7 +84,7 @@ La spec **no** repite el CU: lo referencia. El plan **no** redefine el diseño: 
 | Toca arquitectura, modelo de datos, APIs o integraciones | **Obligatoria** | **Obligatorio** |
 | Pantalla o flujo nuevo con varias piezas (formularios, estados, navegación) | **Obligatoria** | Recomendado |
 | Cambio acotado en una pantalla existente | Opcional | No hace falta |
-| Trivial (texto, un campo más, ajuste visual) | No | No |
+| Trivial según el usuario (texto, un campo más, ajuste visual) | No | No |
 
 Ante la duda, preguntarse: *¿alguien necesitaría revisar el diseño antes de codear?* Si la respuesta es sí, hay spec.
 
@@ -169,8 +179,6 @@ Con el diseño resuelto, preparar `plan.md` desde el template. El plan debe desc
 
 El plan va en un PR **separado** del de la spec cuando la spec toca arquitectura, datos o integraciones, porque el plan depende de decisiones que todavía pueden cambiar. En los demás casos pueden ir juntos si la spec no tiene supuestos ni preguntas abiertas.
 
-Para UI, vinculá cada tarea a los IDs de alta fidelidad y wireframes de escritorio y móvil del [diseño de Figma](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/). Antes de ejecutar el plan y cada rebanada, verificá textos, variantes y estados (vacío, carga, error y envío). Listá los faltantes. Requieren diseño aprobado o excepción explícita antes de implementar. Usá la alta fidelidad vigente.
-
 ### 6. Revisar y aprobar el plan (humano)
 Ver el [checklist del plan](#checklist-de-revisión-de-un-plan). Es una revisión más rápida que la de la spec: lo que importa es el orden, el tamaño de las tareas y que cada una sea verificable.
 
@@ -178,12 +186,12 @@ Ver el [checklist del plan](#checklist-de-revisión-de-un-plan). Es una revisió
 - La IA completa las tareas de la rebanada aprobada sin pedir aprobación por tarea. Marca el avance en el plan. Consulta por cambios de alcance, decisiones relevantes sin resolver o acciones irreversibles.
 - Cada tarea (o grupo chico de tareas) termina en un commit; el PR completo se revisa contra la spec.
 - **Una rama y un worktree por rebanada**, desde `origin/main`, con el nombre `erp-<n>-<slug>`.
-- Cada PR hace solo lo que pide su rebanada: sin cambios en archivos no relacionados ni refactores no pedidos. Lo que se descubra va a una Tarea de Jira ([`politica-jira.md`](politica-jira.md)).
+- Cada PR hace solo lo que pide su rebanada: sin cambios en archivos no relacionados ni refactores no pedidos. Para hallazgos ajenos aplicá la [política de Jira](politica-jira.md#qué-hace-el-agente-y-qué-no).
 - Antes de abrir el PR: chequeos de [`politica-de-merges.md`](politica-de-merges.md) y repaso de los criterios de aceptación de la rebanada. Aplicá la política de cambios de tests, incluida su regla de transición.
 - Si se aprueba una desviación de la spec, se actualiza la spec en el mismo PR y se avisa; si se desvía del plan, se anota en su bitácora (ver [Mantenerla viva](#mantenerla-viva)).
 - El PR enlaza el ticket, la spec y el plan, y explica qué se verificó (lo guía la plantilla de PR).
 - Tras el merge, se avisa para eliminar el worktree y la rama de la rebanada; se borran solo con confirmación.
-- Si la IA descubre que la spec es incompleta o equivocada, **frena y lo avisa**: no decide sola. Se actualiza la spec y se sigue.
+- Ante una inconsistencia relevante en la spec o una decisión de negocio pendiente, frená el comportamiento afectado y consultá antes de implementarlo. Retomalo cuando la decisión esté resuelta y reflejada en la spec.
 
 ### 8. Validar (humano + tests)
 Se recorren los criterios de aceptación de la spec uno por uno. Cada criterio queda marcado como cumplido o con una nota de por qué no.
