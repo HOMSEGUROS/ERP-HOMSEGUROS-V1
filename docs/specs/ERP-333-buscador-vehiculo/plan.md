@@ -126,7 +126,7 @@ R1 y R2 son independientes y pueden ir en paralelo (archivos distintos). R5 pued
 
 ### Fase 4 – Interfaz
 
-- [ ] **T-10 – Confirmar los frames de Figma**
+- [x] **T-10 – Confirmar los frames de Figma**
   - **Qué:** antes de R8 y R9, confirmar con Figma que los frames existentes cubren las 14 pantallas de abajo, en wireframe y alta fidelidad, mobile y escritorio, con sus textos. Lo que falte se dibuja o se aprueba como excepción por Yaco. Enlazar los IDs aprobados en esta tabla.
   - **Archivos:** este plan (tabla de abajo)
   - **Depende de:** conformidad de Yaco
@@ -137,22 +137,22 @@ R1 y R2 son independientes y pueden ir en paralelo (archivos distintos). R5 pued
 
   | # | Pantalla | Frames | Tarea |
   |---|---|---|---|
-  | 1 | Sin año | pendiente | T-11 |
-  | 2 | Listo para escribir | pendiente | T-11 |
-  | 3 | Buscando | pendiente | T-11 |
-  | 4 | Con resultados | pendiente | T-11 |
-  | 5 | Sin resultados | pendiente | T-11 |
-  | 6 | Error de búsqueda | pendiente | T-11 |
-  | 7 | Cascada, marca | pendiente | T-12 |
-  | 8 | Cascada, modelo | pendiente | T-12 |
-  | 9 | Cascada, versión | pendiente | T-12 |
-  | 10 | Cascada, sin modelos para ese año | pendiente | T-12 |
-  | 11 | Versión elegida, valor cargando | pendiente | T-12 |
-  | 12 | Versión elegida, con valor | pendiente | T-12 |
-  | 13 | Versión elegida, valor no disponible | pendiente | T-12 |
-  | 14 | Errores de validación | pendiente | T-11 |
+  | 1 | Sin año | `234:3` / `234:1299` / `231:2420` / `233:3349` | T-11 |
+  | 2 | Listo para escribir | `234:87` / `234:1396` / `231:2532` / `233:3465` | T-11 |
+  | 3 | Buscando | `234:171` / `234:1493` / `231:2644` / `233:3581` | T-11 |
+  | 4 | Con resultados | `234:260` / `234:1595` / `231:2761` / `233:3702` | T-11 |
+  | 5 | Sin resultados | `234:357` / `234:1705` / `231:2886` / `233:3831` | T-11 |
+  | 6 | Error de búsqueda | `234:444` / `234:1805` / `231:3001` / `233:3950` | T-11 |
+  | 7 | Cascada, marca | `234:532` / `234:1906` / `231:3117` / `233:4070` | T-12 |
+  | 8 | Cascada, modelo | `234:650` / `234:2037` / `231:3265` / `233:4222` | T-12 |
+  | 9 | Cascada, versión | `234:758` / `234:2158` / `231:3403` / `233:4364` | T-12 |
+  | 10 | Cascada, sin modelos para ese año | `234:864` / `234:2277` / `231:3539` / `233:4504` | T-12 |
+  | 11 | Versión elegida, valor cargando | `234:960` / `234:2386` / `231:3665` / `233:4634` | T-12 |
+  | 12 | Versión elegida, con valor | `234:1044` / `234:2483` / `231:3776` / `233:4749` | T-12 |
+  | 13 | Versión elegida, valor no disponible | `234:1128` / `234:2580` / `231:3887` / `233:4864` | T-12 |
+  | 14 | Errores de validación | `234:1212` / `234:2677` / `231:3998` / `233:4979` | T-11 |
 
-  **Estados sin frame hoy:** los 14. Se están dibujando como propuesta; no cuentan hasta la conformidad de Yaco.
+  **Estados sin frame hoy:** Ninguno (14/14 confirmados por Yaco el 2026-12-14).
 
 - [ ] **T-11 – Buscador de texto en el formulario**
   - **Qué:** componente `BuscadorVehiculo` (año primero, campo con espera de 300 ms, descarte de respuestas viejas, lista, estados vacío, cargando, sin resultados y error) y su integración en `formulario-vehiculo.tsx` y `cargar-vehiculo.tsx`. Precarga del año y del texto desde la patente (SUP-3). Medir si las Server Actions encolan (SUP-6, PA-4). Actualizar CU-17 y la spec de ERP-101 en el mismo PR (PA-3).
@@ -228,3 +228,4 @@ R1 y R2 son independientes y pueden ir en paralelo (archivos distintos). R5 pued
 | Fecha | Tarea | Nota |
 |---|---|---|
 | 2026-12-12 | — | Plan escrito junto con la spec en un solo PR, por decisión de Yaco (la guía los separa cuando toca arquitectura) |
+| 2026-12-14 | T-10 | Yaco confirmó los 56 frames de Figma (14 pantallas en WFm/WFe/AFm/AFe), PA-2 y PA-3 (actualización de CU-17 y spec de ERP-101) |

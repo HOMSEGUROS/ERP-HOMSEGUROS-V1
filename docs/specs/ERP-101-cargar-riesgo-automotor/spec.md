@@ -160,10 +160,10 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 |---|---|---|
 | RN-1 | Solo se carga el riesgo de una cotización de Automotor que ya tiene cliente asociado. | CU-17 RN_1, ERP-101 |
 | RN-2 | La patente debe tener formato argentino (vieja o Mercosur) antes de decodificarse. | CU-17 RN_2 |
-| RN-3 | La decodificación completa marca, modelo/línea y año; el PAS puede corregirlos. Si no decodifica, los completa a mano. | CU-17 RN_3, RN_4 |
+| RN-3 | La decodificación completa marca, modelo/línea y año; el PAS puede corregirlos. Si no decodifica, los completa a mano. *(Actualizado por ERP-333: la decodificación precarga año y texto del buscador; el PAS elige la versión exacta desde el catálogo.)* | CU-17 RN_3, RN_4 |
 | RN-4 | Año válido: 4 números, entre 1980 y el año siguiente al actual. | CU-17 RN_5 |
 | RN-5 | Código postal válido: 4 números. | CU-17 RN_6 |
-| RN-6 | Suma asegurada válida: mayor o igual a $100.000. | CU-17 RN_7 |
+| RN-6 | Suma asegurada válida: mayor o igual a $100.000. *(Reemplazado por ERP-333: la suma asegurada es de solo lectura como referencia del catálogo y no la ingresa ni valida el PAS.)* | CU-17 RN_7 |
 | RN-7 | No se consulta a ninguna compañía en este paso y el cliente no se modifica. | ERP-101, CU-17 postcondición 5 |
 | RN-8 | Cargar el riesgo no se audita. | CU-17 RN_10 |
 | RN-9 | «Volver» descarta patente y datos del vehículo y conserva el cliente. | ERP-101 |
@@ -187,17 +187,17 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 
 - [ ] CA-1: Sin cliente asociado, `/cotizar/vehiculo` redirige a «Datos del asegurado» y no muestra el formulario.
 - [ ] CA-2: Una patente con formato inválido marca el campo, conserva lo escrito y no pasa a la etapa 2. Acepta `AAA111` y `AA111AA`, con o sin minúsculas.
-- [ ] CA-3: Con patente válida, la etapa 2 muestra marca, modelo/línea y año decodificados, y el PAS puede cambiarlos.
-- [ ] CA-4: Si el decodificador devuelve `null` o falla, la etapa 2 muestra marca, modelo/línea y año vacíos, sin mensaje de error, y el flujo sigue.
+- [ ] CA-3: Con patente válida, la etapa 2 muestra marca, modelo/línea y año decodificados, y el PAS puede cambiarlos. *(Actualizado por ERP-333: precarga año y texto del buscador; el PAS elige la versión exacta del catálogo.)*
+- [ ] CA-4: Si el decodificador devuelve `null` o falla, la etapa 2 muestra marca, modelo/línea y año vacíos, sin mensaje de error, y el flujo sigue. *(Actualizado por ERP-333: año y texto del buscador quedan vacíos para buscar en el catálogo.)*
 - [ ] CA-5: Año fuera de 1980 al año siguiente al actual, o con menos o más de 4 números, se marca inválido y no avanza.
 - [ ] CA-6: Código postal que no tiene 4 números se marca inválido y no avanza.
 - [ ] CA-6b: Localidad vacía se marca «Campo obligatorio» y no avanza (ERP-329).
-- [ ] CA-7: Suma asegurada menor a $100.000 se marca inválida y no avanza. $100.000 exactos es válida.
+- [ ] CA-7: Suma asegurada menor a $100.000 se marca inválida y no avanza. $100.000 exactos es válida. *(Reemplazado por ERP-333: la suma asegurada se muestra de solo lectura como referencia del catálogo, sin ingreso ni mínimo obligatorio.)*
 - [ ] CA-8: Con varios campos inválidos, «Calcular cotización» los marca a todos a la vez.
-- [ ] CA-9: Con todo válido, los datos quedan en el estado de la cotización (patente normalizada, marca, modelo/línea, año, código postal, localidad, uso, GNC, 0 km y suma) y se navega a la pantalla provisoria, que muestra cliente y vehículo.
-- [ ] CA-10: No se llama a ninguna compañía ni a ninguna función de Supabase al cargar el riesgo, y el cliente de la cotización no cambia.
+- [ ] CA-9: Con todo válido, los datos quedan en el estado de la cotización (patente normalizada, marca, modelo/línea, año, código postal, localidad, uso, GNC, 0 km y suma) y se navega a la pantalla provisoria, que muestra cliente y vehículo. *(Actualizado por ERP-333: en lugar de marca/modelo libres y suma obligatoria, se guardan `infoauto`, nombre de la versión y suma de referencia si está disponible.)*
+- [ ] CA-10: No se llama a ninguna compañía ni a ninguna función de Supabase al cargar el riesgo, y el cliente de la cotización no cambia. *(Actualizado por ERP-333: el buscador consulta la Edge Function `vehiculos` para el catálogo; siguen sin lanzarse cotizaciones a las compañías antes de «Calcular cotización».)*
 - [ ] CA-11: «Volver» deja `vehiculo` en `null`, conserva el cliente y navega a `/cotizar/asegurado`.
-- [ ] CA-12: Cambiar la patente después de decodificar pisa marca, modelo/línea y año con lo que decodifica la nueva patente, y conserva código postal, localidad, uso, GNC, 0 km y suma. Si la nueva patente no decodifica, o es la misma, no se pisa ningún campo.
+- [ ] CA-12: Cambiar la patente después de decodificar pisa marca, modelo/línea y año con lo que decodifica la nueva patente, y conserva código postal, localidad, uso, GNC, 0 km y suma. Si la nueva patente no decodifica, o es la misma, no se pisa ningún campo. *(Actualizado por ERP-333: al decodificar una patente nueva se pisan año y texto del buscador y se limpia la versión elegida, conservando el resto de los campos.)*
 - [ ] CA-13: «Uso» es un solo campo, con «Particular» por defecto.
 - [ ] CA-14: Elegir otro cliente o cambiar de ramo borra el vehículo cargado.
 - [ ] CA-15: «Cotizar ahora», «Confirmar cliente» y «Usar este cliente» llevan a `/cotizar/vehiculo`.
@@ -246,3 +246,4 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 | 2026-12-08 | SUP-2 y CA-12: al cambiar la patente y decodificar la nueva, marca, modelo/línea y año se pisan con lo decodificado; con la misma patente o sin decodificar no se pisa nada. Se actualizan el TL;DR, 4.1, CA-12, las alternativas descartadas y SUP-2 | Decisión de Yaco: la patente identifica al vehículo real y no se quieren mezclar datos de dos autos | |
 | 2026-12-08 | ERP-329: el formulario pide «Localidad» (obligatoria, texto libre, hasta 100 caracteres) después de «Código postal». Se actualizan 4.1, tabla de validaciones, placeholders, resumen, CA-6b, CA-9, CA-12 y SUP-4. Los 16 frames de Figma ya la incluyen | Decisión de Yaco: la necesita Mercantil para cotizar (ERP-327) | |
 | 2026-12-08 | Se agrega SUP-10 (supuesto): la pantalla provisoria sin vehículo cargado lleva a `/cotizar/vehiculo` | Caso no cubierto por la spec que apareció al implementar T-7; confirmado por Yaco el mismo día | |
+| 2026-12-14 | ERP-333 (PA-3): anotaciones en RN-3, RN-6, CA-3, CA-4, CA-7, CA-9, CA-10 y CA-12 sobre el buscador conectado al catálogo (`vehiculos`, `infoauto` + nombre y suma asegurada de referencia de solo lectura, sin cotizaciones a compañías antes de «Calcular cotización») | Decisión de Yaco al aprobar PA-3 de ERP-333 | |

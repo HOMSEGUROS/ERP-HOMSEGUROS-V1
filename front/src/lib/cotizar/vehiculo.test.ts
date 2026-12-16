@@ -249,12 +249,19 @@ describe("fusionarDecodificado (CA-12, SUP-2)", () => {
       });
     });
 
-    it("limpia la versión elegida del catálogo cuando el formulario trabaja en modo buscador", () => {
+    it("limpia la versión elegida y la suma, y precarga el texto de búsqueda en modo buscador", () => {
       const conVersion: ValoresFormularioVehiculo = {
         ...CORREGIDOS,
         version: { infoauto: 180234, nombre: "CHEVROLET ONIX PLUS" },
+        textoBusqueda: "CHEVROLET ONIX PLUS",
       };
-      expect(fusionarDecodificado(conVersion, NUEVO, true).version).toBeNull();
+      const fusionado = fusionarDecodificado(conVersion, NUEVO, true);
+      expect(fusionado).toMatchObject({
+        version: null,
+        sumaAsegurada: "",
+        textoBusqueda: "Fiat Cronos 1.3",
+        anio: "2023",
+      });
     });
   });
 
