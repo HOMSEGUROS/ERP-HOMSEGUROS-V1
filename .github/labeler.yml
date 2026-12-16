@@ -35,6 +35,7 @@ risk:3:
           - front/playwright.config.ts
           - front/stryker.config.json
           - .github/workflows/**
+          - scripts/verify.sh
           - .github/labeler.yml
           - .github/CODEOWNERS
           - .claude/settings.json

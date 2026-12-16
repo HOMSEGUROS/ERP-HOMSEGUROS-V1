@@ -7,7 +7,7 @@ Estas reglas rigen para cualquier agente. Leé las instrucciones del subsistema 
 HOM opera una red de intermediación. El PAS opera su cartera, el directivo y el administrativo trabajan sobre la red. El asegurado y la compañía no operan el ERP. La aseguradora cotiza, emite y cobra, conserva la póliza legal y paga los siniestros. HOM no suscribe el riesgo.
 
 - Consultá el [índice funcional](docs/casos-de-uso/lista-casos-de-uso-HOM-ERP.md) y la spec en `docs/specs/`. La documentación está incompleta. No inventes reglas de negocio.
-- Implementá en `front/` (Next.js, TypeScript, Tailwind) y `supabase/`. Antes de escribir Next.js leé la guía aplicable en `front/node_modules/next/dist/docs/`. Usá las interfaces de `front/src/lib/`. Reservá el SDK de Supabase para sus implementaciones.
+- Implementá en `front/` (Next.js, TypeScript, Tailwind) y `supabase/`. Antes de escribir Next.js leé la guía aplicable en `front/node_modules/next/dist/docs/`. Accedé a datos exclusivamente mediante las interfaces de `front/src/lib/`. Solo sus implementaciones autorizadas pueden importar o usar clientes de base de datos, incluido el SDK de Supabase.
 - `prototype/` es una referencia visual. No lo importes ni implementes allí. Su esquema de cotizaciones es independiente del [modelo relacional](sql/schema/schema.sql). Los cambios persistentes se versionan con migraciones en `supabase/migrations/`.
 - Rigen [ADR-002](docs/ADRs/ADR-002.md), [ADR-003](docs/ADRs/ADR-003.md) y [ADR-004](docs/ADRs/ADR-004.md). PostgreSQL y Auth de Supabase, hub TypeScript/Deno en Edge Functions, Aggregator y ACL por proveedor, timeout de 4 s y resultados parciales. Circuit Breaker diferido. Go solo ante un cuello medido. Los borradores y la arquitectura v1 del briefing son históricos.
 - Para integraciones, consultá [contratos](docs/ADRs/ADR-005.md), [decisiones aplicables](docs/ADRs/) y [checklist de proveedores](docs/integracion-proveedores-api.md). Si ejecutás la [cadena del hub](docs/PLAN_ESTILO_ARQUITECTONICO/), usá la raíz del checkout actual y la skill correspondiente de `skills/` (una por sesión, ninguna en el paso 01).
@@ -15,9 +15,9 @@ HOM opera una red de intermediación. El PAS opera su cartera, el directivo y el
 ## Trabajo
 
 1. Leé el issue y la [política de Jira](docs/politica-jira.md). Antes de crear o editar issues consultá la [guía](docs/guia-jira.md). Sin issue, proponelo y esperá confirmación. El alcance lo fijan los criterios de aceptación.
-2. Aplicá la [guía de specs y planes](docs/guia-spec-driven.md). Con las aprobaciones necesarias, completá todas las tareas de una rebanada en su rama y worktree. Un PR por objetivo verificable. El volumen de código, tests o contratos no obliga a dividir ni eleva el riesgo.
-3. Clasificá el [riesgo](docs/RISK.md) antes de implementar y revisalo con el diff final. En nivel 3 avisá y mostrá el plan antes de empezar. No uses credenciales de producción ni ejecutes migraciones en producción.
-4. Resolvé detalles internos y corregí fallos dentro del alcance. Consultá ante decisiones relevantes sin resolver (negocio, comportamiento visible, arquitectura, datos, seguridad o dependencias), cambios de alcance o acciones irreversibles. Registrá decisiones en la spec y, si son arquitectónicas, en un ADR. No amplíes el PR con mejoras ajenas.
+2. Antes de especificar, planificar o implementar, consultá la [guía de specs y planes](docs/guia-spec-driven.md), incluida la [cobertura de Figma](docs/guia-spec-driven.md#cobertura-de-figma) para UI. Con las aprobaciones necesarias, completá todas las tareas de una rebanada en su rama y worktree. Un PR por objetivo verificable. El volumen de código, tests o contratos no obliga a dividir ni eleva el riesgo.
+3. Clasificá el [riesgo](docs/RISK.md) antes de implementar y revisalo con el diff final. En nivel 3 avisá y mostrá el plan antes de empezar. En producción, las operaciones de nivel 3 las propone el agente y las ejecuta una persona. Nunca uses credenciales de producción ni ejecutes migraciones en producción.
+4. Resolvé detalles internos y corregí fallos dentro del alcance. Consultá ante decisiones relevantes sin resolver (negocio, comportamiento visible, arquitectura, datos, seguridad o dependencias), cambios de alcance o acciones irreversibles. Registrá decisiones en la spec y, si son arquitectónicas, en un ADR. Para hallazgos fuera del alcance o bloqueos de permisos, seguí las [reglas de Jira](docs/politica-jira.md#qué-hace-el-agente-y-qué-no).
 5. Ejecutá las [verificaciones aplicables](docs/politica-evidencia.md) sobre el cambio final. No debilites controles para pasar. No ejecutes integraciones con efectos externos sin autorización explícita.
 
 ## Entrega
@@ -32,5 +32,5 @@ Priorizá defectos introducidos por el cambio. Indicá ubicación, escenario rep
 
 - Comprobá identidad, aislamiento entre PAS y organizaciones, RLS, exposición de datos personales o secretos, pérdida de datos y compatibilidad de migraciones.
 - Verificá que precios simulados o estimados no se presenten como reales. Revisá monedas, importes, coberturas, normalización, contratos ACL y fallos parciales del fan-out.
-- Señalá incumplimientos concretos de criterios y ADR, imports del prototipo o acceso al SDK fuera de las implementaciones permitidas.
+- Señalá incumplimientos concretos de criterios y ADR, imports del prototipo o uso de clientes de datos fuera de las implementaciones permitidas.
 - Señalá regresiones que queden ocultas por expectativas relajadas, mocks, exclusiones, CI permisivo o permisos ampliados. Diferenciá esos casos de un cambio de requisito aprobado que conserva las demás garantías.

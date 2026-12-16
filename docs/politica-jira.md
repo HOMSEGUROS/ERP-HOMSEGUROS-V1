@@ -9,7 +9,7 @@
 
 ## Por qué existe
 
-El trabajo del proyecto se reparte entre Jira, las specs del repo y los PR. Si cada uno anota por su lado, el estado real se pierde. Esta política fija una regla simple: **Jira es la fuente de verdad del trabajo**. Todo trabajo entra por Jira y deja su resultado en Jira. Vale para las personas y para el agente (Claude).
+El trabajo del proyecto se reparte entre Jira, las specs del repo y los PR. Si cada uno anota por su lado, el estado real se pierde. Esta política fija una regla simple: **Jira es la fuente de verdad del trabajo**. Todo trabajo entra por Jira y deja su resultado en Jira. Vale para las personas y para el agente.
 
 ## Regla de entrada: el trabajo sale de Jira
 
@@ -28,7 +28,7 @@ Al terminar un trabajo, Jira refleja lo que pasó:
 | Cambió el CU o la spec | Se actualizan los criterios de la historia en el mismo momento. |
 | Se abrió un PR | El PR nombra la clave `ERP-n`; el issue pasa a **En revisión**. |
 | Se mergeó | El issue pasa a **Finalizado** si se cumple su criterio de cierre. |
-| Apareció un defecto o una mejora que no entra en el trabajo actual | Se anota como **Tarea** enlazada (ver abajo); no se arregla "de paso" ni se deja solo en el chat o en un comentario del PR. |
+| Apareció un defecto o una mejora que no entra en el trabajo actual | Aplicá las [reglas del agente](#qué-hace-el-agente-y-qué-no). |
 | Se tomó una decisión | Queda en el issue (sección «Decisiones tomadas») y, si es de arquitectura, en un ADR. |
 
 ## Estructura
@@ -65,6 +65,8 @@ Tarea                    trabajo técnico suelto, sin criterios de negocio
 
 ## Qué hace el agente y qué no
 
+Si detectás un problema o mejora fuera del alcance, informalo y proponé una **Tarea** vinculada al issue de origen. No lo implementes ni crees la tarea sin autorización. Si Jira deniega una operación por permisos, informá el bloqueo y dejá la acción para una persona. No intentes rodearlo.
+
 **El agente puede, sin pedir confirmación aparte:**
 
 - Leer issues y buscar con JQL.
@@ -78,7 +80,7 @@ Tarea                    trabajo técnico suelto, sin criterios de negocio
 - Pasar una historia a Finalizado o reabrirla.
 - Borrar o archivar un issue.
 
-**El agente no hace nunca:** cerrar un criterio sin haberlo verificado, marcar como hecho algo que no corrió, ni dejar un trabajo importante solo en el chat o en el PR sin reflejarlo en Jira. Si una acción en Jira queda bloqueada por permisos, lo informa y lo deja para una persona; no la rodea por otro camino.
+**El agente no hace nunca:** cerrar un criterio sin haberlo verificado, marcar como hecho algo que no corrió, ni dejar un trabajo importante solo en el chat o en el PR sin reflejarlo en Jira.
 
 ## Dónde vive cada cosa
 

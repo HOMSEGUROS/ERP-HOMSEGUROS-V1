@@ -2,7 +2,7 @@
 
 Antes de implementar, usá el mapa para estimar el riesgo. En nivel 3 mostrá el plan y avisá al responsable antes de empezar. Antes de abrir el PR, revisá `git diff --name-only origin/main...HEAD` y el comportamiento efectivo. Aplicá la [política de merges](politica-de-merges.md) y la [evidencia del cambio](politica-evidencia.md).
 
-- Usá el nivel más alto de las rutas y del impacto. Ante la duda, tratá el cambio como nivel 3. Consultá por rutas sin clasificar antes de seguir. Las rutas marcadas «a confirmar» conservan su nivel preventivo.
+- Usá el nivel más alto de las rutas y del impacto. Ante la duda, tratá el cambio como nivel 3. Para rutas sin clasificar, acordá el nivel con Yaco antes de seguir. Hasta entonces rige nivel 3. Las rutas marcadas «a confirmar» conservan su nivel preventivo.
 - Nivel 1 cubre documentación ordinaria, textos y estilos sin cambios funcionales. Nivel 2 incluye cambios de comportamiento cubiertos por pruebas y reglas de trabajo compartidas.
 - Nivel 3 incluye datos persistentes, seguridad, permisos, secretos, pagos, datos de usuarios, cambios críticos de importes, contratos públicos, concurrencia, configuración, dependencias, entrega y comportamiento sin prueba de regresión. También incluye cualquier debilitamiento de tests, CI o controles. Aplicá la aprobación más estricta aunque la ruta sugiera otra cosa.
 - El volumen del diff ayuda a organizar la lectura. Las líneas de implementación, pruebas, fixtures y contratos externos no determinan el nivel. Una rebanada funcional puede atravesar varias capas.
@@ -30,7 +30,7 @@ Antes de implementar, usá el mapa para estimar el riesgo. En nivel 3 mostrá el
 - `supabase/functions/**` (a confirmar)
 - `front/package.json`, `front/package-lock.json`
 - `front/next.config.ts`, `front/tsconfig.json`, `front/eslint.config.mjs`, `front/vitest.config.mts`, `front/postcss.config.mjs`, `front/playwright.config.ts`, `front/stryker.config.json`
-- `.github/workflows/**`, `.github/CODEOWNERS`
+- `.github/workflows/**`, `.github/CODEOWNERS`, `.github/labeler.yml`, `scripts/verify.sh`
 - `.claude/settings.json`
 - `prototype/docker-compose.yml` (a confirmar)
 

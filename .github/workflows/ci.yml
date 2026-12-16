@@ -28,17 +28,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Tests
-        run: npm run test
-
-      - name: Build
-        run: npm run build
+      - name: Lint, tipos, pruebas y build
+        run: ../scripts/verify.sh front
 
       - name: Audit
         run: npm audit --audit-level=high
+
+  edge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.6
+      - name: Tipos y pruebas aisladas de Edge Functions
+        run: ./scripts/verify.sh edge
