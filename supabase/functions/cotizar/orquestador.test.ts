@@ -100,11 +100,15 @@ Deno.test({
 
 class AclLento implements IProveedorACL {
   readonly proveedorId = "prov_lento";
+  private timer?: ReturnType<typeof setTimeout>;
   constructor(private readonly demoraMs: number) {}
   cotizar(): Promise<CotizacionCanonica[]> {
-    return new Promise((resolve) =>
-      setTimeout(() => resolve([plan("prov_lento", "plan")]), this.demoraMs)
-    );
+    return new Promise((resolve) => {
+      this.timer = setTimeout(() => resolve([plan("prov_lento", "plan")]), this.demoraMs);
+    });
+  }
+  cancelarDemora() {
+    clearTimeout(this.timer);
   }
 }
 
@@ -119,7 +123,13 @@ Deno.test("un proveedor lento responde con plan si el límite del orquestador lo
   assertEquals(conLimiteAlto[0].error, undefined);
   assertEquals(conLimiteAlto[0].estimado, false);
 
-  const conLimiteBajo = await new Orquestador([new AclLento(300)], 50).cotizarEnParalelo(solicitud);
-  assertEquals(conLimiteBajo.length, 1);
-  assertEquals(conLimiteBajo[0].error, "sin respuesta del proveedor");
+  const lento = new AclLento(300);
+  try {
+    const conLimiteBajo = await new Orquestador([lento], 50).cotizarEnParalelo(solicitud);
+    assertEquals(conLimiteBajo.length, 1);
+    assertEquals(conLimiteBajo[0].error, "sin respuesta del proveedor");
+  } finally {
+    // Este doble ignora el aborto global y su demora sigue pendiente al vencer el límite.
+    lento.cancelarDemora();
+  }
 });
