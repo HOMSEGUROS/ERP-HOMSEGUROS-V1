@@ -8,7 +8,13 @@ vi.mock("next/navigation", () => ({
 
 import type { ClienteCotizacion } from "../../lib/cotizar/estado";
 import type { ValoresFormularioVehiculo, VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
-import { aplicarCambioValor, CargarVehiculo, ERROR_PATENTE, VistaCargarVehiculo } from "./cargar-vehiculo";
+import {
+  aplicarCambioValor,
+  CargarVehiculo,
+  ERROR_PATENTE,
+  estadoValorInicial,
+  VistaCargarVehiculo,
+} from "./cargar-vehiculo";
 import { CotizacionProvider } from "./cotizacion-provider";
 
 const CLIENTE: ClienteCotizacion = { id: "c1", nombre: "Andrés Molina", tipoDocumento: "DNI", numeroDocumento: "30123456" };
@@ -164,5 +170,46 @@ describe("aplicarCambioValor (ERP-333 CA-11, RN-5)", () => {
       version: BASE.version,
       sumaAsegurada: "1500000",
     });
+  });
+});
+
+describe("estadoValorInicial (ERP-333 CA-9)", () => {
+  it("con sumaAsegurada precargada arranca en estado valor", () => {
+    const vehiculo: VehiculoCotizacion = {
+      patente: "AB123CD",
+      infoauto: 170499,
+      nombre: "CHEVROLET ONIX PLUS",
+      anio: 2022,
+      codigoPostal: "1425",
+      localidad: "Tandil",
+      uso: "particular",
+      gnc: false,
+      ceroKm: false,
+      sumaAsegurada: 7524000,
+    };
+    expect(estadoValorInicial(vehiculo)).toEqual({ tipo: "valor", monto: 7524000 });
+  });
+
+  it("sin vehículo o sin sumaAsegurada arranca en sin_vehiculo", () => {
+    expect(estadoValorInicial(null)).toEqual({ tipo: "sin_vehiculo" });
+    const sinSuma: VehiculoCotizacion = {
+      patente: "AB123CD",
+      infoauto: 170499,
+      nombre: "CHEVROLET ONIX PLUS",
+      anio: 2022,
+      codigoPostal: "1425",
+      localidad: "Tandil",
+      uso: "particular",
+      gnc: false,
+      ceroKm: false,
+    };
+    expect(estadoValorInicial(sinSuma)).toEqual({ tipo: "sin_vehiculo" });
+    const h = renderToStaticMarkup(
+      <CotizacionProvider inicial={{ ramo: "automotor", cliente: CLIENTE, vehiculo: sinSuma }}>
+        <CargarVehiculo />
+      </CotizacionProvider>,
+    );
+    expect(h).toContain("—");
+    expect(h).not.toMatch(/<button[^>]*disabled=""[^>]*>Calcular cotización<\/button>/);
   });
 });
