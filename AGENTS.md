@@ -34,3 +34,21 @@ Priorizá defectos introducidos por el cambio. Indicá ubicación, escenario rep
 - Verificá que precios simulados o estimados no se presenten como reales. Revisá monedas, importes, coberturas, normalización, contratos ACL y fallos parciales del fan-out.
 - Señalá incumplimientos concretos de criterios y ADR, imports del prototipo o uso de clientes de datos fuera de las implementaciones permitidas.
 - Señalá regresiones que queden ocultas por expectativas relajadas, mocks, exclusiones, CI permisivo o permisos ampliados. Diferenciá esos casos de un cambio de requisito aprobado que conserva las demás garantías.
+
+## Code Review Guidelines
+
+Además de detectar errores, orientar la revisión humana del Pull Request.
+
+Siempre que sea posible, publicar un comentario general que incluya:
+
+- **Resultado:** indicar si se encontraron problemas relevantes.
+- **Resumen:** explicar brevemente qué se revisó.
+- **Riesgos:** identificar las áreas sensibles afectadas.
+- **Revisión humana:** recomendar archivos, funciones o decisiones que merezcan especial atención y explicar por qué.
+- **Limitaciones:** indicar qué aspectos no pudieron verificarse.
+
+Si no se encontraron problemas, comunicarlo explícitamente.
+
+No inventar hallazgos ni recomendaciones para completar el informe. Evitar observaciones cosméticas o de escaso impacto.
+
+Redactar el informe en español.
