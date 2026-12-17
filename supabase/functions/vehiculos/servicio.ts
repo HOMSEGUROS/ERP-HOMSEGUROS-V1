@@ -71,6 +71,10 @@ function es400(err: unknown): boolean {
   return err instanceof AppError && err.httpStatus === 400;
 }
 
+function esInfoautoPositivo(valor: unknown): valor is number {
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0;
+}
+
 export class ServicioVehiculos implements CatalogoPuerto {
   private marcasEnMemoria: { marcas: Marca[]; venceEn: number } | null = null;
 
@@ -83,8 +87,8 @@ export class ServicioVehiculos implements CatalogoPuerto {
     const lista = Array.isArray(wire?.datos) ? wire.datos : [];
     const resultados: VersionVehiculo[] = [];
     for (const v of lista) {
-      if (Number.isInteger(v.infoauto) && typeof v.nombre === "string" && v.nombre !== "") {
-        resultados.push({ infoauto: v.infoauto as number, nombre: v.nombre });
+      if (esInfoautoPositivo(v.infoauto) && typeof v.nombre === "string" && v.nombre !== "") {
+        resultados.push({ infoauto: v.infoauto, nombre: v.nombre });
       }
     }
     const total = typeof wire?.total === "number" ? wire.total : resultados.length;
@@ -125,9 +129,9 @@ export class ServicioVehiculos implements CatalogoPuerto {
     const wire = await this.getDeEntrada<VersionWire[]>(path, signal);
     const versiones: VersionVehiculo[] = [];
     for (const v of Array.isArray(wire) ? wire : []) {
-      if (!Number.isInteger(v?.codigo) || typeof v.desc !== "string") continue;
+      if (!esInfoautoPositivo(v?.codigo) || typeof v.desc !== "string") continue;
       const nombre = quitarEspacios(v.desc);
-      if (nombre !== "") versiones.push({ infoauto: v.codigo as number, nombre });
+      if (nombre !== "") versiones.push({ infoauto: v.codigo, nombre });
     }
     return versiones;
   }

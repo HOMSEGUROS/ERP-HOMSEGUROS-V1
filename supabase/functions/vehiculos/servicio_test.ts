@@ -108,6 +108,36 @@ Deno.test(
 );
 
 Deno.test(
+  "buscar descarta entradas con infoauto 0 o negativo (ej. RENAULT CLIO IV 1.2 en apidev)",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([{
+      datos: [
+        { codigo: 24441921, nombre: "RENAULT CLIO IV 1.2", propulsion: 1, infoauto: 0 },
+        { codigo: 1, nombre: "NEGATIVO", propulsion: 1, infoauto: -5 },
+        { codigo: 2, nombre: "FIAT PALIO 1.4 FIRE ELX", propulsion: 1, infoauto: 20512 },
+      ],
+      cantidad: 3,
+      total: 3,
+    }]);
+    const r = await new ServicioVehiculos(cliente).buscar("Renault clio", 2021, signal);
+    assertEquals(r.resultados, [{ infoauto: 20512, nombre: "FIAT PALIO 1.4 FIRE ELX" }]);
+  }),
+);
+
+Deno.test(
+  "versiones descarta entradas con codigo 0 o negativo",
+  conEntorno(async () => {
+    const { cliente } = clienteFalso([[
+      { codigo: 0, desc: "SIN INFOAUTO" },
+      { codigo: -1, desc: "NEGATIVO" },
+      { codigo: 120606, desc: "ONIX 1.0T LTZ L/21" },
+    ]]);
+    const r = await new ServicioVehiculos(cliente).versiones(12, 2024, "ONIX", signal);
+    assertEquals(r, [{ infoauto: 120606, nombre: "ONIX 1.0T LTZ L/21" }]);
+  }),
+);
+
+Deno.test(
   "buscar con respuesta vacía o sin datos devuelve lista vacía",
   conEntorno(async () => {
     const { cliente } = clienteFalso([{ datos: [], cantidad: 0, total: 0 }, {}]);
