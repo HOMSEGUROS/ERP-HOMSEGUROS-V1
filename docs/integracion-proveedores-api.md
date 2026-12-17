@@ -4,6 +4,8 @@ El hub `POST /cotizar` habla un solo contrato interno. Cada compañía asociada 
 
 Compañías con API directa **hoy** (índice de CU, CU-18 RN_1): Mercantil Andina, Sancor Seguros, Zurich, La Segunda y Allianz. El conjunto **no está cerrado**: una compañía futura entra con el mismo checklist, sin reescribir el fan-out ni los tipos canónicos.
 
+Consultá el [estado de las aseguradoras de Automotor](integraciones/estado-aseguradoras-automotor.md) para ver las pruebas realizadas, los bloqueos y los próximos pasos.
+
 ## Quick path
 
 1. Recibir el contrato de la compañía (OpenAPI/Postman o WSDL/XSD) y el protocolo (REST/JSON o SOAP/XML).
