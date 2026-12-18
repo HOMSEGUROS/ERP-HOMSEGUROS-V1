@@ -67,7 +67,14 @@ Compañero de transiciones (no es un CU): `PAS/pendientes/TRANSICIONES.md`.
 
 Spec en borrador: [`ERP-239-cartera-clientes/spec.md`](ERP-239-cartera-clientes/spec.md). No habilita implementación.
 
-Spec de rebanada en borrador: [`ERP-103-sumar-poliza/spec.md`](ERP-103-sumar-poliza/spec.md). No habilita implementación.
+Specs de rebanada en borrador. No habilitan implementación:
+
+- [`ERP-86-buscador-clientes/spec.md`](ERP-86-buscador-clientes/spec.md)
+- [`ERP-103-sumar-poliza/spec.md`](ERP-103-sumar-poliza/spec.md)
+- [`ERP-105-106-editar-ver-cliente/spec.md`](ERP-105-106-editar-ver-cliente/spec.md)
+- [`ERP-107-ver-cartera-ramo/spec.md`](ERP-107-ver-cartera-ramo/spec.md)
+- [`ERP-108-109-ver-enviar-poliza/spec.md`](ERP-108-109-ver-enviar-poliza/spec.md)
+- [`ERP-110-cargar-poliza/spec.md`](ERP-110-cargar-poliza/spec.md)
 
 | CU | Archivo | Estado |
 | --- | --- | --- |
