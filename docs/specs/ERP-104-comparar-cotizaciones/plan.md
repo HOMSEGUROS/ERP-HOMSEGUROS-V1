@@ -53,7 +53,7 @@ Antes de la rebanada 3 se verifica con `get_metadata` que los frames siguen exis
 
 ## 3. Rebanadas (PRs)
 
-> Cada rebanada es un PR de máximo ~400 líneas de diff, mergeable por sí solo. Una rama y un worktree por rebanada, desde `origin/main`.
+> Cada rebanada es un PR, un slice vertical verificable y mergeable por sí solo. Una rama y un worktree por rebanada, desde `origin/main`.
 
 | # | Rama | Tareas | Verificación | Depende de | Crítica |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Archivos por rebanada:
 - 6: borra `front/src/components/cotizar/resultado-cotizacion.tsx`, `resultado-cotizacion.test.tsx`, y en `front/src/lib/cotizar/resultado.ts` y `resultado.test.ts` borra `vistaDeResultado`, `VistaResultado`, `formatearFecha` y `formatearVigencia`.
 - 7: `front/src/components/cotizar/cargar-vehiculo.tsx`, `cargar-vehiculo.test.tsx`, `comparar-primas.tsx`, `comparar-primas.test.tsx`, `front/e2e/cotizar-vehiculo.spec.ts`.
 
-Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6 ~650 líneas borradas y ninguna agregada, 7 ~150. La 6 pasa las ~400 líneas pero es solo borrado de código que nada usa después de la 5. Si se prefiere, se parte en componente y librería. Si la 5 pasa de ~400, el E2E nuevo va en una rebanada aparte.
+Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6 ~650 líneas borradas y ninguna agregada, 7 ~150. El tamaño no obliga a partir ninguna rebanada.
 
 ## 4. Tareas
 
@@ -197,7 +197,6 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 | «Reintentar» borra tarjetas «Listo» de otras compañías | Hoy no se ve, la respuesta trae una sola compañía. Se revisa al sumar la segunda ACL |
 | La provisoria de ERP-330 queda sin uso entre la 5 y la 6 | La 6 sale inmediatamente después y solo borra |
 | Un texto de error nuevo del hub cae en «No disponible» | Es el comportamiento elegido para lo desconocido. PA-2 lo resuelve con un código de estado |
-| Un PR supera ~400 líneas | La 5 separa el E2E nuevo. La 6 se puede partir en componente y librería |
 
 ## 7. Validación final
 
