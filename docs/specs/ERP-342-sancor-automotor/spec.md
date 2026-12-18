@@ -5,9 +5,9 @@
 | US | [ERP-342](https://garridomateosys.atlassian.net/browse/ERP-342) · antecedentes ERP-341 y ERP-330 · relacionado ERP-344 |
 | CU origen | [CU-18-AUT](../../casos-de-uso/lista-casos-de-uso-HOM-ERP.md) |
 | Tipo | Integración |
-| Estado | En revisión |
+| Estado | Aprobada |
 | Autor | Codex para Yaco Recroa |
-| Revisor | Pendiente |
+| Revisor | Nombre sin registrar. Aprobación confirmada por Yaco Recroa el 2026-12-18 |
 | Fecha | 2026-12-17 |
 
 ## TL;DR
@@ -53,7 +53,9 @@ Rutas bajo `supabase/functions/`.
 
 La matrícula SSN de `productor` identifica al PAS ante la autoridad. Cada aseguradora asigna códigos comerciales propios. Guardar los códigos en PostgreSQL de Supabase. Resolver una asociación vigente inequívoca por organización, PAS y aseguradora. Mercantil requiere `productorId` y Sancor el par `prodProducerCode` y `upperProducerCode`. Validar formato en cada adaptador. Mantener credenciales fuera de la asociación.
 
-Definir migración aditiva, integridad entre organización y productor, unicidad, RLS y permisos mínimos. Impedir que un PAS lea o modifique códigos ajenos o se autoasigne códigos. Verificar quién carga los datos antes de retirar la configuración fija.
+Definir migración aditiva, integridad entre organización y productor, unicidad, RLS y permisos mínimos. Impedir que un PAS lea o modifique códigos ajenos o se autoasigne códigos. Administrativos y directivos validan y cargan los códigos de su organización. El PAS solo puede consultar los propios. Se admite un único convenio activo por PAS y aseguradora.
+
+Para R-1, vincular el convenio a `productor.id` (UUID) y `aseguradora.id`. Comprobar la organización del productor contra `usuario.organizacion` y la del actor autenticado en servidor. La organización es texto en el esquema actual. Una cadena vacía no acredita pertenencia. Verificar tanto la fila anterior como la resultante al cambiar una asignación para impedir transferencias entre organizaciones. La base debe garantizar la unicidad incluso ante altas simultáneas.
 
 ### 4.4 Contratos
 
@@ -97,10 +99,15 @@ SUP-1. Falta confirmar que existe un PAS habilitado en ambas preproducciones y q
 
 PA-1 resuelta. Respuesta conjunta al terminar la última compañía habilitada o al vencer los 25 s compartidos.
 
-- PA-2. ¿Quién valida y carga los códigos en Supabase? ¿Puede haber más de un convenio vigente por PAS y compañía?
+PA-2 resuelta por Yaco. Ver permisos y unicidad en la sección 4.3.
+
 - PA-3. Se confirmó que se cotiza solo con las habilitadas. ¿Cómo se distingue en el contrato la falta de convenio de un fallo técnico?
 - PA-4. Mercantil solicita un mes de vigencia y usa `desglose.total.premio`. La [prueba de Sancor](../../integraciones/sancor-automotor-conexion-medida.md) distingue cuota mensual y prima de la vigencia anual. ¿Incluyen los mismos conceptos e impuestos? Verificar antes de comparar. Si falta la cuota mensual, impedir que el fallback a `premium` anual o cero se muestre como precio mensual. Acordar cualquier cambio de contrato o UI por separado.
 
 ## 11. Historial de cambios
 
 2026-12-17 · Borrador inicial sobre f4acf1b. Yaco confirmó sincronía, plazo, almacenamiento por PAS y compañía, consulta según convenios y verificación de precios. Pendiente revisión del diseño completo.
+
+2026-12-18 · Se registra la decisión de permisos y convenio único para R-1.
+
+2026-12-18 · Yaco Recroa confirma la aprobación de la spec. Las verificaciones funcionales siguen pendientes.
