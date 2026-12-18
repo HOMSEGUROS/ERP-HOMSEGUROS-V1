@@ -8,67 +8,13 @@ vi.mock("next/navigation", () => ({
 
 import type { ClienteCotizacion } from "../../lib/cotizar/estado";
 import type { ValoresFormularioVehiculo, VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
-import {
-  aplicarCambioValor,
-  CargarVehiculo,
-  ERROR_PATENTE,
-  estadoValorInicial,
-  VistaCargarVehiculo,
-} from "./cargar-vehiculo";
+import { aplicarCambioValor, CargarVehiculo, estadoValorInicial } from "./cargar-vehiculo";
 import { CotizacionProvider } from "./cotizacion-provider";
 
 const CLIENTE: ClienteCotizacion = { id: "c1", nombre: "Andrés Molina", tipoDocumento: "DNI", numeroDocumento: "30123456" };
-const nada = () => {};
-
-const vista = (cambios: Partial<Parameters<typeof VistaCargarVehiculo>[0]> = {}) =>
-  renderToStaticMarkup(
-    <VistaCargarVehiculo
-      ramo="Automotor"
-      patente=""
-      decodificando={false}
-      onCambiarPatente={nada}
-      onContinuar={nada}
-      onVolver={nada}
-      {...cambios}
-    />,
-  );
-
-describe("VistaCargarVehiculo, etapa de patente (CA-2)", () => {
-  it("título, ramo, campo con su ayuda y los dos botones", () => {
-    const h = vista();
-    for (const t of ["Cargá el vehículo", "Ramo", "Automotor", "Patente", "Continuar", "Volver"]) expect(h).toContain(t);
-    expect(h).toContain('placeholder="AAA111 o AA111AA"');
-  });
-
-  it("deja un solo «Volver», el de abajo (decisión de diseño)", () => {
-    expect(vista().match(/Volver/g)).toHaveLength(1);
-  });
-
-  it("patente inválida: marca el campo, muestra el mensaje y conserva lo escrito", () => {
-    const h = vista({ patente: "AB12C", error: ERROR_PATENTE });
-    expect(h).toContain("La patente no tiene un formato válido");
-    expect(h).toContain('aria-invalid="true"');
-    expect(h).toContain('value="AB12C"');
-  });
-
-  it("sin error no marca el campo", () => {
-    expect(vista({ patente: "AAA111" })).not.toContain("aria-invalid");
-  });
-
-  it("decodificando: «Continuar» y el campo quedan deshabilitados, «Volver» no", () => {
-    const h = vista({ patente: "AB123CD", decodificando: true });
-    expect(h).toMatch(/<button[^>]*disabled=""[^>]*>Continuar<\/button>/);
-    expect(h).toMatch(/<input[^>]*disabled=""/);
-    expect(h).not.toMatch(/<button[^>]*disabled=""[^>]*>Volver<\/button>/);
-  });
-
-  it("sin decodificar, «Continuar» está habilitado", () => {
-    expect(vista()).not.toMatch(/<button[^>]*disabled=""[^>]*>Continuar<\/button>/);
-  });
-});
 
 describe("CargarVehiculo (CA-1)", () => {
-  it("con cliente asociado muestra la etapa de patente", () => {
+  it("con cliente asociado muestra el formulario completo, con la patente como primer campo y sin «Continuar» (CA-2, CA-3)", () => {
     const h = renderToStaticMarkup(
       <CotizacionProvider inicial={{ ramo: "automotor", cliente: CLIENTE, vehiculo: null }}>
         <CargarVehiculo />
@@ -76,6 +22,10 @@ describe("CargarVehiculo (CA-1)", () => {
     );
     expect(h).toContain("Cargá el vehículo");
     expect(h).toContain("Automotor");
+    expect(h).toContain("Calcular cotización");
+    expect(h).not.toContain("Continuar");
+    expect(h).toMatch(/<input[^>]*name="patente"[^>]*value=""/);
+    expect(h.indexOf('name="patente"')).toBeLessThan(h.indexOf('name="anio"'));
   });
 
   it("sin cliente no muestra el formulario (la redirección a «Datos del asegurado» la hace el efecto)", () => {
@@ -107,11 +57,10 @@ describe("CargarVehiculo con un vehículo ya cargado (ERP-104 CA-11, RN-11)", ()
     </CotizacionProvider>,
   );
 
-  it("arranca en el formulario con la patente confirmada, sin el campo de la etapa 1", () => {
-    expect(h).toContain("AB123CD");
-    expect(h).toContain("Cambiar patente");
+  it("abre con la patente cargada en un campo editable, sin «Cambiar patente» (CA-7)", () => {
+    expect(h).toMatch(/<input[^>]*name="patente"[^>]*value="AB123CD"|<input[^>]*value="AB123CD"[^>]*name="patente"/);
+    expect(h).not.toContain("Cambiar patente");
     expect(h).toContain("Calcular cotización");
-    expect(h).not.toContain('name="patente"');
   });
 
   it("muestra la versión elegida, la suma de referencia y los campos del vehículo cargado", () => {
@@ -132,19 +81,21 @@ describe("CargarVehiculo con un vehículo ya cargado (ERP-104 CA-11, RN-11)", ()
     expect(h).not.toMatch(/<input[^>]*name="ceroKm"[^>]*checked=""/);
   });
 
-  it("sin vehículo cargado arranca en la patente vacía", () => {
+  it("sin vehículo cargado arranca con todo vacío y el buscador deshabilitado hasta tener año (CA-1)", () => {
     const vacio = renderToStaticMarkup(
       <CotizacionProvider inicial={{ ramo: "automotor", cliente: CLIENTE, vehiculo: null }}>
         <CargarVehiculo />
       </CotizacionProvider>,
     );
     expect(vacio).toMatch(/<input[^>]*name="patente"[^>]*value=""/);
-    expect(vacio).not.toContain("Calcular cotización");
+    expect(vacio).toMatch(/<input[^>]*name="anio"[^>]*value=""/);
+    expect(vacio).toContain("Primero ingresá el año");
   });
 });
 
 describe("aplicarCambioValor (ERP-333 CA-11, RN-5)", () => {
   const BASE: ValoresFormularioVehiculo = {
+    patente: "AB123CD",
     version: { infoauto: 170499, nombre: "CHEVROLET ONIX PLUS" },
     textoBusqueda: "CHEVROLET ONIX PLUS",
     marca: "",
@@ -161,6 +112,10 @@ describe("aplicarCambioValor (ERP-333 CA-11, RN-5)", () => {
   it("al cambiar el año con versión elegida limpia version y sumaAsegurada", () => {
     const actualizado = aplicarCambioValor(BASE, "anio", "2023");
     expect(actualizado).toMatchObject({ anio: "2023", version: null, sumaAsegurada: "" });
+  });
+
+  it("al cambiar la patente no toca ningún otro dato (CA-5)", () => {
+    expect(aplicarCambioValor(BASE, "patente", "AAA111")).toEqual({ ...BASE, patente: "AAA111" });
   });
 
   it("al cambiar otro campo conserva version y sumaAsegurada", () => {

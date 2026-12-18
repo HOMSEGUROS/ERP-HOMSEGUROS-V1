@@ -132,7 +132,7 @@ Una carpeta por ramo. Hoy solo existe `automotor/`; el CU-17b (Hogar, Consorcio 
 
 | #   | Caso de uso | Variantes | Absorbe | Origen | Fase |
 | --- | --- | --- | --- | --- | --- |
-| 17  | Cargar el riesgo a asegurar. En Automotor: patente, CP, uso, info del titular; verificar y completar los datos del vehículo (GNC, 0 km, suma asegurada), o cargarlo a mano si la patente no decodifica | AUT ✓ | 11, 13, 14 | P [A] | MVP |
+| 17  | Cargar el riesgo a asegurar. En Automotor: patente, CP, localidad, uso, info del titular; el vehículo se elige en el catálogo (GNC, 0 km, suma asegurada de referencia). La patente no completa datos | AUT ✓ | 11, 13, 14 | P [A] | MVP |
 | 17b | Cargar el riesgo de Hogar, Consorcio o Comercio (campos según API; patrón de CU-17) | HOG, CON, COM | — | N | MVP |
 | 18  | Comparar cotizaciones de las compañías a medida que llegan, manejar la que falla, demora o rechaza, y elegir una. El estimado/caché queda diferido; si se muestra, no es precio real (en la variante AUT: ver un estimado mientras responde la compañía, aclarando que no es precio real [#18, estimado]) | AUT ✓ | 15, 16, 17 | P [A] | MVP [estimado diferido; en AUT el estimado es ?] |
 | 19  | Ver la comisión de cada cotización | AUT ✓ | 18 | N | ? |

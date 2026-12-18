@@ -40,7 +40,7 @@ Hoy el PAS escribe marca y modelo a mano y el hub los junta en un texto libre pa
 
 **Fuera de alcance:**
 - Localidad por código postal (`/generales/v1/localidades/cp/{cp}`): el análisis la recomienda, pero es otra Tarea.
-- Decodificación real de patente y corrección de año, modelo y vehículo contra la patente (ERP-328).
+- Decodificación real de patente y corrección de año, modelo y vehículo contra la patente (ERP-328). *(ERP-334: la decodificación se retiró.)*
 - Uso comercial, IVA, comisión y bonificación del productor.
 - Que otra aseguradora acepte el código (Sancor, Zurich). La spec deja el contrato listo; cada ACL lo traduce en su propia Tarea (ver ERP-316).
 - Motos y camiones (`tipo=MOTO` existe, no se prueba).
@@ -72,7 +72,7 @@ Navegador ──Server Action──▶ Next (servidor) ──POST + infoauto─�
 
 ### 4.1 Flujo
 
-1. El PAS llega a la etapa 2 de «Cargá el vehículo». Si la patente decodificó, el año viene precargado y el texto del buscador trae «marca modelo» (SUP-3). Si no, ambos están vacíos.
+1. El PAS llega a la etapa 2 de «Cargá el vehículo». Si la patente decodificó, el año viene precargado y el texto del buscador trae «marca modelo» (SUP-3). Si no, ambos están vacíos. *(Reemplazado por ERP-334, 2026-12-18: no hay etapa 2 ni decodificación; el PAS llega al formulario de una sola pantalla y el año y el buscador arrancan vacíos)*
 2. El PAS completa el **año** (regla de ERP-101: 4 números entre 1980 y el año siguiente al actual). Sin año válido el buscador no consulta y lo dice.
 3. El PAS escribe en el buscador. El texto se normaliza (4.4). Con menos de 2 letras no se consulta. Tras 300 ms sin teclear se consulta `GET /vehiculos/buscar` y se descarta toda respuesta que no sea de la última consulta (CA-5).
 4. La lista muestra el nombre de cada versión, hasta 20. El PAS elige una. Se guardan `infoauto` y `nombre`; el campo pasa a mostrar la elección con la opción de cambiarla.
@@ -196,7 +196,7 @@ Errores:  400 SOLICITUD_INVALIDA · 401 NO_AUTENTICADO · 403 SIN_PERMISO · 405
 
 - [ ] SUP-1: La «ñ» y otros caracteres sin descomposición simple se tratan como su letra base. No se midió cómo responde Mercantil → *confirmado por: ___*
 - [ ] SUP-2: Los timeouts de 5 s (búsqueda y catálogo) y 15 s (valor) alcanzan. Medido: catálogo y valores de 0,4 a 3 s con picos de 9,8 y 13 s; `/infoauto/{x}` tardó 7,6 y 13 s → *confirmado por: ___*
-- [ ] SUP-3: Con una patente decodificada se precargan año y texto del buscador, y el PAS igual elige la versión. El decodificador actual es de ejemplo y devuelve siempre el mismo vehículo → *confirmado por: ___*
+- [ ] SUP-3: Con una patente decodificada se precargan año y texto del buscador, y el PAS igual elige la versión. El decodificador actual es de ejemplo y devuelve siempre el mismo vehículo → *confirmado por: ___* *(Reemplazado por ERP-334, 2026-12-18: la decodificación se retiró; la patente no precarga nada)*
 - [ ] SUP-4: Pedir el valor aparte, sin bloquear, es aceptable aunque tarde, porque es solo informativo → *confirmado por: ___*
 - [ ] SUP-5: Guardar las marcas 1 hora en memoria de la instancia, igual que el token → *confirmado por: ___*
 - [ ] SUP-6: Las Server Actions de Next se ejecutan una por vez desde un mismo navegador, así que escribir rápido encola consultas. Inferido, no verificado en esta versión de Next (no hay `node_modules` en el worktree). La mitigación del diseño es descartar respuestas viejas; se verifica en la rebanada del front → *confirmado por: ___*
@@ -216,3 +216,4 @@ Errores:  400 SOLICITUD_INVALIDA · 401 NO_AUTENTICADO · 403 SIN_PERMISO · 405
 | Fecha | Cambio | Motivo | PR |
 |---|---|---|---|
 | 2026-12-12 | Versión inicial | Decisiones de Yaco en ERP-333 | |
+| 2026-12-18 | ERP-334: se anotan el paso 1 de 4.1, SUP-3 y el alcance. La patente ya no precarga año ni texto del buscador, y los frames con «Cambiar patente» se borraron de Figma | Se retira la decodificación (decisión de Yaco) | |

@@ -9,14 +9,20 @@ vi.mock("next/navigation", () => ({
 import { VistaFormularioVehiculo, valoresIniciales } from "./formulario-vehiculo";
 
 const nada = () => {};
-const ONIX = { marca: "Chevrolet", modelo: "Onix 1.2 LT", anio: 2021 };
+// Lo que escribió el PAS, no algo que salga de la patente (ERP-334).
+const CON_ONIX = {
+  ...valoresIniciales(),
+  textoBusqueda: "Chevrolet Onix 1.2 LT",
+  marca: "Chevrolet",
+  modelo: "Onix 1.2 LT",
+  anio: "2021",
+};
 
 const vista = (cambios: Partial<Parameters<typeof VistaFormularioVehiculo>[0]> = {}) =>
   renderToStaticMarkup(
     <VistaFormularioVehiculo
       ramo="Automotor"
-      patente="AB123CD"
-      valores={valoresIniciales(null)}
+      valores={{ ...valoresIniciales(), patente: "AB123CD" }}
       errores={{}}
       enviando={false}
       anioActual={2026}
@@ -24,35 +30,27 @@ const vista = (cambios: Partial<Parameters<typeof VistaFormularioVehiculo>[0]> =
       onElegirVersion={nada}
       onCambiarVehiculo={nada}
       onCalcular={nada}
-      onEditarPatente={nada}
       onVolver={nada}
       {...cambios}
     />,
   );
 
-describe("valoresIniciales (CA-3, CA-4, CA-13)", () => {
-  it("precarga textoBusqueda, marca, modelo y año decodificados, sin versión elegida", () => {
-    expect(valoresIniciales(ONIX)).toMatchObject({
-      version: null,
-      textoBusqueda: "Chevrolet Onix 1.2 LT",
-      marca: "Chevrolet",
-      modelo: "Onix 1.2 LT",
-      anio: "2021",
-    });
-  });
-
-  it("sin decodificar deja vacíos y version en null", () => {
-    expect(valoresIniciales(null)).toMatchObject({
+describe("valoresIniciales (CA-1, CA-13)", () => {
+  it("arranca todo vacío, con la patente vacía y sin versión elegida", () => {
+    expect(valoresIniciales()).toMatchObject({
+      patente: "",
       version: null,
       textoBusqueda: "",
       marca: "",
       modelo: "",
       anio: "",
+      codigoPostal: "",
+      localidad: "",
     });
   });
 
   it("uso particular y GNC y 0 km apagados por defecto", () => {
-    expect(valoresIniciales(null)).toMatchObject({ uso: "particular", gnc: false, ceroKm: false });
+    expect(valoresIniciales()).toMatchObject({ uso: "particular", gnc: false, ceroKm: false });
   });
 });
 
@@ -77,25 +75,53 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9, ERP-333)", () => {
     ]) {
       expect(h).toContain(t);
     }
-    expect(h.indexOf("Patente")).toBeLessThan(h.indexOf("Año"));
-    expect(h.indexOf("Año")).toBeLessThan(h.indexOf("Código postal"));
-    expect(h.indexOf("Código postal")).toBeLessThan(h.indexOf("Vehículo"));
-    expect(h.indexOf("Vehículo")).toBeLessThan(h.indexOf("Localidad"));
-    expect(h.indexOf("Localidad")).toBeLessThan(h.indexOf("Uso"));
-    expect(h.indexOf("Uso")).toBeLessThan(h.indexOf("Suma asegurada (referencia)"));
+    expect(h).not.toContain("Continuar");
     expect(h).not.toContain('name="marca"');
     expect(h).not.toContain('name="modelo"');
     expect(h).not.toContain('name="sumaAsegurada"');
   });
 
-  it("muestra la patente con el enlace «Cambiar patente» (CA-12)", () => {
+  it("el orden de los campos es el de la spec: vehículo arriba, código postal y localidad abajo (CA-12)", () => {
     const h = vista();
-    expect(h).toContain("AB123CD");
-    expect(h).toMatch(/<button[^>]*type="button"[^>]*>Cambiar patente<\/button>/);
+    const orden = [
+      'name="patente"',
+      'name="anio"',
+      'name="vehiculo"',
+      'name="uso"',
+      "Suma asegurada (referencia)",
+      'name="gnc"',
+      'name="ceroKm"',
+      'name="codigoPostal"',
+      'name="localidad"',
+      "Calcular cotización",
+    ].map((marca) => h.indexOf(marca));
+    expect(orden.every((i) => i >= 0)).toBe(true);
+    expect(orden).toEqual([...orden].sort((a, b) => a - b));
   });
 
-  it("enviando: «Cambiar patente» queda deshabilitado", () => {
-    expect(vista({ enviando: true })).toMatch(/<button[^>]*disabled=""[^>]*>Cambiar patente<\/button>/);
+  it("la patente es un campo editable con su etiqueta, su ayuda y el valor escrito (CA-2, CA-3)", () => {
+    const h = vista();
+    const input = h.match(/<input[^>]*name="patente"[^>]*>/)?.[0] ?? "";
+    expect(h).toContain("Patente");
+    expect(input).toContain('placeholder="AAA111 o AA111AA"');
+    expect(input).toContain('autoCapitalize="characters"');
+    expect(input).toContain('value="AB123CD"');
+    expect(input).not.toContain('disabled=""');
+    expect(h).not.toContain("Cambiar patente");
+  });
+
+  it("patente inválida: marca el campo, muestra el mensaje y conserva lo escrito (CA-4)", () => {
+    const h = vista({
+      valores: { ...valoresIniciales(), patente: "AB12C" },
+      errores: { patente: "La patente no tiene un formato válido" },
+    });
+    expect(h).toContain("La patente no tiene un formato válido");
+    expect(h.match(/<input[^>]*name="patente"[^>]*>/)?.[0]).toContain('aria-invalid="true"');
+    expect(h).toContain('value="AB12C"');
+  });
+
+  it("enviando: el campo de patente queda deshabilitado", () => {
+    expect(vista({ enviando: true }).match(/<input[^>]*name="patente"[^>]*>/)?.[0]).toContain('disabled=""');
   });
 
   it("deja un solo «Volver»", () => {
@@ -108,7 +134,7 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9, ERP-333)", () => {
     expect(h).toMatch(/<option value="particular" selected=""/);
   });
 
-  it("muestra «Localidad» después de «Vehículo» y antes de «Uso», vacío y con tope de 100 caracteres", () => {
+  it("«Localidad» arranca vacía y con tope de 100 caracteres", () => {
     const h = vista();
     const input = h.match(/<input[^>]*name="localidad"[^>]*>/)?.[0] ?? "";
     expect(input).toContain('placeholder="Ej: Tandil"');
@@ -124,8 +150,8 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9, ERP-333)", () => {
     expect(h).toContain("Primero ingresá el año");
   });
 
-  it("precarga lo decodificado en año y en el buscador habilitado", () => {
-    const h = vista({ valores: valoresIniciales(ONIX) });
+  it("con año y texto cargados muestra el año y el buscador habilitado", () => {
+    const h = vista({ valores: CON_ONIX });
     const input = h.match(/<input[^>]*name="vehiculo"[^>]*>/)?.[0] ?? "";
     expect(h).toContain('value="2021"');
     expect(h).toContain('value="Chevrolet Onix 1.2 LT"');
@@ -135,14 +161,14 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9, ERP-333)", () => {
   });
 
   it("con año válido y buscador vacío muestra la ayuda «Escribí al menos 2 letras»", () => {
-    const h = vista({ valores: { ...valoresIniciales(null), anio: "2021" } });
+    const h = vista({ valores: { ...valoresIniciales(), anio: "2021" } });
     expect(h).toContain("Escribí al menos 2 letras");
   });
 
   it("con versión elegida y suma de referencia muestra ambos en solo lectura", () => {
     const h = vista({
       valores: {
-        ...valoresIniciales(ONIX),
+        ...CON_ONIX,
         version: { infoauto: 170499, nombre: "CHEVROLET ONIX 1.2 LT" },
         sumaAsegurada: "1500000",
       },
@@ -155,16 +181,18 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9, ERP-333)", () => {
 
   it("marca todos los errores a la vez con su mensaje", () => {
     const h = vista({
-      valores: { ...valoresIniciales(null), anio: "1975", codigoPostal: "123", localidad: "" },
+      valores: { ...valoresIniciales(), patente: "AB12C", anio: "1975", codigoPostal: "123", localidad: "" },
       errores: {
+        patente: "La patente no tiene un formato válido",
         vehiculo: "Elegí un vehículo de la lista",
         anio: "Ingresá un año de 4 números entre 1980 y 2027",
         codigoPostal: "El código postal debe tener 4 números",
         localidad: "Campo obligatorio",
       },
     });
-    expect(h.match(/aria-invalid="true"/g)).toHaveLength(4);
+    expect(h.match(/aria-invalid="true"/g)).toHaveLength(5);
     for (const m of [
+      "La patente no tiene un formato válido",
       "Elegí un vehículo de la lista",
       "Ingresá un año de 4 números entre 1980 y 2027",
       "El código postal debe tener 4 números",
