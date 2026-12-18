@@ -47,14 +47,14 @@ async function llegarAFormulario(page: Page, patente = "AA000TS") {
   await page.locator("main a, main button").filter({ hasText: /Ana|Unoa/ }).first().click();
   await page.waitForURL(/cotizar\/vehiculo/);
 
+  // La patente es el primer campo del formulario y no completa nada (ERP-334).
   await page.fill("input[name=patente]", patente);
-  await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.locator("input[name=anio]")).toBeVisible();
 }
 
 async function buscarYElegirPrimeraVersion(page: Page, anio: string, texto: string) {
   const campoVehiculo = page.locator("input[name=vehiculo]");
-  // Limpia el texto precargado antes de cambiar el año para no clickear resultados viejos bajo E2E_SLOWMO.
+  // Limpia el texto anterior antes de cambiar el año para no clickear resultados viejos bajo E2E_SLOWMO.
   if (await campoVehiculo.isEnabled()) {
     await campoVehiculo.fill("");
   }

@@ -14,9 +14,9 @@ import { limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 // Usa el PAS y el cliente de prueba sembrados y un vehículo de prueba; nunca datos reales.
 test.skip(!process.env.E2E_MERCANTIL_REAL, "Pega contra Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.");
 
-// Vehículo con el que ERP-327 cotizó contra apidev. El decodificador de ejemplo devuelve siempre un
-// Chevrolet Onix, así que se corrige a mano (spec ERP-101, CA-12).
-const VEHICULO = { patente: "AA000TS", marca: "FIAT", modelo: "PALIO 1.4 FIRE ELX", anio: "2007" };
+// Vehículo con el que ERP-327 cotizó contra apidev. La patente no completa nada (ERP-334): el año y la
+// versión se eligen en el buscador del catálogo (ERP-333).
+const VEHICULO = { patente: "AA000TS", busqueda: "palio 1.4", anio: "2007" };
 const TIEMPO_MAXIMO_HUB_MS = 60_000;
 
 test.beforeAll(async () => {
@@ -52,13 +52,13 @@ async function cotizarElPalio(page: Page) {
   await page.waitForURL(/cotizar\/vehiculo/);
 
   await page.fill("input[name=patente]", VEHICULO.patente);
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await page.fill("input[name=marca]", VEHICULO.marca);
-  await page.fill("input[name=modelo]", VEHICULO.modelo);
   await page.fill("input[name=anio]", VEHICULO.anio);
+  await page.locator("input[name=vehiculo]").fill(VEHICULO.busqueda);
+  const primeraOpcion = page.locator('[role="listbox"] button').first();
+  await expect(primeraOpcion).toBeVisible({ timeout: 15_000 });
+  await primeraOpcion.click();
   await page.fill("input[name=codigoPostal]", "7000");
   await page.fill("input[name=localidad]", "Tandil");
-  await page.fill("input[name=sumaAsegurada]", "3000000");
   await page.selectOption("select[name=uso]", "particular");
   await page.getByRole("button", { name: "Calcular cotización" }).click();
   await page.waitForURL(/cotizar\/resultado/);
@@ -69,12 +69,13 @@ test.describe("cotización real contra Mercantil apidev (ERP-330)", () => {
     await cotizarElPalio(page);
 
     // Mientras espera: la pantalla indica que consulta, no que falló.
-    await expect(page.getByRole("heading", { name: "Resultado de la cotización" })).toBeVisible();
-    await expect(page.getByText("AA000TS · FIAT PALIO 1.4 FIRE ELX · 2007", { exact: true })).toBeVisible();
+    // La pantalla es «Comparar primas» desde ERP-104 y ya no repite el resumen del vehículo.
+    await expect(page.getByRole("heading", { name: "Comparar primas" })).toBeVisible();
+    await expect(page.getByText("Mercantil Andina")).toBeVisible();
 
     // Llegan planes con prima. Los importes de apidev cambian: se comprueba el formato, no el valor.
     // En escritorio se ve la tabla y en mobile las tarjetas: se cuentan solo los importes visibles.
-    const primas = page.getByText(/^\$ \d{1,3}(\.\d{3})*(,\d{2})?$/).filter({ visible: true });
+    const primas = page.getByText(/^\$ \d{1,3}(\.\d{3})*(,\d{2})?(?: \/ mes)?$/).filter({ visible: true });
     await expect(primas.first()).toBeVisible({ timeout: TIEMPO_MAXIMO_HUB_MS });
     expect(await primas.count()).toBeGreaterThan(1);
 

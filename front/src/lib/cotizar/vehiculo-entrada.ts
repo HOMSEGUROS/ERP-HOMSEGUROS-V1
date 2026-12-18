@@ -37,12 +37,11 @@ export function vehiculoDesdeEntrada(entrada: unknown, anioActual: number): Vehi
   if (localidad.trim().length > LOCALIDAD_MAXIMA) return null;
 
   const sumaTexto = sumaAsegurada !== undefined ? String(sumaAsegurada) : "";
-  const comunes = { anio: String(anio), codigoPostal, localidad, sumaAsegurada: sumaTexto, uso, gnc, ceroKm };
+  const comunes = { patente, anio: String(anio), codigoPostal, localidad, sumaAsegurada: sumaTexto, uso, gnc, ceroKm };
 
   if (infoauto !== undefined) {
     if (!esInfoautoValido(infoauto) || typeof nombre !== "string" || nombre.trim() === "") return null;
     const resultado = resolverFormularioVehiculo(
-      patente,
       { ...comunes, version: { infoauto, nombre }, marca: "", modelo: "" },
       anioActual,
     );
@@ -50,6 +49,6 @@ export function vehiculoDesdeEntrada(entrada: unknown, anioActual: number): Vehi
   }
 
   if (typeof marca !== "string" || typeof modelo !== "string" || nombre !== undefined) return null;
-  const resultado = resolverFormularioVehiculo(patente, { ...comunes, marca, modelo }, anioActual);
+  const resultado = resolverFormularioVehiculo({ ...comunes, marca, modelo }, anioActual);
   return resultado.tipo === "valido" ? resultado.vehiculo : null;
 }

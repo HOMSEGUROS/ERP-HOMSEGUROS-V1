@@ -133,7 +133,7 @@ R1 y R2 son independientes y pueden ir en paralelo (archivos distintos). R5 pued
   - **Cubre:** CA-18
   - **Verificación:** `get_metadata` de cada ID; Yaco responde que está conforme.
 
-  Frames del buscador. Archivo `dqM3vmFc3i8F3FyKIqiXvD`, base `https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=` (con `-` en lugar de `:`). Orden: WF mobile / WF escritorio / AF mobile / AF escritorio. Vecinos de referencia: «Datos decodificados» `171:205` / `172:244` / `174:1683` / `175:2028`.
+  Frames del buscador. Archivo `dqM3vmFc3i8F3FyKIqiXvD`, base `https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=` (con `-` en lugar de `:`). Orden: WF mobile / WF escritorio / AF mobile / AF escritorio. Vecinos de referencia: «Datos decodificados» `171:205` / `172:244` / `174:1683` / `175:2028`. *(ERP-334, 2026-12-18: el vecino «Datos decodificados» y los 56 frames del buscador con «Cambiar patente» se borraron de Figma el 2026-12-17. Los reemplazan los 56 de ERP-334, en las secciones `269:2` y `270:3871`, con la patente editable y el orden de campos nuevo.)*
 
   | # | Pantalla | Frames | Tarea |
   |---|---|---|---|
