@@ -14,7 +14,7 @@ Cada afirmación lleva una etiqueta. **Medido** es lo que se vio en una respuest
 ## TL;DR
 
 - La cotización de autos funciona de punta a punta. Un Palio 2007 en Tandil devolvió 12 planes con prima anual y cuota mensual (medido).
-- Hace falta un token de usuario de intermediario y se manda el **`id_token`**, no el `access_token` (medido).
+- El código de productor es **de Sancor (6 dígitos)**. No es el de Mercantil (5 dígitos, usuario `MXXXXX`) ni el usuario Auth0 del intermediario.
 - El cuerpo va envuelto en `vehicleQuotation`. `cityCode` es obligatorio y sale de `GET /localities` (medido).
 - `vehicleCode` va con **7 dígitos y ceros a la izquierda** (medido con un auto de 6 dígitos).
 - La cotización tardó **19,3 s**. El timeout del hub es 4 s.
@@ -28,7 +28,7 @@ Cada afirmación lleva una etiqueta. **Medido** es lo que se vio en una respuest
 | Clave de la aplicación (`gss_apiclient_id`) | Developer Portal, aplicación registrada y suscripta a Automotores, Servicios de Autenticación y APIs Generales | Va en todas las llamadas, incluida la del token. El Secreto de la aplicación no se usa en estas llamadas (medido) |
 | Usuario y clave de intermediario | Los crea Sancor. Se piden con un SOLHDG en el Portal de Intermediarios, módulo Contacto, Herramientas de Gestión | No son los del Developer Portal. Si el usuario se bloquea, Sancor lo desbloquea y exige generar una clave nueva con «¿Olvidaste tu contraseña?» |
 | `app_client` | Valor fijo `Ceibo` | Es el valor de ejemplo del contrato y es el que la API acepta (medido). El nombre de la aplicación del portal da 500 |
-| Código de productor y de organizador | Portal de Intermediarios, Preferencias de contacto, desplegable «Intermediario» | Son `prodProducerCode` y `upperProducerCode`. Hay varios organizadores en la lista y **solo uno es el superior del productor**: con el otro la API responde «El productor no pertenece a la organización» (medido) |
+| Código de productor y de organizador | Portal de Intermediarios, Preferencias de contacto, desplegable «Intermediario» | En Sancor el productor es **6 dígitos** (`prodProducerCode`). No es el sufijo numérico del usuario Auth0. El par que cotiza para esta cuenta es **215268** / **152264** (`upperProducerCode`). Con el otro organizador, **153028**, la API responde «El productor no pertenece a la organización» (medido). Mandar 52264 (el sufijo del usuario) da `GSS-400-004` «Vehicle Code is not valid» aunque el InfoAuto sea el de los ejemplos. Mercantil en estas pruebas usa el productor **83645**, otra matrícula: los precios no son de la misma persona. Formato por compañía: [`integracion-proveedores-api.md`](../integracion-proveedores-api.md#código-de-productor-por-compañía) |
 | `productCode` | El ejemplo del contrato es 24 | 24 pasó la cotización de autos (medido). Sancor no publica la lista de productos |
 | Código de vehículo | InfoAuto | Ver la sección 5 |
 
@@ -138,7 +138,7 @@ Ejemplo, Palio 1.4 5P FIRE ELX TOP II 2007, valor 7.524.000, Tandil, particular:
 | 401 | `{"httpCode","httpMessage","moreInformation":"OperationError"}` | Token inválido para ese endpoint (por ejemplo el `access_token`) |
 | 400 | `{"httpCode","httpMessage","moreInformation"}` | El gateway rechaza antes de llegar al servicio. Incluye «cityCode is missing» y «required API parameters are missing» |
 | 400 | `{"messages":[{status,code,text,help}]}` con `GSS-400-003` | Error de esquema: algún campo mal escrito (por ejemplo `vehicleCode` sin ceros) |
-| 400 | Igual, con `GSS-400-004` | Error de negocio. El `help` dice el motivo: «CityID doesnt match with PostalCode», «El productor no pertenece a la organización», «El vehículo que intenta cotizar no está permitido» |
+| 400 | Igual, con `GSS-400-004` | Error de negocio. El `help` dice el motivo: «CityID doesnt match with PostalCode», «El productor no pertenece a la organización», «El vehículo que intenta cotizar no está permitido», «Vehicle Code is not valid» (este último, medido al mandar 52264 en vez de 215268) |
 | 500 | `{"httpCode","httpMessage","moreInformation"}` | Cuerpo sin `vehicleQuotation` o `app_client` desconocido |
 | 403 | `{"error":"invalid_grant",...}` | Token: usuario o clave incorrectos |
 
@@ -163,6 +163,7 @@ Hay **dos formas de error** conviviendo: la del gateway y la del servicio (`mess
 | Vigencia | No la informa | La manda el cliente y la API la respeta |
 | Token | JWT único | `id_token` y `access_token`, se manda el `id_token` |
 | Cuotas | Solo 1 habilitada con el productor de prueba | `policyQuotas: 12` mensual funcionó |
+| Número de productor | 5 dígitos; el usuario de API es `M` + esos dígitos (`MXXXXX`) | 6 dígitos en `prodProducerCode`; usuario Auth0 distinto; organizador aparte |
 
 ## 9. Preguntas abiertas para Sancor
 
