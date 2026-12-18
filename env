@@ -1,0 +1,19 @@
+# Credenciales locales. Este archivo está en .gitignore: no se commitea.
+
+# Sancor Seguros: login del Developer Portal (pre-catalog).
+# Sirve para obtener la Clave y el Secreto de la aplicación, no para el token de la API.
+SANCOR_PORTAL_URL=https://web-apic-portal.gruposancorseguros.com/apissa/pre-catalog
+SANCOR_PORTAL_USER=hom_seguros26
+SANCOR_PORTAL_PASSWORD=Homseguros26
+
+# Pendientes (se completan desde el portal y el SOLHDG del intermediario).
+# SANCOR_CLIENT_ID=            # "Clave" de la aplicación, va en el header gss_apiclient_id
+# SANCOR_CLIENT_SECRET=        # "Secreto" de la aplicación
+SANCOR_APP_CLIENT=Ceibo  # nombre de la aplicación registrada (supuesto)
+SANCOR_CLIENT_ID=258008019c51ae6e8cffbfd0fc178da0
+SANCOR_INTERMEDIARIO_USER=efrano52264
+# Matrícula de cotización. No es el usuario Auth0 ni su sufijo 52264.
+SANCOR_PROD_PRODUCER_CODE=215268
+SANCOR_UPPER_PRODUCER_CODE=152264
+SANCOR_PRODUCT_CODE=24
+SANCOR_INTERMEDIARIO_PASSWORD=Eliana.1998
