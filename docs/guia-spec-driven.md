@@ -55,8 +55,8 @@ La spec **no** repite el CU: lo referencia. El plan **no** redefine el diseño: 
 4. **El revisor no es el autor del prompt.** Si lo generó una persona, lo revisa la otra. Con dos personas, esto es un cruce simple y vale la pena respetarlo.
 5. **Aprobar = leer, no hojear.** Quien aprueba confirma que entiende cada decisión de la spec y que los criterios de aceptación son testeables.
 6. **La spec manda sobre el código.** Si el código y la spec discrepan, o se corrige el código o se actualiza la spec en el mismo PR. Nunca se deja la discrepancia.
-7. **Un PR no mezcla spec nueva con su implementación.** Primero se mergea la spec aprobada; después viene el código.
-8. **La spec y el plan se mergean solo con aprobación previa.** A diferencia del código no crítico (ver [`politica-de-merges.md`](politica-de-merges.md)), no vale «merge ahora y revisión después»: un error de diseño cuesta mucho más que uno de código.
+7. **Spec y plan no tienen PR propio.** Se aprueban antes de implementar y viajan en el PR de la primera rebanada, junto con el código. Si la spec o el plan cambian mientras se implementa, se actualizan en ese mismo PR.
+8. **La spec y el plan se aprueban antes de implementar.** La persona que decide los marca `Aprobada` en la spec, con quién y cuándo. No se aprueban dentro del PR de código: no vale implementar con la spec en `Borrador`. El revisor del PR lee la spec y el plan primero y el código después. Un error de diseño cuesta mucho más que uno de código, por eso la aprobación va antes.
 9. **Spec y plan empiezan con un TL;DR** de máximo 10 líneas: decisiones tomadas, supuestos, riesgos y preguntas abiertas.
 10. En UI aplicá la [cobertura de Figma](#cobertura-de-figma).
 11. **Nada de datos sensibles en specs ni prompts:** credenciales, datos reales de clientes o pólizas. Usar datos de ejemplo.
@@ -170,14 +170,14 @@ Ejemplo de pedido:
 Usar el [checklist de revisión](#checklist-de-revisión-de-una-spec). Resolver las *Preguntas abiertas* y confirmar o corregir los *Supuestos*. Se itera con la IA hasta que no queden pendientes.
 
 ### 4. Aprobar la spec (humano)
-- Se abre un PR documental con `spec.md`. Puede incluir el plan según el paso 5.
-- El otro integrante la revisa y la aprueba; estado pasa a `Aprobada`.
-- Se mergea. En Jira, `[Diseño] Spec` y `[Diseño] Revisión de diseño y spec` pasan a Finalizado.
+- No se abre un PR documental. La spec queda en la rama de la primera rebanada.
+- La persona que decide la revisa y la aprueba; el estado pasa a `Aprobada`, con quién y cuándo.
+- Se entrega en el PR de la primera rebanada. En Jira, `[Diseño] Spec` y `[Diseño] Revisión de diseño y spec` pasan a Finalizado cuando la spec está aprobada.
 
 ### 5. Generar el plan (IA)
 Con el diseño resuelto, preparar `plan.md` desde el template. El plan debe descomponer el trabajo en tareas chicas, con archivos concretos y cómo se verifica cada una, y agruparlas en **rebanadas**: un objetivo funcional verificable por PR, integrable por sí mismo, con su orden y dependencias. Separá objetivos independientes o despliegues incompatibles. Mantené juntos el comportamiento, sus tests y contratos. El tamaño orienta la lectura y no obliga a dividir.
 
-El plan va en un PR **separado** del de la spec cuando la spec toca arquitectura, datos o integraciones, porque el plan depende de decisiones que todavía pueden cambiar. En los demás casos pueden ir juntos si la spec no tiene supuestos ni preguntas abiertas.
+El plan no tiene PR propio: va en el PR de la primera rebanada, igual que la spec. Si la spec toca arquitectura, datos o integraciones, se aprueba la spec antes de generar el plan, porque el plan depende de decisiones que todavía pueden cambiar.
 
 ### 6. Revisar y aprobar el plan (humano)
 Ver el [checklist del plan](#checklist-de-revisión-de-un-plan). Es una revisión más rápida que la de la spec: lo que importa es el orden, el tamaño de las tareas y que cada una sea verificable.
@@ -226,8 +226,8 @@ Si durante la implementación cambia algo del diseño, **se actualiza la spec en
 
 | Subtarea Jira | Qué la cierra |
 |---|---|
-| `[Diseño] Spec` | `spec.md` mergeada con estado `Aprobada` |
-| `[Diseño] Revisión de diseño y spec` | Aprobación del segundo integrante en el PR |
+| `[Diseño] Spec` | `spec.md` con estado `Aprobada`, entregada en el PR de la primera rebanada |
+| `[Diseño] Revisión de diseño y spec` | Aprobación registrada en la spec (quién y cuándo), antes de implementar |
 | `[Dev] ...` (cuando se creen) | Tareas del `plan.md` completadas |
 | `[QA] ...` (cuando se creen) | Criterios de aceptación validados |
 
