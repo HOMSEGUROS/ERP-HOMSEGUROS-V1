@@ -6,7 +6,7 @@
 | **Entorno** | Solo pre-producción: `https://external-pre-api.gruposancorseguros.com/apissa/pre-catalog` |
 | **Estado** | Notas de conexión. No es una spec ni cambia criterios de ningún ticket |
 | **Ticket** | ERP-341 |
-| **Complementa** | `docs/integracion-proveedores-api.md` (checklist por compañía), `APIS/SancorSeguros/` (contratos) y `sancor-automotor-byclaude.md` (análisis de ERP-330, mismo directorio) |
+| **Complementa** | `docs/integracion-proveedores-api.md` (checklist por compañía), `APIS/SancorSeguros/` (contratos), `sancor-automotor-byclaude.md` (análisis de ERP-330) y [`sancor-automotor-casos.md`](sancor-automotor-casos.md) (tabla de casos de referencia) |
 | **Reemplaza en parte** | El análisis de ERP-330 dice que la cotización «no se pudo probar» y que faltaba el usuario del token. Eso quedó superado: acá hay token, localidades y una cotización con 200 |
 
 Cada afirmación lleva una etiqueta. **Medido** es lo que se vio en una respuesta de pre. **Documentado** es lo que dice un contrato OpenAPI. **Inferido** es una deducción que no se confirmó con Sancor.
