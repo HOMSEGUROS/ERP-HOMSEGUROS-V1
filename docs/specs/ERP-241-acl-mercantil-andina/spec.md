@@ -270,8 +270,24 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 
 - Carga: secrets de Edge Functions del proyecto Supabase (CLI `supabase secrets set` o panel), y para desarrollo local un archivo de entorno **no versionado** (el `.gitignore` raíz ya ignora `.env`; `supabase/.gitignore` ignora `.env.local`). Verificación sin exponer valores: listar los **nombres** configurados.
 - Los valores numéricos (`PRODUCTOR_ID`, `COMISION`, `BONIFICACION`) se validan como números finitos; si no, se trata como configuración inválida (elemento de error, sin lanzar).
-- Entornos y titularidad de la credencial: PA-12.
-- Hallazgo PA-8 (ERP-301): las credenciales de prueba de Mercantil que estaban en HEAD (`front/src/lib/mercantil/README.md`, `client.ts`, `APIS/MercantilAndina/SUBSCRIPCIONES.md`) se copiaron a `.env` local (gitignored) y se redactaron del árbol actual (rama `clean-credenciales`). La rotación en el portal sigue pendiente del titular (ERP-304). El historial de git sigue sucio: ERP-332. No se reescribe historial en ERP-301.
+- Entornos y titularidad (ERP-304, PA-12, 2026-12-09):
+
+| Ambiente HOM | API Mercantil | Credencial | Titular | Dónde viven los valores |
+|---|---|---|---|---|
+| local | pruebas (`MERCANTIL_API_BASE` = apidev) | usuario/clave + subscription keys de **prueba** | Mateo Garrido (assignee ERP-304) | `.env` / `front/.env.local` gitignored; nunca el repo |
+| staging | el mismo entorno de **pruebas** hasta que negocio emita una credencial de staging | la de prueba | Mateo Garrido | secrets de Edge del proyecto de staging (ERP-244); mismos **nombres** que la tabla de arriba |
+| producción | no se usa hasta decisión de negocio **y** ERP-300 (JWT PAS) | no hay credencial de producción en v1 | negocio (pendiente de nombrar); no se inventa acá | no cargar secretos de producción en local ni en git |
+
+Rotación (titular de prueba = Mateo):
+
+1. En el portal / IDM de Mercantil: invalidar password y subscription keys que estuvieron en git (HEAD y historial). Emitir valores nuevos.
+2. Escribir los nuevos **solo** en `.env` local y, cuando exista el proyecto, `supabase secrets set` (ERP-244). Verificar por **nombres**, no pegar valores en Jira ni en el PR.
+3. No commitear `.env`. Historial viejo: ERP-332 (`filter-repo`), no este ticket.
+4. Producción: no rotar ni cargar hasta que negocio nombre titular y exista entorno.
+
+ERP-244 queda alineada a estos nombres y a “local/staging = pruebas; producción bloqueada”. La ejecución de `secrets set` sigue siendo ERP-244.
+
+- Hallazgo PA-8 (ERP-301): HEAD redactado (PR #70). Rotación en el portal: pasos de ERP-304 (arriba); no está hecha hasta que el titular confirme invalidación. Historial git: ERP-332.
 
 #### Seguridad
 
@@ -459,7 +475,7 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 - [x] PA-9: **Autenticación y CORS.** La validación del JWT del PAS (ADR-006) es prerrequisito para usar el servicio fuera de desarrollo y va como historia aparte, no en ERP-242; mientras tanto el endpoint queda solo para pruebas locales. El origen CORS sale de una variable de entorno (entra en ERP-242). → *respuesta / quién decide: Yaco, 2026-11-26*
 - [x] PA-10: **Mocks de las demás compañías.** Quedan fuera de alcance por ahora; la lista de ACLs de ERP-242 es solo Mercantil (difiere del texto de Jira ERP-242). La inclusión de La Segunda queda para esa historia posterior. → *respuesta / quién decide: Yaco, 2026-11-26*
 - [x] PA-11: **Token rechazado a mitad de camino.** El ACL reintenta una sola vez ante `401` invalidando el caché; `HttpClient` expone el status en el error. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
-- [ ] PA-12 (parcial): **Entornos y titularidad.** ¿Qué entorno de Mercantil usa cada ambiente (local, staging, producción)? ¿A nombre de quién está la credencial y quién la rota? CU-17 registra que es una credencial única asociada a un PAS o administrativo. **Respuesta parcial:** local y staging usan el entorno de pruebas de Mercantil; producción a definir; titular y rotación pendientes con Mateo/negocio (ligado a PA-8, ERP-301). → *respuesta / quién decide: Yaco, 2026-11-30 (parcial)*
+- [x] PA-12: **Entornos y titularidad.** Local y staging usan el entorno de **pruebas** de Mercantil; titular de esa credencial: Mateo Garrido; rotación: invalidar lo que estuvo en git y cargar valores nuevos solo en `.env` / secrets de Edge (ERP-244). Producción: sin credencial en v1 hasta que negocio nombre titular y exista ERP-300; no se despliega `POST /cotizar` expuesto con la clave de prueba. CU-17 (credencial de un PAS/admin) no se contradice: la de prueba es de HOM, no de un PAS de producción. → *cerró: Mateo, 2026-12-09 (ERP-304); Yaco 2026-11-30 había dejado parcial*
 - [x] PA-13: **Póliza vigente (CU-17 6.a/6.b).** ¿Cómo informa Mercantil que no cotiza porque el vehículo tiene póliza vigente de otro PAS (código de error en `resultado[].error`, status HTTP)? Hace falta para el mensaje «El vehículo posee pólizas vigentes». **Respuesta:** queda fuera de v1: se degrada a «proveedor no disponible»; el mensaje específico de CU-17 6.a/6.b va en una historia posterior cuando Mercantil documente el código. → *respuesta / quién decide: Yaco, 2026-11-30*
 - [x] PA-14: **Presupuesto de 4 s.** Se acepta el timeout global (ADR-009) y se mide antes de ajustar. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
   - **Medido por ERP-327 (2026-12-08):** cotizar tarda ~11 a 12 s y la prueba de punta a punta completa 14 a 16 s. Mercantil pasa a tener un timeout propio de 25 s; el de 4 s queda como valor por defecto. → *decidió: Yaco, 2026-12-08*
@@ -477,3 +493,4 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 | 2026-11-30 | Spec aprobada con excepción a la guía (supuestos abiertos aceptados, revisor sin segundo integrante); se agrega TL;DR y «Riesgos aceptados»; tickets ERP-300 a ERP-305. | Avanzar con plan e implementación | #17 |
 | 2026-12-09 | PA-9 implementado en ERP-300: el handler valida el JWT del PAS y exige rol `pas` activo (ver ADR-006, «Implementación»). Cambia la condición «no se despliega a un entorno expuesto»: ya no depende de ERP-300 (siguen SUP-4, SUP-14, SUP-15 y SUP-17). | ERP-300 | |
 | 2026-12-08 | Enmienda por ERP-327: la API de Mercantil no busca la localidad por CP, envuelve las listas en `{ datos }`, y cotizar tarda ~11 a 12 s. PA-1 y PA-14 corregidas; SUP-14 ajustado; `SolicitudCotizacion` suma `localidad` y `vehiculo.infoauto` opcionales; Mercantil con timeout propio de 25 s. | Prueba de punta a punta contra apidev (`APIS/MercantilAndina/WIRE-REAL.md`) | |
+| 2026-12-09 | PA-12 cerrada (ERP-304): local/staging = pruebas, titular Mateo; producción bloqueada; rotación fuera del git. ERP-244 alineada por nombres. | Titularidad y rotación tras leak en repo | |
