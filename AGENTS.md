@@ -26,6 +26,8 @@ Listo para revisión significa que se cubrió el alcance aprobado, se respetaron
 
 Antes de considerar el PR listo para merge, comprobá CI, hallazgos y aprobaciones según la [política de merges](docs/politica-de-merges.md). El agente deja el PR abierto. El merge y la autorización de limpieza corresponden a personas.
 
+No hace falta abrir un PR para que el cambio se apruebe. La aprobación se da en el chat. El agente presenta el cambio ahí, con la misma información que llevaría la plantilla del PR (decisiones, riesgo, evidencia reproducible, límites y atención humana pendiente), y espera la aprobación explícita de la persona. Sin push ni PR salvo pedido explícito.
+
 ## Code Review Rules
 
 Priorizá defectos introducidos por el cambio. Indicá ubicación, escenario reproducible y consecuencia observable. Evitá preferencias de estilo y refactores ajenos.
