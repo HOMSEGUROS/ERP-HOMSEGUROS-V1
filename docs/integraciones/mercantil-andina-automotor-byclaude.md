@@ -24,6 +24,7 @@
 - Se leyó el portal de desarrollador (Azure API Management) con una cuenta de prueba, solo lectura. No hubo suscripciones ni cambios en el portal.
 - Se bajaron las especificaciones OpenAPI de las 13 APIs del producto Auto (12 distintas: la de `api-suscribe-auto-v2` no se pudo obtener, el portal mostró la de productores).
 - Se llamó a apidev con el usuario de prueba del productor 83645, directo y a través del hub local. Las credenciales salen de un archivo fuera del repo y no se guardan en ningún documento.
+- En Mercantil el número de productor son **5 dígitos** (`productor.id`) y el usuario de API es **`M` más esos dígitos** (`MXXXXX`). Ese número **no** se reutiliza en otras compañías: cada una asigna el suyo (en Sancor son 6 dígitos). Ver [`integracion-proveedores-api.md`](../integracion-proveedores-api.md#código-de-productor-por-compañía).
 - Volumen: 192 búsquedas de vehículos más unas 400 de recorte, decenas de consultas de solo lectura (localidades, catálogo, valores, productores) y varias decenas de cotizaciones de prueba. No se llevó la cuenta exacta de cuántas hizo cada prueba. La cuenta tiene 82 cotizaciones guardadas en apidev, todas de prueba y algunas de pruebas anteriores. Cada cotización exitosa se registra.
 - **Qué NO prueba este documento:** que las tarifas de apidev sean las de producción, qué significan `periodo` y `cuotas` más allá de 1, ni qué códigos de `uso` y `rastreo` existen. Lo medido vale para el productor 83645 y para este momento.
 

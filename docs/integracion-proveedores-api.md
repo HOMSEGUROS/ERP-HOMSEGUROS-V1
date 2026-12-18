@@ -22,6 +22,7 @@ Compañías con API directa **hoy** (índice de CU, CU-18 RN_1): Mercantil Andin
 | Transporte | REST: `HttpClient` compartido. SOAP: cliente **junto al ACL**, no en `_shared/` | Zurich es SOAP; Mercantil es REST. |
 | Circuit Breaker | **Instancia por compañía** | Un proveedor caído no tumba al resto (esqueleto ADR-003). |
 | Credenciales y URL | **Por compañía**, `Deno.env.get`, nunca en el repo | PIC/AEC, JWT, subscription keys, etc. |
+| Código de productor | **Por compañía**, formato impuesto por esa aseguradora | El mismo PAS tiene un número distinto en cada compañía. No reutilizar el de Mercantil en Sancor ni el CUIT. Ver [Código de productor por compañía](#código-de-productor-por-compañía). |
 | Lookups / catálogos | **Por compañía** | InfoAuto, CP, medios de pago, conceptos de premio, planes. |
 | Errores de negocio | **Por compañía** → forma canónica | Incluye HTTP 200 con falla en el body (Zurich). Un ítem con `error`, `prima: 0`, `estimado: true`; no relanzar (ADR-015). |
 | Alta en la lista del orquestador | **Por compañía**, cuando el ACL es real | Objetivo: ACLs reales, no mocks en el fan-out. |
@@ -43,6 +44,17 @@ ACLs **reales**, de a uno, mismo orquestador:
 **La Segunda:** listada en CU-18. ADR-016: aún no hay web services; se muestra en la app y **no** se agrega ACL que la llame hasta que existan. Eso no cierra el conjunto: cuando entreguen API, entra por el checklist y un ADR que reemplace ADR-016.
 
 Mocks de walking skeleton (`estimado: true`, “No disponible”) no son el estado objetivo del orquestador (HISTORIAS.md Historia 2 y PA-10 “solo Mercantil” quedan sustituidos por esta política).
+
+## Código de productor por compañía
+
+Un productor de HOM **no tiene un único número**. Cada aseguradora le asigna el suyo y exige **su** formato. El usuario con el que se autentica la API tampoco es ese número.
+
+| Compañía | Número de productor | Usuario de login / API |
+| --- | --- | --- |
+| Mercantil Andina | 5 dígitos (`productor.id`, env `MERCANTIL_PRODUCTOR_ID`) | `M` + esos 5 dígitos: `MXXXXX` (`MERCANTIL_USERNAME`) |
+| Sancor Seguros | 6 dígitos (`intermediary.prodProducerCode`, env `SANCOR_PROD_PRODUCER_CODE`) | Usuario de intermediario Auth0 (`SANCOR_INTERMEDIARIO_USER`): otro valor. El organizador (`upperProducerCode`) es un código aparte de Sancor |
+
+No padear el código de Mercantil para “convertirlo” en el de Sancor. No mandar el CUIT como `prodProducerCode`.
 
 ## Qué no se hace
 
