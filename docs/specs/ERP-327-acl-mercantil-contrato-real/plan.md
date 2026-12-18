@@ -77,7 +77,7 @@ No se toca `front/`, `supabase/migrations/**` ni la configuración de despliegue
 | 0 | `erp-327-acl-mercantil-contrato-real` | este plan y `WIRE-REAL.md` | revisión del plan | — | no (documentos) |
 | 1 | `erp-327-acl-mercantil-formato-y-timeout` | T-1 a T-6 | tests de contrato Deno y script de punta a punta | rebanada 0 y decisiones 1, 3 y 4 | sí, ítem 3 (contratos) y 5 (entorno) |
 
-Una sola rebanada de código. Se estima por debajo de ~400 líneas de diff: ~80 en el ACL, ~150 en tests y fixtures, ~50 en handler y tipos, ~40 en el script, ~40 en docs. Es un estimado; si pasa de 400 se parte en «formato y localidad» (T-1 a T-3) y «timeout propio» (T-4 y T-5).
+Una sola rebanada de código. Es un slice vertical verificable. Tamaño estimado: ~80 líneas en el ACL, ~150 en tests y fixtures, ~50 en handler y tipos, ~40 en el script, ~40 en docs. El tamaño no obliga a partirlo.
 
 ## 6. Tareas (rebanada 1)
 

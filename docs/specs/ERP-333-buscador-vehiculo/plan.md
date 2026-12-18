@@ -34,7 +34,7 @@ Se construye de abajo hacia arriba y cada paso se puede mergear solo. Primero se
 
 ## 3. Rebanadas (PRs)
 
-> Cada rebanada es un PR de máximo ~400 líneas de diff (sin lockfiles ni generados), mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
+> Cada rebanada es un PR, un slice vertical verificable y mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
 
 | # | Rama | Tareas | Verificación | Depende de | Crítica (ítem) |
 |---|---|---|---|---|---|

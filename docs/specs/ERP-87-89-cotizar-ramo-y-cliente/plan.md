@@ -34,7 +34,7 @@ Primero los datos, porque la migración es lo más riesgoso y lo único difícil
 
 ## 3. Rebanadas (PRs)
 
-> Cada rebanada es un PR de máximo ~400 líneas de diff (sin lockfiles ni archivos generados), mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
+> Cada rebanada es un PR, un slice vertical verificable y mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
 
 | # | Rama | Tareas | Verificación | Depende de | Crítica (ítem) |
 |---|---|---|---|---|---|
@@ -94,7 +94,6 @@ Diferencias aceptadas ya documentadas en la spec: el diseño muestra el menú co
 
 Notas de orden:
 - 1 y 2 tocan archivos distintos y pueden ir en paralelo (criterio de paralelizar specs).
-- Si una rebanada pasa de ~400 líneas, se parte (la 4 es la candidata: formulario y chequeo en dos PR).
 - La rebanada 1 se parte en 1a (la migración, sola en su PR para que la revisión de migraciones la tome aislada) y 1b (las pruebas SQL, apilada sobre la 1a). No se mergea la 1b antes que la 1a.
 
 ## 4. Tareas

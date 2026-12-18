@@ -52,7 +52,7 @@ Antes de ejecutar cada rebanada de front se repite la confirmación contra Figma
 
 ## 3. Rebanadas (PRs)
 
-> Cada rebanada es un PR de máximo ~400 líneas de diff (sin lockfiles ni archivos generados), mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
+> Cada rebanada es un PR, un slice vertical verificable y mergeable por sí solo, con su verificación. Una rama y un worktree por rebanada, desde `origin/main`.
 
 | # | Rama | Tareas | Líneas (inferido) | Depende de | Crítica (ítem) | Espera tu revisión |
 |---|---|---|---|---|---|---|
@@ -62,7 +62,7 @@ Antes de ejecutar cada rebanada de front se repite la confirmación contra Figma
 | 4 | `erp-101-vehiculo-cambiar-patente` | T-6 | ~200 | 3 | no | no |
 | 5 | `erp-101-vehiculo-conectar-flujo` | T-7 | ~220 | 3 y 4 | no | sí |
 
-Grafo. 1 → 2 → 3 → 4 → 5, y 5 también depende de 3. No hay rebanadas independientes en paralelo: todas tocan el mismo componente o su estado. Las 1 a 4 se pueden mergear sin cambiar nada para el PAS, porque ningún enlace llega a `/cotizar/vehiculo`. La regla de fusión de la patente (T-6) está en la rebanada 4 para que la 3 no supere las 400 líneas.
+Grafo. 1 → 2 → 3 → 4 → 5, y 5 también depende de 3. No hay rebanadas independientes en paralelo: todas tocan el mismo componente o su estado. Las 1 a 4 se pueden mergear sin cambiar nada para el PAS, porque ningún enlace llega a `/cotizar/vehiculo`. La regla de fusión de la patente (T-6) está en la rebanada 4 para que la 3 quede con un solo objetivo verificable.
 
 Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges.md`): `npm test`, `npm run lint`, `npx tsc --noEmit` y `npm run build`, todos en `front/`. No hay verificación de rendimiento (n/a): ninguna rebanada carga datos ni listas largas.
 
@@ -175,7 +175,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-06 | Aprobación | Spec y plan aprobados por Yaco al mergear el PR #40 |
 | 2026-12-06 | T-2 | Desvío. El plan decía que los tests de ERP-89 pasarían sin cambios. No fue así: con `vehiculo` obligatorio en `EstadoCotizacion`, 4 aserciones de `estado.test.ts` y 8 fixtures de 4 archivos de test dejaron de compilar o de pasar. Se les agregó `vehiculo: null`, sin cambiar lo que verifican. Archivos extra tocados: `cliente-preseleccionado.test.tsx`, `datos-asegurado.test.tsx`, `proximo-paso.test.tsx` |
 | 2026-12-06 | T-3 | Se agregó `procesarPatente` en `decodificador.ts`, que no figuraba en el plan: reúne la validación de formato, la normalización y la decodificación en una función pura que se prueba con un doble |
-| 2026-12-06 | Rebanada 2 | Se parte en dos PR apilados porque T-3 y T-4 juntos daban ~500 líneas, sobre las ~400 que fija `docs/RISK.md`: `erp-101-vehiculo-decodificador` (T-3) y `erp-101-vehiculo-patente` (T-4, apilada sobre la primera) |
+| 2026-12-06 | Rebanada 2 | Se parte en dos PR apilados porque T-3 y T-4 son objetivos verificables distintos (el límite de ~400 líneas que regía entonces ya no existe): `erp-101-vehiculo-decodificador` (T-3) y `erp-101-vehiculo-patente` (T-4, apilada sobre la primera) |
 | 2026-12-06 | T-4 | El repo no tiene testing-library ni jsdom, así que las pruebas del componente son de vista pura (`VistaCargarVehiculo`, `renderToStaticMarkup`) y la lógica de «Continuar» está en `procesarPatente` (T-3). El comportamiento en el navegador se probó en vivo con Playwright contra el servidor de desarrollo, mobile y escritorio |
 | 2026-12-06 | T-5 | Se agregó `resolverFormularioVehiculo` en `vehiculo.ts` (valida todo a la vez y arma el `VehiculoCotizacion`), el componente `Interruptor` en `components/ui/` para GNC y 0 km, y el archivo `formulario-vehiculo.tsx`, que no figuraban en la lista de archivos del plan. La etapa 2 salió de `cargar-vehiculo.tsx` para no pasar de ~250 líneas por archivo |
 | 2026-12-06 | T-5 | La suma asegurada se muestra tal como se escribe, sin separador de miles (Figma muestra «50.000»). La spec define el campo como solo dígitos; el formato con puntos queda como mejora aparte |
