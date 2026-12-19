@@ -24,6 +24,8 @@ HOM opera una red de intermediación. El PAS opera su cartera, el directivo y el
 
 Listo para revisión significa que se cubrió el alcance aprobado, se respetaron los contratos y se verificaron los criterios. Informá cualquier bloqueo. Usá la [plantilla](.github/pull_request_template.md) para explicar decisiones, riesgo, evidencia reproducible, límites y atención humana pendiente. Reflejá el resultado en Jira según su política.
 
+Mantené siempre el ticket al día, sin pedir confirmación y avisando al usuario después. Al empezar pasalo a En curso. Al abrir el PR comentá con el enlace, la verificación y los pendientes, y pasalo a En revisión. Si cambia el estado real del trabajo, actualizalo en el momento. Seguís pidiendo confirmación para crear issues, cambiar criterios de aceptación, pasar una historia a Finalizado, reabrirla o borrarla.
+
 Antes de considerar el PR listo para merge, comprobá CI, hallazgos y aprobaciones según la [política de merges](docs/politica-de-merges.md). El agente deja el PR abierto. El merge y la autorización de limpieza corresponden a personas.
 
 ## Code Review Rules
