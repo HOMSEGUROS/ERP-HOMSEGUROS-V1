@@ -6,9 +6,9 @@
 | US | [ERP-342](https://garridomateosys.atlassian.net/browse/ERP-342) |
 | CU origen | CU-18-AUT |
 | Tipo | Integración |
-| Estado | En revisión |
+| Estado | En ejecución |
 | Autor | Codex para Yaco Recroa |
-| Revisor | Pendiente |
+| Revisor | Nombre sin registrar. Aprobación del plan confirmada por Yaco el 2026-12-18 |
 | Fecha | 2026-12-17 |
 
 ## TL;DR
@@ -21,15 +21,15 @@ Preparar las asignaciones comerciales antes de activar el registro doble. Manten
 
 ## 2. Antes de implementar
 
-- [ ] Resolver PA-3, PA-4 y SUP-1. Revisar [ADR-018](../../ADRs/ADR-018.md) y verificar los límites del cliente y la infraestructura.
+- [ ] Antes de R-2, resolver PA-3, PA-4 y SUP-1. Revisar [ADR-018](../../ADRs/ADR-018.md) y verificar los límites del cliente y la infraestructura.
 - [ ] Confirmar con ERP-344 el formato InfoAuto para el vehículo de prueba y revisar los ejemplos de importes de ERP-341. Acordar por separado cualquier cambio de alcance.
-- [ ] Obtener revisión y aprobación humana de spec y plan, mergear el diseño y recién entonces abrir las ramas de implementación desde origin/main.
+- [x] Diseño integrado en #116. Yaco confirmó la aprobación de spec y plan. Rama de R-1 creada desde origin/main.
 
 ## 3. Rebanadas (PRs)
 
 | Orden | Objetivo verificable | Dependencia |
 |---|---|---|
-| R-1 | En Supabase, permitir la carga controlada y lectura aislada sin cambiar el comportamiento de cotizar | PA-2 resuelta, PA-3 y revisión independiente pendientes |
+| R-1 | En Supabase, permitir la carga controlada y lectura aislada sin cambiar el comportamiento de cotizar | PA-2 resuelta. La representación HTTP de PA-3 se trata en R-2 |
 | R-2 | Cotizar el mismo riesgo con ambos proveedores para el PAS autenticado, preservando resultados parciales | Fuente disponible y validada, R-1 |
 
 Una rama y worktree por rebanada.
@@ -40,7 +40,7 @@ Rutas relativas a `supabase/functions/cotizar/` salvo indicación contraria.
 
 ### Fase 1 – Resolver la identidad comercial
 
-- [ ] **T-1 – Preparar las asignaciones en Supabase** (R-1, CA-3, RN-1). Versionar en `supabase/migrations/` la asociación aprobada y sus políticas. Agregar pruebas en `supabase/tests/`. Reconstruir en local y probar duplicados, referencias cruzadas, lectura ajena y escritura por PAS. Verificar que el esquema previo siga funcionando sin asignaciones.
+- [x] **T-1 – Preparar las asignaciones en Supabase** (R-1, CA-3, RN-1). Versionar en `supabase/migrations/` la asociación aprobada y sus políticas. Agregar pruebas en `supabase/tests/`. Reconstruir en local y probar duplicados, referencias cruzadas, lectura ajena y escritura por PAS. Verificar que el esquema previo siga funcionando sin asignaciones.
 - [ ] **T-2 – Resolver el PAS por petición** (R-2, CA-3, RN-1). Tras validar la fuente, conectar `handler.ts` a un resolver inyectable en `codigos_productor.ts` (nuevo). En `handler.test.ts` probar dos sesiones simultáneas, intento de suplantación en el cuerpo, un convenio (una llamada), ningún convenio (cero llamadas) y error técnico. Verificar cero llamadas externas para identidades inválidas.
 
 Casos de prueba de T-1 con datos sintéticos en dos organizaciones
@@ -89,3 +89,5 @@ No activar R-2 si faltan asignaciones de Mercantil necesarias para conservar el 
 2026-12-17 · Plan actualizado con las decisiones de Yaco y ADR-018 en revisión.
 
 2026-12-18 · PA-2 confirmada en Jira. Se detallan las pruebas de T-1, pendientes de ejecución.
+
+2026-12-18 · Yaco confirmó la aprobación del plan. T-1 implementada en `20261218160000_convenio_productor.sql` y probada con `./scripts/verify.sh db`. En otra base temporal, aplicar hasta 20261214210000, cargar el seed y una aseguradora sintética, aplicar la migración y comprobar que no hay convenios implícitos. Abrir dos sesiones, insertar el mismo par activo en ambas antes de confirmar la primera y confirmar. La segunda recibió una violación de `convenio_productor_vigente` y quedó una fila activa. R-2 pendiente.

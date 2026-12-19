@@ -111,3 +111,5 @@ PA-2 resuelta por Yaco. Ver permisos y unicidad en la sección 4.3.
 2026-12-18 · Se registra la decisión de permisos y convenio único para R-1.
 
 2026-12-18 · Yaco Recroa confirma la aprobación de la spec. Las verificaciones funcionales siguen pendientes.
+
+2026-12-18 · R-1 usa baja lógica mediante `activo`. Un cambio de PAS o aseguradora requiere desactivar el convenio anterior y crear otro. La clave foránea compuesta impide cambiar la organización de un PAS con convenios existentes, incluso inactivos. Una transferencia de cartera requerirá resolver esas referencias explícitamente. No se precargan códigos ni credenciales.
