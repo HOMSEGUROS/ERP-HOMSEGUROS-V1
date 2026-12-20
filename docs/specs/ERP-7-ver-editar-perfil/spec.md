@@ -125,7 +125,7 @@ Server Action guardarPerfil(prev, FormData{ nombre, telefono }) → { nameError?
 ## 10. Preguntas abiertas
 
 - [x] PA-1: El email de ingreso no se edita desde el perfil; queda fijo por usuario. → *decidió: revisión conjunta 2026-11-15*
-- [x] PA-2: El nombre editado solo afecta propuestas y documentos futuros (PDF y documentos con logo de compañía y nombre del PAS a cargo). → *decidió: revisión conjunta 2026-11-15*
+- [x] PA-2: El nombre editado solo afecta propuestas y documentos futuros. El PDF de la propuesta lleva el logo de HOM Seguros y el nombre del PAS a cargo, no el logo de una compañía particular. → *decidió: revisión conjunta 2026-11-15; logo del PDF de la propuesta corregido por Mateo el 2026-12-20*
 
 ## 11. Historial de cambios
 
@@ -134,3 +134,4 @@ Server Action guardarPerfil(prev, FormData{ nombre, telefono }) → { nameError?
 | 2026-10-31 | Versión inicial | | |
 | 2026-11-15 | Aprobada en revisión conjunta | PA-1 email no editable (queda fijo por usuario); PA-2 modificación del nombre solo afecta propuestas futuras (PDF y documentos generados por el sistema con logo de compañía y nombre del PAS a cargo); SUP-1 matrícula vista por PAS y por directivo/administrativo, pero un PAS nunca ve la matrícula de otro PAS; SUP-2 teléfono: prefijo internacional con bandera en UI, campo sin '+' ni código área ni número, se concatenan y guardan en DB; SUP-3 guardar sin cambios se audita igual | |
 | 2026-11-25 | Se reconcilian las secciones 2 a 6 y 9-10 con lo decidido el 15/11 (teléfono en tres partes, matrícula por rol, alcance de PA-2) | Dejar la spec consistente antes de implementar | |
+| 2026-12-20 | PA-2: el PDF de la propuesta lleva el logo de HOM Seguros, no el de una compañía particular | Mateo pidió alinear la documentación con esa decisión. El resto de PA-2, que el nombre editado solo afecta propuestas futuras, no cambia. | |
