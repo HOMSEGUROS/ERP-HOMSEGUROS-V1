@@ -38,7 +38,7 @@ R.4. **FIN**
 5. No se contactó a ninguna compañía ni se emitió ninguna póliza por marcar este resultado
 
 *Reglas de negocio asociadas*
-RN_1: Solo se puede marcar un resultado sobre una propuesta "Enviada" (REF CU-14). Una propuesta "En curso" o "Generada" todavía no tiene resultado para marcar.
+RN_1: Solo se puede marcar un resultado sobre una propuesta "Enviada" (REF CU-14). Una propuesta "Generada" o "Reemplazada" no tiene resultado para marcar. "En curso" es estado de la cotización, no de la propuesta (REF CU-12).
 RN_2: Los resultados "Aceptada", "Rechazada" y "Vencida" son finales: ninguno de los tres vuelve a "Enviada". Para seguir cotizando al mismo cliente, el PAS inicia una cotización nueva (REF CU-09, CU-11).
 RN_3: "Dar de alta" / aceptada **es** CU-16 (mismo paso). "Lead" / rechazada y "Vencida" no registran póliza.
 RN_4: "Vencida" la marca el sistema por sí solo, sin que el PAS intervenga; "Aceptada" y "Rechazada" las marca el PAS a mano.

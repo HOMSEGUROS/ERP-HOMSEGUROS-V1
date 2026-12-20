@@ -43,7 +43,7 @@ RN_2: Solo se guarda una cotización "En curso" si ya tiene un cliente asociado 
 RN_3: Resuelto para iteración 1. No hay ficha ni listado: el cliente nuevo no está en Cartera y «En curso» no se persiste.
 RN_4: Retomar restituye el ramo, el cliente y los datos del riesgo tal como estaban al momento de salir, en el mismo paso de la carga.
 RN_5: Descartar una cotización "En curso" es distinto de descartar un lead (REF CU-08c-Pendientes_Descartar_Lead): descartar la cotización no afecta la relación del cliente con la cartera.
-RN_6: Este caso no aplica a una cotización ya convertida en propuesta enviada, aceptada, rechazada o vencida (REF CU 13, CU 15); esos estados siguen sus propios casos.
+RN_6: Este caso no aplica a una cotización de la que ya se generó una propuesta ("Generada", "Reemplazada", "Enviada", "Aceptada", "Rechazada" o "Vencida"; REF CU 13, CU 14, CU 15); esos estados siguen sus propios casos.
 
 *Supuestos a confirmar*
 SUP_1: Resuelto para iteración 1. Se pierde al salir. No hay listado.
