@@ -65,6 +65,10 @@ Conservar `POST /cotizar`, solicitud vigente y respuesta HTTP 200 con `Cotizacio
 
 [ADR-004](../../ADRs/ADR-004.md) define 4 s por compañía. El handler actual inyecta 25 s en un temporizador común. Mantener 25 s solo para el fan-out de Automotor sin reiniciar el reloj entre token, localidad y cotización. Autenticación y resolución previa quedan fuera de ese reloj. Medir también la duración completa y comprobar límites de cliente y plataforma. Ver [ADR-018](../../ADRs/ADR-018.md).
 
+El handler consulta PostgREST con el JWT del PAS, filtra por su UUID y convenios activos y lee `aseguradora.codigo` mediante la FK. La política adicional de catálogo limita esta lectura a compañías con convenio propio activo. Se requieren los códigos de catálogo `prov_mercantil_andina` y `prov_sancor_seguros`. No se infieren por nombre ni por posición. Las credenciales del canal siguen en servidor. La cotización nunca sustituye códigos ausentes por las variables de las sondas directas.
+
+Antes de desplegar, verificar las asignaciones de Mercantil para cada PAS. La ausencia de convenio lo deja sin ofertas de esa compañía. Para proteger PA-4, R-2 propone `SANCOR_CUOTA_VERIFICADA=false` por defecto. Con ese valor se omite la consulta de Sancor. Autorizar el cambio solo tras conciliar conceptos, impuestos, moneda, período, localidad y riesgo. Los tests habilitan el canal únicamente con datos sintéticos. Un plan anual sin cuota mensual válida se descarta. Resolver el origen autorizado de `conductor.dni` antes de usar el formulario actual, que no lo envía. El contrato actual también requiere fecha de nacimiento si se incluye conductor.
+
 ## 5. Reglas de negocio
 
 - RN-1. Cada consulta debe usar al mismo PAS con los códigos que le correspondan en esa compañía.
@@ -95,7 +99,7 @@ Un código global por compañía mezcla carteras. Un segundo intento de 18 s tra
 
 ## 9. Supuestos
 
-SUP-1. Falta confirmar que existe un PAS habilitado en ambas preproducciones y que sus códigos son compatibles con las credenciales del canal. Sin ese dato queda pendiente la prueba conjunta.
+SUP-1. Yaco confirmó que no se dispone de los códigos del mismo PAS en ambas preproducciones. La verificación local usa datos sintéticos. Quedan pendientes el par real, su compatibilidad con las credenciales del canal y la prueba conjunta.
 
 ## 10. Preguntas abiertas
 
@@ -105,7 +109,8 @@ PA-2 resuelta por Yaco. Ver permisos y unicidad en la sección 4.3.
 
 - PA-5. ¿Qué es la organización? ¿Es HOM mismo, un subgrupo de HOM u otra entidad distinta? ¿Puede haber más de una? Hoy es un texto libre en `usuario`. R-1 la usa como frontera de aislamiento sin resolver esto. La respuesta se investiga en un ticket aparte y puede cambiar la clave de aislamiento.
 
-- PA-3. Se confirmó que se cotiza solo con las habilitadas. ¿Cómo se distingue en el contrato la falta de convenio de un fallo técnico?
+PA-3. En R-2 se propone usar el campo canónico `error` con «compañía no habilitada» cuando no hay convenio. No se consulta ese canal. Un convenio ambiguo, inválido o un canal deshabilitado devuelve «proveedor no disponible». Ante un fallo de lectura o una identidad no verificable se responde 503 `CONVENIOS_NO_DISPONIBLES` sin contactar aseguradoras.
+
 - PA-4. Mercantil solicita un mes de vigencia y usa `desglose.total.premio`. La [prueba de Sancor](../../integraciones/sancor-automotor-conexion-medida.md) distingue cuota mensual y prima de la vigencia anual. ¿Incluyen los mismos conceptos e impuestos? Verificar antes de comparar. Si falta la cuota mensual, impedir que el fallback a `premium` anual o cero se muestre como precio mensual. Acordar cualquier cambio de contrato o UI por separado.
 
 ## 11. Historial de cambios
@@ -119,3 +124,5 @@ PA-2 resuelta por Yaco. Ver permisos y unicidad en la sección 4.3.
 2026-12-19 · Yaco pide auditoría de los convenios y abrir una investigación sobre qué es la organización (PA-5). R-1 agrega `convenio_productor_historial`, `created_at` y `updated_at`.
 
 2026-12-18 · R-1 usa baja lógica mediante `activo`. Un cambio de PAS o aseguradora requiere desactivar el convenio anterior y crear otro. La clave foránea compuesta impide cambiar la organización de un PAS con convenios existentes, incluso inactivos. Una transferencia de cartera requerirá resolver esas referencias explícitamente. No se precargan códigos ni credenciales.
+
+2026-12-20 · R-2 local en revisión. La activación real, la prueba conjunta y la adaptación de interfaz siguen pendientes.

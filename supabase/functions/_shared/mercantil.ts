@@ -51,13 +51,13 @@ function leerNumero(nombre: string, defecto?: number): number | undefined {
   return n;
 }
 
-export function leerConfig(): ConfigMercantil | "invalida" {
+export function leerConfig(productorAsignado?: number): ConfigMercantil | "invalida" {
   const subscriptionKey = leerEnv("MERCANTIL_SUBSCRIPTION_KEY");
   const clientId = leerEnv("MERCANTIL_CLIENT_ID");
   const username = leerEnv("MERCANTIL_USERNAME");
   const password = leerEnv("MERCANTIL_PASSWORD");
   const apiBase = leerEnv("MERCANTIL_API_BASE");
-  const productorId = leerNumero("MERCANTIL_PRODUCTOR_ID");
+  const productorId = productorAsignado ?? leerNumero("MERCANTIL_PRODUCTOR_ID");
   const comision = leerNumero("MERCANTIL_COMISION", 10);
   const bonificacion = leerNumero("MERCANTIL_BONIFICACION", 10);
   const grantType = leerEnv("MERCANTIL_GRANT_TYPE") ?? "password";
@@ -104,14 +104,14 @@ export function invalidarToken(): boolean {
   return habia;
 }
 
-export async function obtenerJWT(
+export function obtenerJWT(
   httpClient: HttpClient,
   config: ConfigMercantil,
   signal: AbortSignal,
 ): Promise<string> {
   const ahora = nowMs();
   if (tokenCache && ahora < tokenCache.expiraEn - MARGEN_RENOVACION_MS) {
-    return tokenCache.access_token;
+    return Promise.resolve(tokenCache.access_token);
   }
   if (renovacionEnVuelo) return renovacionEnVuelo;
 

@@ -1,5 +1,5 @@
 // Live fan-out probe: Mercantil apidev + Sancor pre-catalog.
-// Not a `deno test`. Each run quotes both insurers. Production list stays Mercantil-only.
+// Not a `deno test`. Each run quotes both insurers. Direct probe only. This does not validate the PAS session or RLS.
 //
 // From repo root (Mercantil in .env, Sancor in env — both gitignored):
 //   set -a && source .env && source env && set +a
@@ -15,7 +15,7 @@ import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import { Orquestador } from "./orquestador.ts";
 import type { CotizacionCanonica, SolicitudCotizacion } from "../_shared/types.ts";
 
-const TIEMPO_ESPERA_FANOUT_MS = 30_000;
+import { TIEMPO_ESPERA_AUTOMOTOR_MS as TIEMPO_ESPERA_FANOUT_MS } from "./handler.ts";
 
 const localidad = Deno.args[0] ?? "Tandil";
 const codigoPostal = Deno.args[1] ?? "7000";
@@ -49,6 +49,7 @@ const sancorBase = exigirHost(
 
 for (
   const k of [
+    "MERCANTIL_PRODUCTOR_ID",
     "SANCOR_CLIENT_ID",
     "SANCOR_INTERMEDIARIO_USER",
     "SANCOR_INTERMEDIARIO_PASSWORD",
@@ -82,7 +83,11 @@ const solicitud: SolicitudCotizacion = {
 const httpM = new HttpClient(mercantilBase, getOrCreateCB("prov_mercantil_andina"));
 const httpS = new HttpClient(sancorBase, getOrCreateCB("prov_sancor_seguros"));
 const orquestador = new Orquestador(
-  [new ProvMercantilAndinaACL(httpM), new ProvSancorSegurosACL(httpS)],
+  [
+    new ProvMercantilAndinaACL(httpM, Number(Deno.env.get("MERCANTIL_PRODUCTOR_ID"))),
+    new ProvSancorSegurosACL(httpS, Number(Deno.env.get("SANCOR_PROD_PRODUCER_CODE")),
+      Number(Deno.env.get("SANCOR_UPPER_PRODUCER_CODE"))),
+  ],
   TIEMPO_ESPERA_FANOUT_MS,
 );
 

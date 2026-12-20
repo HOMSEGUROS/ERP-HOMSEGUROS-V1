@@ -34,7 +34,13 @@ const res = await handleCotizar(
     headers: { "content-type": "application/json" },
     body: JSON.stringify(solicitud),
   }),
-  { autenticador: { autenticar: () => Promise.resolve({ ok: true, usuarioId: "e2e-local" }) } },
+  {
+    autenticador: { autenticar: () => Promise.resolve({ ok: true, usuarioId: "e2e-local" }) },
+    // Solo en esta sonda directa de apidev, sin sesión Supabase.
+    resolver: () => Promise.resolve({
+      prov_mercantil_andina: { productor: Deno.env.get("MERCANTIL_PRODUCTOR_ID") ?? "", organizador: null },
+    }),
+  },
 );
 const ms = Date.now() - inicio;
 const cuerpo = await res.json();
