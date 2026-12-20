@@ -35,7 +35,7 @@ Decisiones reflejadas en el diff local respecto de `origin/main` (esquema, docs 
 ### Vigencia, baja y fechas
 
 - **`fecha_inicio`** = emisión; **`fecha_fin`** = renovación del **acuerdo** (no el pago). Siempre cargadas al alta/renovación; la baja solo pone **`vigente = false`** (no redefine `fecha_fin`).
-- **`fecha_prox_pago`**: avisos de **cobro** en Pendientes. Corrimiento **X días** según **`poliza.cuotas`** cuando `endoso.pagado = true` (fórmula en app, no en SQL).
+- **`fecha_prox_pago`**: avisos de **cobro** en Pendientes. Si `endoso.pagado = true`, se corre tantos meses calendario como meses entre `fecha_inicio` y `fecha_fin`, divididos por **`poliza.cuotas`**. Se conserva el día DD. Si ese DD no existe en el mes destino, se usa el último día de ese mes. Si `pagado = false`, no se corre. Si la división no da un número entero de meses, no se guarda. Con vigencia de 12 meses y 12 cuotas, el salto es de 1 mes. La fórmula queda en la aplicación, no en SQL.
 
 ### Endosos
 
@@ -81,7 +81,7 @@ Impacto: índice en `asegurado`, CU-10 (DNI en la red), CU-29. **No agregar UNIQ
 
 | Tema | Notas |
 | --- | --- |
-| Fórmula **cuota → X** | Implementar en aplicación (CU-16 RN_10 / SUP_9). |
+| Fórmula de corrimiento de `fecha_prox_pago` | Confirmada el 2026-12-20 en CU-16 RN_10 / SUP_9. Falta implementarla en la aplicación. Los comentarios de `sql/schema/schema.sql` todavía dicen X días. |
 | CU “resolver aviso de cobro → endoso” | Redactar aparte de RN_10 en CU-16 si hace falta caso propio. |
 | Aviso ~1 mes | ¿Sobre `fecha_prox_pago`, `fecha_fin`, u otro? |
 | **`numero_endoso` en emisión** | Valor por defecto si la compañía no informa (CU-16 SUP_7). |

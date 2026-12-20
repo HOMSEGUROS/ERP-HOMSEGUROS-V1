@@ -10,8 +10,8 @@
 3. El sistema publica un aviso de tipo Cotización enviada, en estado Pendiente (REF TRANSICIONES.md, AVISO COTIZACION ENVIADA)
 4. El aviso muestra el cliente, qué se cotizó y los montos ofrecidos
 5. El PAS abre el aviso en Pendientes (REF CU-05-Pendientes_Ver_Pendientes)
-6. El cliente confirma la cotización. El PAS selecciona "Resolver" y elige "Dar de alta" (*ALT RECHAZA, *ALT WHATSAPP, *ALT CANCELAR)
-7. El PAS confirma
+6. El cliente confirma la cotización. El PAS selecciona "Resolver" y elige "Dar de alta" (*ALT RECHAZA, *ALT WHATSAPP, *ALT CANCELAR). El sistema abre `/pendientes/form-confirmacion/[id]`, donde `[id]` es `aviso.id` (REF CU-16-Multicotizador_Registrar_Poliza_Emitida)
+7. El PAS confirma el registro en ese formulario
 8. El sistema saca el aviso de Pendientes e incorpora al cliente en Cartera, asociado al código de ese PAS (REF CU-16-Multicotizador_Registrar_Poliza_Emitida)
 9. El sistema registra el PAS, el aviso, el alta, la fecha y la hora (REF CU 51)
 
@@ -60,7 +60,7 @@
 RN_1: El aviso nace al enviar desde Cotizar, o al reactivar un lead con propuesta ya enviada (REF CU-08d-Lead_Enviar_Cotizacion, CU-08b-Pendientes_Reactivar_Lead). No nace al abrir Pendientes.
 RN_2: "Enviar WhatsApp" del aviso abre el chat con la plantilla y, para el sistema, ya es un envío. No lo saca de Pendientes ni lo pasa a Lead.
 RN_3: La plantilla de seguimiento es: "Hola {primer nombre}, soy {PAS} de HOM Seguros. Te escribo por la cotización de {bien}. Te ofrecimos {cobertura} en {compañía} por {premio} por mes y todavía no la confirmaste. ¿La avanzamos?"
-RN_4: "Resolver" abre la elección del estado siguiente: "Dar de alta" o "Lead". Confirmar aplica esa elección. No confirmar no produce efecto.
+RN_4: "Resolver" abre la elección del estado siguiente: "Dar de alta" o "Lead". "Dar de alta" abre `/pendientes/form-confirmacion/[id]`, con `[id]` igual a `aviso.id`. Confirmar el formulario aplica el alta (REF CU-16). No confirmar no produce efecto.
 RN_5: "Dar de alta" cambia el estado del cliente a Cartera y lo asocia al código del PAS. No es solo ocultar el aviso.
 RN_6: El comentario del rechazo es opcional y es el único que se adjunta desde un aviso. Pasa a ser la descripción del lead. Después se edita en el lead, no en el aviso (REF CU-08e-Pendientes_Editar_Descripcion_Lead). La fecha del lead es la del pase de Pendientes a Lead.
 RN_7: El aviso no se vence solo. Sigue en Pendientes hasta "Dar de alta" o "Lead".

@@ -18,11 +18,11 @@ Para modelar esto correctamente en PostgreSQL u otro motor relacional, la tabla 
 | PK interna | `poliza.id` |
 | Compañía | `poliza.id_aseguradora` → `aseguradora` |
 | Rama | `poliza.tipo` |
-| Número carrier | `poliza.numero_poliza` |
+| Número carrier | `poliza.numero_poliza`. En el alta de CU-16 son exactamente 7 dígitos numéricos, ingresados por el PAS. |
 | Unicidad legal | `UNIQUE (id_aseguradora, tipo, numero_poliza)` |
 
 **Endosos:** el contrato es una fila `poliza`; las modificaciones son filas `endoso` con `id_poliza` (relación 1:N). **Decisión:** no se registra un endoso si la póliza no existe o no está completa (todos sus atributos). `poliza.vigente` (true vigente, false no vigente) **no** impide el endoso: un deudor moroso cuya póliza ya se dio de baja puede tener un endoso para terminar el saldo pendiente. En CU-16 se inserta primero la póliza vigente completa y, en la misma transacción, el primer endoso. Cada emisión posterior es una **nueva tupla** sobre esa misma póliza (vigente o no); las anteriores no se modifican (historial). Columnas: `importe`, `metodo_pago` (`A` débito automático, `T` tarjeta, `E` efectivo/transferencia), `pagado` (true ya pagó, false aún no).
 
 **Fechas:** toda póliza tiene `fecha_inicio` (emisión) y `fecha_fin` (renovar el **acuerdo**, no el pago). Se fijan al cargar la póliza o en renovaciones. `vigente=false` en la baja **no** borra ni retrasa `fecha_fin`.
 
-**Pagos:** `fecha_prox_pago` alimenta PENDIENTES (avisos de cobro). Resolver el aviso registra un **endoso** cuya `fecha_emision` no excede `fecha_fin`. Emitir ese endoso actualiza `fecha_prox_pago`; si `pagado=true`, se corre **X** días. X no es 30: depende de `poliza.cuotas` (cuotas con las que se registró el acuerdo).
+**Pagos:** `fecha_prox_pago` alimenta PENDIENTES (avisos de cobro). Resolver el aviso registra un **endoso** cuya `fecha_emision` no excede `fecha_fin`. Emitir ese endoso actualiza `fecha_prox_pago`. Si `pagado=true`, se corre tantos meses calendario como meses entre `fecha_inicio` y `fecha_fin`, divididos por `poliza.cuotas`. Se conserva el día DD de la fecha cargada. Si ese DD no existe en el mes destino, se usa el último día de ese mes. Si `pagado=false`, no se corre. Si la división no da un número entero de meses, no se guarda. Con vigencia de 12 meses y 12 cuotas, el salto es de 1 mes.
