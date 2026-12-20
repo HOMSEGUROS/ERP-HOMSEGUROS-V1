@@ -1,7 +1,7 @@
 ## CU-14-Multicotizador_Enviar_Propuesta_por_WhatsApp
 *Actor principal:* PAS
 *Actor secundario:* Ninguno
-*Precondiciones:* El PAS tiene una propuesta generada en estado "Generada", con su PDF y el cliente asociado (REF CU-13-Multicotizador_Armar_Propuesta_y_Generar_PDF). Hay conexión.
+*Precondiciones:* El PAS tiene una propuesta generada en estado "Generada", con su PDF. Si el cliente es nuevo, todavía no está persistido: se persiste con el primer envío, RN_7 (REF CU-13-Multicotizador_Armar_Propuesta_y_Generar_PDF). Hay conexión.
 *Disparador:* Enviar la propuesta generada al cliente
 
 *Flujo principal*
