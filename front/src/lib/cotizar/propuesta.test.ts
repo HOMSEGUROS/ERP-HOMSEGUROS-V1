@@ -101,8 +101,12 @@ describe("opcionesDePlanes", () => {
 });
 
 describe("resumenDePropuesta", () => {
+  const resumen = (cambio = {}) => {
+    const r = resumenDePropuesta(estado(cambio));
+    return r.ok ? r.resumen : null;
+  };
   it("arma el resumen con la destacada primero", () => {
-    const r = resumenDePropuesta(estado());
+    const r = resumen();
     expect(r?.ramo).toBe("automotor");
     expect(r?.cotizadaEn).toBe(AHORA);
     expect(r?.opciones.map((o) => [o.cobertura, o.prima, o.rotulo])).toEqual([
@@ -113,26 +117,39 @@ describe("resumenDePropuesta", () => {
     expect(r?.comentario).toBeNull();
   });
   it("incluye solo los planes elegidos", () => {
-    const r = resumenDePropuesta(estado({ seleccion: [`${MERCANTIL}:2`] }));
+    const r = resumen({ seleccion: [`${MERCANTIL}:2`] });
     expect(r?.opciones).toHaveLength(1);
     expect(r?.opciones[0].rotulo).toBe("destacada");
   });
-  it("sin cliente, sin vehículo, sin planes elegidos o sin hora devuelve null", () => {
-    expect(resumenDePropuesta(estado({ cliente: null }))).toBeNull();
-    expect(resumenDePropuesta(estado({ vehiculo: null }))).toBeNull();
-    expect(resumenDePropuesta(estado({ seleccion: [] }))).toBeNull();
-    expect(resumenDePropuesta(estado({ seleccion: undefined }))).toBeNull();
-    expect(resumenDePropuesta(estado({ consultadaEn: undefined }))).toBeNull();
-    expect(resumenDePropuesta(estado({ resultado: undefined }))).toBeNull();
+  it("sin cliente, sin vehículo, sin planes elegidos o sin hora falla como incompleta", () => {
+    for (const cambio of [
+      { cliente: null },
+      { vehiculo: null },
+      { seleccion: [] },
+      { seleccion: undefined },
+      { consultadaEn: undefined },
+      { resultado: undefined },
+    ]) {
+      expect(resumenDePropuesta(estado(cambio))).toEqual({ ok: false, motivo: "incompleta" });
+    }
   });
   it("ignora un plan estimado o con error aunque esté en la selección", () => {
     const r = resultado(plan({ estimado: true }), plan({ prima: 0, error: "x", cobertura: "" }));
-    expect(resumenDePropuesta(estado({ resultado: r, seleccion: [`${MERCANTIL}:0`, `${MERCANTIL}:1`] }))).toBeNull();
+    expect(resumenDePropuesta(estado({ resultado: r, seleccion: [`${MERCANTIL}:0`, `${MERCANTIL}:1`] }))).toEqual({
+      ok: false,
+      motivo: "incompleta",
+    });
   });
-  it("lleva el comentario recortado, y null si está vacío o pasa el tope", () => {
-    expect(resumenDePropuesta(estado({ comentario: "  Hola " }))?.comentario).toBe("Hola");
-    expect(resumenDePropuesta(estado({ comentario: "  " }))?.comentario).toBeNull();
-    expect(resumenDePropuesta(estado({ comentario: "x".repeat(501) }))?.comentario).toBeNull();
+  it("lleva el comentario recortado, y null si está vacío", () => {
+    expect(resumen({ comentario: "  Hola " })?.comentario).toBe("Hola");
+    expect(resumen({ comentario: "  " })?.comentario).toBeNull();
+  });
+  it("un comentario de 500 pasa y uno de 501 falla, sin devolver resumen", () => {
+    expect(resumen({ comentario: "x".repeat(MAX_COMENTARIO) })?.comentario).toBe("x".repeat(MAX_COMENTARIO));
+    expect(resumenDePropuesta(estado({ comentario: "x".repeat(MAX_COMENTARIO + 1) }))).toEqual({
+      ok: false,
+      motivo: "comentario_largo",
+    });
   });
 });
 

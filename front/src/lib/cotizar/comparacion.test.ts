@@ -206,6 +206,22 @@ describe("planesElegidos y destacada", () => {
     expect(destacada(resultado, ["prov_zurich:3", `${MERCANTIL}:1`])).toBe(`${MERCANTIL}:1`);
   });
 
+  it("compara las primas redondeadas a 2 decimales: 10.004 y 10.001 empatan y gana la primera", () => {
+    const r: ResultadoHub = {
+      tipo: "ok",
+      planes: [plan({ cobertura: "A", prima: 10.004 }), plan({ cobertura: "B", prima: 10.001 })],
+    };
+    expect(destacada(r, [`${MERCANTIL}:0`, `${MERCANTIL}:1`])).toBe(`${MERCANTIL}:0`);
+  });
+
+  it("la mitad sube, como la base: 1.005 pasa a 1.01 y le gana a 1.004", () => {
+    const r: ResultadoHub = {
+      tipo: "ok",
+      planes: [plan({ cobertura: "A", prima: 1.005 }), plan({ cobertura: "B", prima: 1.004 })],
+    };
+    expect(destacada(r, [`${MERCANTIL}:0`, `${MERCANTIL}:1`])).toBe(`${MERCANTIL}:1`);
+  });
+
   it("con un solo plan marcado, ese es la destacada", () => {
     expect(destacada(resultado, [`${MERCANTIL}:0`])).toBe(`${MERCANTIL}:0`);
   });

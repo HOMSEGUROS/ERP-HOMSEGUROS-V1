@@ -1,7 +1,7 @@
 // Modelo puro de la propuesta (spec ERP-95, 4.3): qué se le muestra al cliente, cómo se rotulan las
 // opciones y cómo se lee, en el servidor, lo que mandó el navegador. Sin React, sin base y sin red.
 
-import { planesElegidos } from "./comparacion";
+import { planesElegidos, posicionDestacada, redondearPrima } from "./comparacion";
 import type { ClienteCotizacion, EstadoCotizacion } from "./estado";
 import type { PlanCotizado } from "./hub";
 import { nombreCompania } from "./resultado";
@@ -33,7 +33,7 @@ export interface ResumenPropuesta {
   opciones: OpcionPropuesta[];
   // Cuándo se consultaron los precios, en ms desde epoch.
   cotizadaEn: number;
-  // Recortado. Vacío o más largo que el tope pasa a null.
+  // Recortado. Vacío pasa a null. Uno más largo que el tope no llega acá: `resumenDePropuesta` falla.
   comentario: string | null;
 }
 
@@ -54,16 +54,11 @@ export function validarComentario(texto: string): ResultadoComentario {
   return { ok: true, comentario: recortado === "" ? null : recortado };
 }
 
-function redondear(prima: number): number {
-  return Math.round(prima * 100) / 100;
-}
-
-// «Destacada» es la de menor prima. Con empate gana la primera (ERP-104 RN-8). Compara las primas ya
-// redondeadas, como `registrar_propuesta`, para que el front y la base elijan la misma.
+// «Destacada» es la de menor prima. Con empate gana la primera (ERP-104 RN-8). Usa la misma regla que
+// `destacada()` de `comparacion.ts`, que compara las primas redondeadas, como `registrar_propuesta`.
 export function rotulos(opciones: readonly { prima: number }[]): Rotulo[] {
-  const primas = opciones.map((o) => redondear(o.prima));
-  const menor = primas.indexOf(Math.min(...primas));
-  return primas.map((_, i) => (i === menor ? "destacada" : "alternativa"));
+  const menor = posicionDestacada(opciones.map((o) => o.prima));
+  return opciones.map((_, i) => (i === menor ? "destacada" : "alternativa"));
 }
 
 export function opcionesDePlanes(
@@ -75,7 +70,7 @@ export function opcionesDePlanes(
       proveedorId: p.proveedorId,
       compania: nombreCompania(p.proveedorId),
       cobertura: p.cobertura,
-      prima: redondear(p.prima),
+      prima: redondearPrima(p.prima),
       moneda: p.moneda,
       rotulo: marcas[i],
     }),
@@ -84,23 +79,34 @@ export function opcionesDePlanes(
   return destacada <= 0 ? opciones : [opciones[destacada], ...opciones.slice(0, destacada), ...opciones.slice(destacada + 1)];
 }
 
-// El resumen que muestra la pantalla y que se vuelca en el PDF. null si falta cliente, vehículo, la hora
-// de la consulta o algún plan elegido (RN-1).
+// Por qué no hay resumen: falta algún dato (RN-1) o el comentario pasa el tope (RN-16). Quien lo llama
+// no puede confundir un comentario inválido con uno vacío.
+export type ResultadoResumen =
+  | { ok: true; resumen: ResumenPropuesta }
+  | { ok: false; motivo: "incompleta" | "comentario_largo" };
+
+// El resumen que muestra la pantalla y que se vuelca en el PDF. Falla con `incompleta` si falta cliente,
+// vehículo, la hora de la consulta o algún plan elegido (RN-1), y con `comentario_largo` si el comentario
+// pasa el tope. Valida el comentario acá para que ningún llamador pueda olvidarlo.
 export function resumenDePropuesta(
   estado: Pick<EstadoCotizacion, "cliente" | "vehiculo" | "resultado" | "seleccion" | "consultadaEn" | "comentario">,
-): ResumenPropuesta | null {
+): ResultadoResumen {
   const { cliente, vehiculo, consultadaEn } = estado;
-  if (!cliente || !vehiculo || consultadaEn === undefined) return null;
+  if (!cliente || !vehiculo || consultadaEn === undefined) return { ok: false, motivo: "incompleta" };
   const elegidos = planesElegidos(estado.resultado, estado.seleccion);
-  if (elegidos.length === 0) return null;
+  if (elegidos.length === 0) return { ok: false, motivo: "incompleta" };
   const comentario = validarComentario(estado.comentario ?? "");
+  if (!comentario.ok) return { ok: false, motivo: "comentario_largo" };
   return {
-    ramo: "automotor",
-    cliente,
-    vehiculo,
-    opciones: opcionesDePlanes(elegidos),
-    cotizadaEn: consultadaEn,
-    comentario: comentario.ok ? comentario.comentario : null,
+    ok: true,
+    resumen: {
+      ramo: "automotor",
+      cliente,
+      vehiculo,
+      opciones: opcionesDePlanes(elegidos),
+      cotizadaEn: consultadaEn,
+      comentario: comentario.comentario,
+    },
   };
 }
 
@@ -147,7 +153,7 @@ function leerPlan(valor: unknown): PlanCotizado | null {
   if (!esRegistro(valor)) return null;
   const { proveedorId, prima, moneda, cobertura, vigenciaDesde, vigenciaHasta, urlDetalle, error, estimado } = valor;
   if (!textoNoVacio(proveedorId) || typeof cobertura !== "string") return null;
-  if (typeof prima !== "number" || !Number.isFinite(prima) || redondear(prima) <= 0) return null;
+  if (typeof prima !== "number" || !Number.isFinite(prima) || redondearPrima(prima) <= 0) return null;
   if (moneda !== "ARS" && moneda !== "USD") return null;
   if (estimado !== false || error !== undefined) return null;
   if (typeof vigenciaDesde !== "string" || typeof vigenciaHasta !== "string") return null;

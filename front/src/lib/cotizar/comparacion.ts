@@ -129,12 +129,26 @@ export function planesElegidos(resultado: ResultadoHub | undefined, seleccion: r
   return planesComparables(resultado).filter((p) => seleccion.includes(p.clave));
 }
 
+// Redondea a 2 decimales como `round(numeric, 2)` de Postgres, que sube la mitad (1.005 pasa a 1.01).
+// `Math.round(x * 100) / 100` no sirve: 1.005 * 100 da 100.49999999999999 y quedaría en 1.00. Con
+// `toPrecision(15)` se descarta ese error de coma flotante antes de redondear. Las primas son positivas.
+export function redondearPrima(prima: number): number {
+  return Math.round(Number((prima * 100).toPrecision(15))) / 100;
+}
+
+// La posición de la menor prima, comparada ya redondeada (RN-8). Con empate, la primera. -1 sin primas.
+export function posicionDestacada(primas: readonly number[]): number {
+  if (primas.length === 0) return -1;
+  const redondeadas = primas.map(redondearPrima);
+  return redondeadas.indexOf(Math.min(...redondeadas));
+}
+
 // La clave del plan marcado más barato (RN-8). Con empate, el primero de la respuesta. null sin marcados.
-// Compara `prima` sin convertir moneda: hoy todas son en pesos (SUP-16).
+// Compara `prima` redondeada a 2 decimales, sin convertir moneda: hoy todas son en pesos (SUP-16).
 export function destacada(resultado: ResultadoHub | undefined, seleccion: readonly string[] = []): string | null {
   const elegidos = planesElegidos(resultado, seleccion);
-  if (elegidos.length === 0) return null;
-  return elegidos.reduce((menor, p) => (p.prima < menor.prima ? p : menor)).clave;
+  const posicion = posicionDestacada(elegidos.map((p) => p.prima));
+  return posicion === -1 ? null : elegidos[posicion].clave;
 }
 
 export function vigente(consultadaEn: number, ahora: number): boolean {
