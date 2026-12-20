@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { estadoInicial, reducirCotizacion, rutaDeRedireccion, type ClienteCotizacion } from "./estado";
+import { estadoInicial, reducirCotizacion, rutaDeRedireccion, type ClienteCotizacion, type EstadoCotizacion } from "./estado";
 import type { ResultadoHub } from "./hub";
 import type { VehiculoCotizacion } from "./vehiculo";
 
@@ -279,5 +279,53 @@ describe("selección y momento de la consulta (ERP-104, 4.3)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("comentario y propuesta generada (ERP-95, SUP-6, SUP-7)", () => {
+  const PROPUESTA = { id: "p1", cotizacionId: "q1", generadaEn: "2026-12-18T15:00:00.000Z", nombreArchivo: "propuesta.pdf" };
+  const base: EstadoCotizacion = { ramo: "automotor", cliente: CLIENTE, vehiculo: VEHICULO };
+  const conTodo: EstadoCotizacion = { ...base, comentario: "Hola", propuesta: PROPUESTA };
+
+  it("escribir el comentario lo guarda tal cual", () => {
+    expect(reducirCotizacion(base, { tipo: "escribirComentario", texto: "  Hola " }).comentario).toBe("  Hola ");
+  });
+
+  it("guardar la propuesta generada la asocia a la cotización", () => {
+    expect(reducirCotizacion(base, { tipo: "propuestaGenerada", propuesta: PROPUESTA }).propuesta).toEqual(PROPUESTA);
+  });
+
+  it("cargar o quitar el vehículo y guardar o quitar el resultado conservan comentario y propuesta", () => {
+    const otro = { ...VEHICULO, patente: "BB222BB" };
+    expect(reducirCotizacion(conTodo, { tipo: "cargarVehiculo", vehiculo: otro })).toMatchObject({ comentario: "Hola", propuesta: PROPUESTA });
+    expect(reducirCotizacion(conTodo, { tipo: "quitarVehiculo" })).toMatchObject({ comentario: "Hola", propuesta: PROPUESTA });
+    expect(reducirCotizacion(conTodo, { tipo: "quitarResultado" })).toMatchObject({ comentario: "Hola", propuesta: PROPUESTA });
+    const OK: ResultadoHub = { tipo: "ok", planes: [] };
+    expect(reducirCotizacion(conTodo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK, en: 1 })).toMatchObject({
+      comentario: "Hola",
+      propuesta: PROPUESTA,
+    });
+  });
+
+  it("alternar un plan conserva comentario y propuesta", () => {
+    expect(reducirCotizacion(conTodo, { tipo: "alternarPlan", clave: "no-existe" })).toBe(conTodo);
+  });
+
+  it("elegir otro cliente, sacar el cliente, elegir ramo o descartar borran comentario y propuesta", () => {
+    const otro = { ...CLIENTE, id: "c2" };
+    for (const accion of [
+      { tipo: "elegirCliente", cliente: otro },
+      { tipo: "quitarCliente" },
+      { tipo: "elegirRamo", ramo: "automotor" },
+      { tipo: "descartar" },
+    ] as const) {
+      const e = reducirCotizacion(conTodo, accion);
+      expect(e).not.toHaveProperty("comentario");
+      expect(e).not.toHaveProperty("propuesta");
+    }
+  });
+
+  it("un estado sin comentario ni propuesta no gana claves nuevas", () => {
+    expect(reducirCotizacion(base, { tipo: "quitarVehiculo" })).toStrictEqual({ ...base, vehiculo: null });
   });
 });

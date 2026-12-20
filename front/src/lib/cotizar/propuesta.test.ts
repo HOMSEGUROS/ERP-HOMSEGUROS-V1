@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest";
+
+import type { ClienteCotizacion } from "./estado";
+import type { PlanCotizado, ResultadoHub } from "./hub";
+import {
+  MAX_COMENTARIO,
+  leerEntradaPropuesta,
+  opcionesDePlanes,
+  resumenDePropuesta,
+  rotulos,
+  validarComentario,
+} from "./propuesta";
+import type { VehiculoCotizacion } from "./vehiculo";
+
+const MERCANTIL = "prov_mercantil_andina";
+
+const plan = (cambio: Partial<PlanCotizado> = {}): PlanCotizado => ({
+  proveedorId: MERCANTIL,
+  prima: 21480,
+  moneda: "ARS",
+  cobertura: "Responsabilidad civil",
+  vigenciaDesde: "2026-12-10",
+  vigenciaHasta: "2027-01-10",
+  estimado: false,
+  ...cambio,
+});
+
+const CLIENTE: ClienteCotizacion = { id: "c1", nombre: "Andrés Molina", tipoDocumento: "DNI", numeroDocumento: "30123456" };
+const VEHICULO: VehiculoCotizacion = {
+  patente: "AA111AA",
+  anio: 2020,
+  codigoPostal: "1425",
+  localidad: "Tandil",
+  uso: "particular",
+  gnc: false,
+  ceroKm: false,
+};
+const AHORA = Date.UTC(2026, 11, 18, 15, 0);
+
+const resultado = (...planes: PlanCotizado[]): ResultadoHub => ({ tipo: "ok", planes });
+const R3 = resultado(
+  plan({ prima: 30000, cobertura: "Todo riesgo" }),
+  plan({ prima: 21480.456, cobertura: "Terceros completo" }),
+  plan({ prima: 25000, cobertura: "Responsabilidad civil" }),
+);
+const estado = (cambio = {}) => ({
+  cliente: CLIENTE,
+  vehiculo: VEHICULO,
+  resultado: R3,
+  seleccion: [`${MERCANTIL}:0`, `${MERCANTIL}:1`, `${MERCANTIL}:2`],
+  consultadaEn: AHORA,
+  comentario: undefined as string | undefined,
+  ...cambio,
+});
+
+describe("validarComentario", () => {
+  it("acepta 500 caracteres", () => {
+    expect(validarComentario("x".repeat(MAX_COMENTARIO))).toEqual({ ok: true, comentario: "x".repeat(MAX_COMENTARIO) });
+  });
+  it("rechaza 501", () => {
+    expect(validarComentario("x".repeat(MAX_COMENTARIO + 1))).toEqual({ ok: false });
+  });
+  it("recorta los bordes", () => {
+    expect(validarComentario("  Hola  ")).toEqual({ ok: true, comentario: "Hola" });
+  });
+  it("vacío o solo espacios es null", () => {
+    expect(validarComentario("")).toEqual({ ok: true, comentario: null });
+    expect(validarComentario("   \n ")).toEqual({ ok: true, comentario: null });
+  });
+});
+
+describe("rotulos", () => {
+  it("la de menor prima es destacada", () => {
+    expect(rotulos([{ prima: 30 }, { prima: 10 }, { prima: 20 }])).toEqual(["alternativa", "destacada", "alternativa"]);
+  });
+  it("con empate gana la primera", () => {
+    expect(rotulos([{ prima: 10 }, { prima: 10 }])).toEqual(["destacada", "alternativa"]);
+  });
+  it("compara las primas ya redondeadas a 2 decimales, como la base", () => {
+    expect(rotulos([{ prima: 10.004 }, { prima: 10.001 }])).toEqual(["destacada", "alternativa"]);
+  });
+  it("una sola opción es destacada", () => {
+    expect(rotulos([{ prima: 5 }])).toEqual(["destacada"]);
+  });
+});
+
+describe("opcionesDePlanes", () => {
+  it("pone la destacada primero y deja el resto en el orden de la respuesta", () => {
+    const o = opcionesDePlanes([plan({ prima: 30, cobertura: "A" }), plan({ prima: 10, cobertura: "B" }), plan({ prima: 20, cobertura: "C" })]);
+    expect(o.map((x) => [x.cobertura, x.rotulo])).toEqual([
+      ["B", "destacada"],
+      ["A", "alternativa"],
+      ["C", "alternativa"],
+    ]);
+  });
+  it("redondea la prima y trae el nombre de la compañía", () => {
+    const [o] = opcionesDePlanes([plan({ prima: 21480.456 })]);
+    expect(o.prima).toBe(21480.46);
+    expect(o.compania).toBe("Mercantil Andina");
+  });
+});
+
+describe("resumenDePropuesta", () => {
+  const resumen = (cambio = {}) => {
+    const r = resumenDePropuesta(estado(cambio));
+    return r.ok ? r.resumen : null;
+  };
+  it("arma el resumen con la destacada primero", () => {
+    const r = resumen();
+    expect(r?.ramo).toBe("automotor");
+    expect(r?.cotizadaEn).toBe(AHORA);
+    expect(r?.opciones.map((o) => [o.cobertura, o.prima, o.rotulo])).toEqual([
+      ["Terceros completo", 21480.46, "destacada"],
+      ["Todo riesgo", 30000, "alternativa"],
+      ["Responsabilidad civil", 25000, "alternativa"],
+    ]);
+    expect(r?.comentario).toBeNull();
+  });
+  it("incluye solo los planes elegidos", () => {
+    const r = resumen({ seleccion: [`${MERCANTIL}:2`] });
+    expect(r?.opciones).toHaveLength(1);
+    expect(r?.opciones[0].rotulo).toBe("destacada");
+  });
+  it("sin cliente, sin vehículo, sin planes elegidos o sin hora falla como incompleta", () => {
+    for (const cambio of [
+      { cliente: null },
+      { vehiculo: null },
+      { seleccion: [] },
+      { seleccion: undefined },
+      { consultadaEn: undefined },
+      { resultado: undefined },
+    ]) {
+      expect(resumenDePropuesta(estado(cambio))).toEqual({ ok: false, motivo: "incompleta" });
+    }
+  });
+  it("ignora un plan estimado o con error aunque esté en la selección", () => {
+    const r = resultado(plan({ estimado: true }), plan({ prima: 0, error: "x", cobertura: "" }));
+    expect(resumenDePropuesta(estado({ resultado: r, seleccion: [`${MERCANTIL}:0`, `${MERCANTIL}:1`] }))).toEqual({
+      ok: false,
+      motivo: "incompleta",
+    });
+  });
+  it("lleva el comentario recortado, y null si está vacío", () => {
+    expect(resumen({ comentario: "  Hola " })?.comentario).toBe("Hola");
+    expect(resumen({ comentario: "  " })?.comentario).toBeNull();
+  });
+  it("un comentario de 500 pasa y uno de 501 falla, sin devolver resumen", () => {
+    expect(resumen({ comentario: "x".repeat(MAX_COMENTARIO) })?.comentario).toBe("x".repeat(MAX_COMENTARIO));
+    expect(resumenDePropuesta(estado({ comentario: "x".repeat(MAX_COMENTARIO + 1) }))).toEqual({
+      ok: false,
+      motivo: "comentario_largo",
+    });
+  });
+});
+
+describe("leerEntradaPropuesta", () => {
+  const entrada = (cambio: Record<string, unknown> = {}) => ({
+    cliente: CLIENTE,
+    vehiculo: VEHICULO,
+    planes: [plan(), plan({ prima: 30000 })],
+    consultadaEn: AHORA,
+    ...cambio,
+  });
+
+  it("devuelve la entrada tipada, sin tocar el vehículo", () => {
+    const e = leerEntradaPropuesta(entrada({ comentario: " Hola ", cotizacionId: "abc" }));
+    expect(e).toMatchObject({ cotizacionId: "abc", comentario: "Hola", consultadaEn: AHORA, vehiculo: VEHICULO });
+    expect(e?.planes).toHaveLength(2);
+    expect(e?.cliente).toEqual(CLIENTE);
+  });
+  it("el comentario ausente es null y cotizacionId puede faltar", () => {
+    const e = leerEntradaPropuesta(entrada());
+    expect(e?.comentario).toBeNull();
+    expect(e).not.toHaveProperty("cotizacionId");
+  });
+  it("descarta claves de más", () => {
+    const e = leerEntradaPropuesta(entrada({ planes: [{ ...plan(), extra: 1 }], cliente: { ...CLIENTE, rol: "admin" } }));
+    expect(e?.planes[0]).not.toHaveProperty("extra");
+    expect(e?.cliente).not.toHaveProperty("rol");
+  });
+  it("rechaza lo que no es un objeto", () => {
+    for (const x of [null, undefined, 5, "x", []]) expect(leerEntradaPropuesta(x)).toBeNull();
+  });
+  it("rechaza un plan estimado, con error, con prima 0 o negativa, o con prima que redondea a 0", () => {
+    expect(leerEntradaPropuesta(entrada({ planes: [plan({ estimado: true })] }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: [plan({ error: "x" })] }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: [plan({ prima: 0 })] }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: [plan({ prima: -5 })] }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: [plan({ prima: 0.004 })] }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: [plan({ prima: Number.NaN })] }))).toBeNull();
+  });
+  it("rechaza una moneda inválida y un plan sin `estimado`", () => {
+    expect(leerEntradaPropuesta(entrada({ planes: [{ ...plan(), moneda: "EUR" }] }))).toBeNull();
+    const { estimado: _e, ...sinEstimado } = plan();
+    expect(leerEntradaPropuesta(entrada({ planes: [sinEstimado] }))).toBeNull();
+  });
+  it("rechaza 0 planes y 51 planes, y acepta 50", () => {
+    expect(leerEntradaPropuesta(entrada({ planes: [] }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: Array.from({ length: 51 }, () => plan()) }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ planes: Array.from({ length: 50 }, () => plan()) }))).not.toBeNull();
+  });
+  it("rechaza un comentario largo o que no es texto", () => {
+    expect(leerEntradaPropuesta(entrada({ comentario: "x".repeat(501) }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ comentario: 5 }))).toBeNull();
+  });
+  it("rechaza una `consultadaEn` que no es número", () => {
+    expect(leerEntradaPropuesta(entrada({ consultadaEn: "2026-12-18T15:00:00Z" }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ consultadaEn: Number.POSITIVE_INFINITY }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ consultadaEn: undefined }))).toBeNull();
+  });
+  it("rechaza un cliente sin nombre o documento, o con tipos incorrectos", () => {
+    expect(leerEntradaPropuesta(entrada({ cliente: { ...CLIENTE, nombre: " " } }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ cliente: { ...CLIENTE, numeroDocumento: 30123456 } }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ cliente: { ...CLIENTE, email: 5 } }))).toBeNull();
+    expect(leerEntradaPropuesta(entrada({ cliente: null }))).toBeNull();
+  });
+});

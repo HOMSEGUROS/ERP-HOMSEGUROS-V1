@@ -114,14 +114,14 @@ Tamaños estimados (inferido): 1 ~450 líneas, de las que ~250 son tests SQL. 2 
 
 ### Fase 2. Modelo puro y estado
 
-- [ ] **T-5. Modelo de la propuesta**
+- [x] **T-5. Modelo de la propuesta**
   - **Qué:** `propuesta.ts` con los tipos de la spec 4.3 y las funciones `resumenDePropuesta`, `validarComentario`, `leerEntradaPropuesta` y `rotulos`. `rotulos` y `resumenDePropuesta` reusan `planesElegidos` y `destacada` de `comparacion.ts`. También la constante del tope del comentario.
   - **Archivos:** `front/src/lib/cotizar/propuesta.ts` (nuevo), `propuesta.test.ts` (nuevo).
   - **Depende de:** ninguna.
   - **Cubre:** RN-2, RN-9, RN-10, RN-11, RN-16, CA-1, CA-11, CA-16.
   - **Verificación:** tests de resumen sin cliente, sin vehículo y sin planes; destacada primero; empate; comentario de 500 y de 501; comentario solo con espacios; entrada con `estimado: true`, con `error`, con prima 0, con moneda inválida, con 51 opciones y con `consultadaEn` texto. `npm test -- propuesta` pasa.
 
-- [ ] **T-6. Comentario y propuesta en el estado**
+- [x] **T-6. Comentario y propuesta en el estado**
   - **Qué:** `comentario?` y `propuesta?` en `EstadoCotizacion`. Acciones `escribirComentario` y `propuestaGenerada`. `sinResultado` conserva los dos campos. `elegirRamo`, `elegirCliente`, `quitarCliente` y `descartar` los borran (spec 4.3).
   - **Archivos:** `front/src/lib/cotizar/estado.ts`, `estado.test.ts`.
   - **Depende de:** T-5.
@@ -268,3 +268,4 @@ CA-18 se retiró de la spec el 2026-12-18 (PA-1, logo fijo de HOM).
 | 2026-12-18 | Plan | Versión inicial (borrador) junto con la spec |
 | 2026-12-18 | Plan | Decisiones de Yaco sobre PA-1 a PA-5. Sin contingencia de logo por broker. T-8 incrusta el logo fijo de HOM y corrige la comparación del `/MediaBox`. T-10 comprueba SUP-15. T-12 pasa a A1 a A6. CA-18 sale y entra CA-20. PA-6 bloquea la aprobación de la spec |
 | 2026-12-18 | T-1 a T-4 | Rebanada 1 implementada en la rama `erp-95-propuesta-datos`. `./scripts/verify.sh db` pasa (exit 0). El test usa `storage.allow_delete_query` para simular la API de Storage, porque el trigger `storage.protect_delete` bloquea el DELETE por SQL. Sin commit ni PR todavía |
+| 2026-12-20 | T-5, T-6 | Rebanada 2 implementada en la rama `erp-95-propuesta-modelo`. Se agregó `opcionesDePlanes` y `MAX_OPCIONES` a `propuesta.ts`. `destacada` de `comparacion.ts` compara primas redondeadas, igual que `registrar_propuesta`, y `rotulos` usa la misma regla (`posicionDestacada`). `resumenDePropuesta` devuelve un resultado con motivo: `incompleta` o `comentario_largo`. `leerEntradaPropuesta` deja el vehículo como `unknown`: lo valida la acción con `vehiculoDesdeEntrada` |

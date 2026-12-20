@@ -6,6 +6,7 @@
 
 import { planesElegidos } from "./comparacion";
 import type { ResultadoHub } from "./hub";
+import type { PropuestaGenerada } from "./propuesta";
 import type { VehiculoCotizacion } from "./vehiculo";
 
 // Hoy solo Automotor está habilitado (SUP-2); se amplía cuando se habiliten más ramos.
@@ -35,6 +36,11 @@ export interface EstadoCotizacion {
   seleccion?: string[];
   // Cuándo se guardó el resultado, en ms desde epoch (ERP-104, 4.3). Solo existe junto con `resultado`.
   consultadaEn?: number;
+  // Lo que escribió el PAS para el PDF, sin recortar (ERP-95, SUP-7). Ausente = vacío. Es de la cotización:
+  // cambiar el vehículo o los planes lo conserva, cambiar de ramo o de cliente lo borra.
+  comentario?: string;
+  // La última propuesta generada en esta cotización (ERP-95). Se borra junto con el comentario.
+  propuesta?: PropuestaGenerada;
 }
 
 export type AccionCotizacion =
@@ -48,12 +54,26 @@ export type AccionCotizacion =
   | { tipo: "guardarResultado"; para: VehiculoCotizacion; resultado: ResultadoHub; en: number }
   | { tipo: "quitarResultado" }
   | { tipo: "alternarPlan"; clave: string }
+  | { tipo: "escribirComentario"; texto: string }
+  | { tipo: "propuestaGenerada"; propuesta: PropuestaGenerada }
   | { tipo: "descartar" };
 
 export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null, vehiculo: null };
 
 // El estado sin la respuesta del hub, ni la selección, ni su hora: todo cambio de ramo, cliente o vehículo los invalida (RN-10).
-function sinResultado({ ramo, cliente, vehiculo }: EstadoCotizacion): EstadoCotizacion {
+// Conserva el comentario y la propuesta: cambiar el riesgo sigue en la misma cotización (ERP-95, SUP-6).
+function sinResultado({ ramo, cliente, vehiculo, comentario, propuesta }: EstadoCotizacion): EstadoCotizacion {
+  return {
+    ramo,
+    cliente,
+    vehiculo,
+    ...(comentario === undefined ? {} : { comentario }),
+    ...(propuesta === undefined ? {} : { propuesta }),
+  };
+}
+
+// Cambiar de cliente empieza otra cotización: no arrastra el comentario ni la propuesta (ERP-95, SUP-6, SUP-7).
+function sinCotizacion({ ramo, cliente, vehiculo }: EstadoCotizacion): EstadoCotizacion {
   return { ramo, cliente, vehiculo };
 }
 
@@ -63,10 +83,10 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
     case "elegirRamo":
       return { ramo: accion.ramo, cliente: null, vehiculo: null };
     case "elegirCliente":
-      return { ...sinResultado(estado), cliente: accion.cliente, vehiculo: null };
+      return { ...sinCotizacion(estado), cliente: accion.cliente, vehiculo: null };
     // "Elegir otro cliente": el ramo sigue.
     case "quitarCliente":
-      return { ...sinResultado(estado), cliente: null, vehiculo: null };
+      return { ...sinCotizacion(estado), cliente: null, vehiculo: null };
     // `cargarVehiculo` recibe un vehículo ya validado por el formulario.
     case "cargarVehiculo":
       return { ...sinResultado(estado), vehiculo: accion.vehiculo };
@@ -85,6 +105,10 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
         seleccion: seleccion.includes(accion.clave) ? seleccion.filter((c) => c !== accion.clave) : [...seleccion, accion.clave],
       };
     }
+    case "escribirComentario":
+      return { ...estado, comentario: accion.texto };
+    case "propuestaGenerada":
+      return { ...estado, propuesta: accion.propuesta };
     case "descartar":
       return estadoInicial;
   }
