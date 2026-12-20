@@ -3,7 +3,6 @@
 // donde entra el dato. El estado de la cotización recibe un vehículo ya válido.
 
 import type { VersionVehiculo } from "./catalogo";
-import type { VehiculoDecodificado } from "./decodificador";
 
 export const USOS = ["particular", "comercial"] as const;
 export type UsoVehiculo = (typeof USOS)[number];
@@ -110,8 +109,8 @@ export function validarVehiculo(datos: DatosFormularioVehiculo, anioActual: numb
   return errores;
 }
 
-// Lo que el formulario del vehículo guarda además de la patente.
-export interface ValoresFormularioVehiculo extends Omit<DatosFormularioVehiculo, "patente"> {
+// Todo lo que guarda el formulario del vehículo, patente incluida (ERP-334).
+export interface ValoresFormularioVehiculo extends DatosFormularioVehiculo {
   textoBusqueda?: string;
   uso: UsoVehiculo;
   gnc: boolean;
@@ -126,11 +125,10 @@ export type ResultadoFormularioVehiculo =
 // campos a la vez y, con todo válido, arma el vehículo que se guarda en la
 // cotización. No consulta a ninguna compañía (RN-7).
 export function resolverFormularioVehiculo(
-  patente: string,
   valores: ValoresFormularioVehiculo,
   anioActual: number,
 ): ResultadoFormularioVehiculo {
-  const errores = validarVehiculo({ ...valores, patente }, anioActual);
+  const errores = validarVehiculo(valores, anioActual);
   if (Object.keys(errores).length > 0) return { tipo: "invalido", errores };
 
   const sumaTexto = valores.sumaAsegurada.trim();
@@ -144,7 +142,7 @@ export function resolverFormularioVehiculo(
   return {
     tipo: "valido",
     vehiculo: {
-      patente: normalizarPatente(patente),
+      patente: normalizarPatente(valores.patente),
       ...identidad,
       anio: Number(valores.anio.trim()),
       codigoPostal: valores.codigoPostal.trim(),
@@ -154,28 +152,6 @@ export function resolverFormularioVehiculo(
       ceroKm: valores.ceroKm,
       ...(sumaAsegurada !== undefined ? { sumaAsegurada } : {}),
     },
-  };
-}
-
-// Qué pasa con el formulario al confirmar una patente (CU-17 SUP_2). La patente
-// identifica al vehículo real, así que si cambió y la nueva decodifica, marca,
-// modelo/línea y año se pisan siempre con lo decodificado: no se mezclan datos de
-// dos autos. Si no decodifica, o si el PAS confirmó la misma patente, no se toca
-// nada (lo ya corregido se conserva). Código postal, localidad, uso, GNC, 0 km
-// y suma asegurada no se tocan nunca.
-export function fusionarDecodificado(
-  valores: ValoresFormularioVehiculo,
-  decodificado: VehiculoDecodificado | null,
-  patenteCambio: boolean,
-): ValoresFormularioVehiculo {
-  if (!decodificado || !patenteCambio) return valores;
-  return {
-    ...valores,
-    ...(valores.version !== undefined ? { version: null, sumaAsegurada: "" } : {}),
-    textoBusqueda: `${decodificado.marca} ${decodificado.modelo}`.trim(),
-    marca: decodificado.marca,
-    modelo: decodificado.modelo,
-    anio: String(decodificado.anio),
   };
 }
 

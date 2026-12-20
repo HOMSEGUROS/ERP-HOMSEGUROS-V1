@@ -42,12 +42,12 @@ Archivo `dqM3vmFc3i8F3FyKIqiXvD`, base `https://www.figma.com/design/dqM3vmFc3i8
 | T-4 (tarjeta) | Estados de tarjeta tomados de Cargando `210-3`, `212-3`, `212-2854`, `212-3860` · Con selección `210-202`, `212-228`, `212-3106`, `212-4120` · Fallas `210-330`, `212-369`, `212-3256`, `212-4274` |
 | T-5 (propuesta provisoria) | Próximo paso (provisoria) · Con selección `210-740`, `212-831`, `212-3772`, `212-4806` |
 | T-6, T-7 (pantalla) | Cargando `210-3`, `212-3`, `212-2854`, `212-3860` · Con selección `210-202`, `212-228`, `212-3106`, `212-4120` · Fallas `210-330`, `212-369`, `212-3256`, `212-4274` · Ninguna cotiza `210-549`, `212-614`, `212-3525`, `212-4551` · Precios caducados `210-646`, `212-724`, `212-3650`, `212-4680` |
-| T-10 («Volver» al formulario) | Formulario de ERP-101, Datos decodificados `171-205`, `172-244`, `174-1683`, `175-2028` |
+| T-10 («Volver» al formulario) | Formulario de ERP-101, Datos decodificados `171-205`, `172-244`, `174-1683`, `175-2028` | *(ERP-334, 2026-12-18: esos cuatro frames «Datos decodificados» se borraron de Figma el 2026-12-17. Los reemplaza el frame «Formulario, patente completa» de ERP-334: `269:73` / `269:299` / `270:3912` / `270:4068`, y los de versión elegida `284:7879` / `284:7949` / `284:5297` / `284:5361`.)*
 | Ninguna (no se implementan) | Parcial `210-95`, `212-108`, `212-2974`, `212-3984` y Reintentando `210-440`, `212-492`, `212-3391`, `212-4413`. Con un pedido único esos estados no ocurren (spec 4.2, PA-6) |
 
 Estados sin frame propio:
 - Falla de la consulta entera (`timeout`, `sin_conexion`, `error_hub`) y lista vacía. Se dibujan con el frame «Ninguna cotiza» y las tarjetas de `COMPANIAS_CONSULTADAS`. Yaco aprobó no dibujarlo (PA-4).
-- Formulario del vehículo abierto desde «Volver» con todos los campos completos. Propuesta. Es el mismo formulario de «Datos decodificados» con más campos llenos. Necesita tu excepción explícita o un frame antes de la rebanada 7.
+- Formulario del vehículo abierto desde «Volver» con todos los campos completos. Propuesta. Es el mismo formulario de «Datos decodificados» con más campos llenos. Necesita tu excepción explícita o un frame antes de la rebanada 7. *(ERP-334: «Datos decodificados» ya no existe en Figma; ver T-10.)*
 
 Antes de la rebanada 3 se verifica con `get_metadata` que los frames siguen existiendo y que cubren textos y variantes mobile y escritorio. El 2026-12-10 se revisaron `212:2974`, `212:3256`, `212:3391`, `212:3525` y `212:3650`.
 
@@ -224,3 +224,4 @@ Tamaños estimados (inferido): 1 ~300 líneas, 2 ~150, 3 ~300, 4 ~200, 5 ~400, 6
 | 2026-12-13 | T-9 (rebanada 6, PR #92) | Borró 678 líneas y agregó 3, sobre las ~650 estimadas. Se conservaron `COMPANIAS_CONSULTADAS`, `nombreCompania` y `formatearPrima`, que usan las pantallas nuevas. |
 | 2026-12-13 | T-10 (rebanada 7, PR #93) | Excepción de frame aprobada por Yaco el 2026-12-12: el formulario completo al volver reusa «Datos decodificados» (`171-205`, `172-244`, `174-1683`, `175-2028`). «Volver» pasa a ser un enlace a `/cotizar/vehiculo`; se borran `onVolver` y `saliendo`. El E2E «elegir otro cliente borra el vehículo cargado» pasa ahora por el formulario. |
 | 2026-12-13 | T-12 de ERP-330 | El hub falso no existe. Los caminos con cotizaciones reales (selección, destacada, vigencia, «Armar propuesta») quedan en tests unitarios. |
+| 2026-12-18 | T-10 (ERP-334) | Los frames «Datos decodificados» que reusó T-10 (`171-205`, `172-244`, `174-1683`, `175-2028`) se borraron de Figma el 2026-12-17 al retirar la decodificación. Los reemplazan los frames de ERP-334. El código ya mergeado no cambia, salvo que el formulario muestra la patente en un campo editable. |

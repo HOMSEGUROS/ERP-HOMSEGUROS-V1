@@ -4,7 +4,7 @@ Una rama y un worktree por rebanada desde `origin/main`. Todo cambio entra por P
 
 ## Qué se revisa
 
-- **Diseño.** Otra persona revisa y aprueba la spec y el plan cuando correspondan. Registren quién aprobó cada uno. Se pueden presentar juntos según la [guía](guia-spec-driven.md). El código va en otro PR.
+- **Diseño.** Otra persona revisa y aprueba la spec y el plan cuando correspondan. Registren quién aprobó cada uno. Se aprueban antes de implementar y se entregan en el PR de la primera rebanada, sin PR propio, según la [guía](guia-spec-driven.md).
 - **Nivel 1.** El autor comprueba el objetivo, alcance y resultado.
 - **Nivel 2.** El autor contrasta los criterios con las pruebas, revisa las decisiones y examina las partes afectadas. La otra persona puede revisar después del merge.
 - **Nivel 3.** Usá la etiqueta `revisión-previa`, avisá al compañero e indicá dónde mirar. Revisá directamente el cambio crítico y sus casos negativos. Para datos persistentes, migraciones, permisos, seguridad, las rutas de aprobación obligatoria de [RISK.md](RISK.md) y cualquier debilitamiento de controles, se requieren **revisión independiente y aprobación previa del otro desarrollador en GitHub**. Sin excepciones informales. En los demás casos de nivel 3 el autor puede mergear con evidencia y aviso.

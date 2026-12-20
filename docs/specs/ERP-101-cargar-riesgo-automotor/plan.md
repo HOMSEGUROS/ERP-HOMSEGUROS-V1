@@ -10,12 +10,14 @@
 
 ## TL;DR
 
+> **Actualizado por ERP-334 (2026-12-18).** La decodificación, la etapa de patente y «Cambiar patente» se retiraron; las tareas y frames de abajo que las nombran son historia. Lo vigente está en `docs/specs/ERP-334-sacar-decodificador-patente/`.
+
 - Cinco rebanadas (PR), todas de front. No hay migración, ni Supabase, ni dependencias nuevas.
-- Orden: 1) estado y validaciones, 2) decodificador y etapa de patente, 3) formulario del vehículo, 4) cambiar la patente, 5) conectar el flujo de ERP-89 y la pantalla provisoria.
+- Orden: 1) estado y validaciones, 2) decodificador y etapa de patente, 3) formulario del vehículo, 4) cambiar la patente, 5) conectar el flujo de ERP-89 y la pantalla provisoria. *(Reemplazado por ERP-334, 2026-12-18: retirado)*
 - Las rebanadas 2 a 4 crean la pantalla `/cotizar/vehiculo`, pero ningún enlace llega a ella. Solo la 5 la expone al PAS. Por eso la 5 espera tu revisión antes del merge.
 - Ninguna rebanada toca datos, seguridad, API pública ni CI, así que ninguna es crítica. El bloqueo por póliza vigente queda en ERP-306.
 - La 5 cambia los destinos de tres componentes de ERP-89 y sus tests. Esos tests se actualizan por CA-15 y el PR lo avisa.
-- El decodificador de ejemplo siempre devuelve datos, así que «no decodificó» (CA-4) se prueba con un doble en tests y no se puede ver en la app.
+- El decodificador de ejemplo siempre devuelve datos, así que «no decodificó» (CA-4) se prueba con un doble en tests y no se puede ver en la app. *(Reemplazado por ERP-334, 2026-12-18: retirado)*
 - Spec y plan pueden ir en el mismo PR: la spec no tiene supuestos ni preguntas abiertas y no toca arquitectura ni datos.
 - Los tamaños de las rebanadas son estimaciones mías (inferido), no medidas.
 
@@ -38,13 +40,13 @@ Archivo `dqM3vmFc3i8F3FyKIqiXvD`, base `https://www.figma.com/design/dqM3vmFc3i8
 
 | Tarea | Frames |
 |---|---|
-| T-4 Etapa de patente | Patente (inicial) `171:3`, `172:3`, `174:1461`, `175:1794`. Patente (inválida) `171:70`, `172:83`, `174:1535`, `175:1872`. Patente (decodificando) `171:138`, `172:164`, `174:1609`, `175:1950` |
-| T-5 Formulario del vehículo | Datos decodificados `171:205`, `172:244`, `174:1683`, `175:2028`. Datos sin decodificar `171:310`, `172:362`, `174:1800`, `175:2149`. Errores de validación `171:415`, `172:480`, `174:1917`, `175:2270` |
+| T-4 Etapa de patente | Patente (inicial) `171:3`, `172:3`, `174:1461`, `175:1794`. Patente (inválida) `171:70`, `172:83`, `174:1535`, `175:1872`. Patente (decodificando) `171:138`, `172:164`, `174:1609`, `175:1950` | *(Reemplazado por ERP-334, 2026-12-18: frames borrados de Figma el 2026-12-17; los reemplazan los de ERP-334 (`269:2` y `270:3871`))*
+| T-5 Formulario del vehículo | Datos decodificados `171:205`, `172:244`, `174:1683`, `175:2028`. Datos sin decodificar `171:310`, `172:362`, `174:1800`, `175:2149`. Errores de validación `171:415`, `172:480`, `174:1917`, `175:2270` | *(Reemplazado por ERP-334, 2026-12-18: frames «Datos decodificados» y «Datos sin decodificar» borrados de Figma el 2026-12-17)*
 | T-6 Cambiar patente | Los frames de la etapa 2 (enlace «Cambiar patente») y los de la etapa 1 |
 | T-7 Pantalla provisoria | Próximo paso (provisoria) `171:525`, `172:603`, `174:2034`, `175:2391` |
 
 Estados sin frame, y qué se hace:
-- Falla o timeout del decodificador. Usa el frame «Datos sin decodificar».
+- Falla o timeout del decodificador. Usa el frame «Datos sin decodificar». *(Reemplazado por ERP-334, 2026-12-18: ya no existe)*
 - Redirección sin cliente o sin ramo. No es una pantalla.
 - Doble toque en «Calcular cotización». No cambia lo visible.
 
@@ -86,14 +88,14 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 
 ### Fase 2 – Pantalla
 
-- [x] **T-3 – Crear la interfaz del decodificador de patente** (rebanada 2)
+- [x] **T-3 – Crear la interfaz del decodificador de patente** (rebanada 2) *(Reemplazado por ERP-334, 2026-12-18: el módulo se borró)*
   - **Qué:** interfaz `DecodificadorPatente`, implementación de ejemplo con un vehículo fijo y punto único de entrada. Acepta el resultado solo si trae marca, modelo y año completos; si no, devuelve `null`.
   - **Archivos:** `front/src/lib/cotizar/decodificador.ts` (nuevo), `front/src/lib/cotizar/decodificador.ejemplo.ts` (nuevo), `front/src/lib/cotizar/decodificador.test.ts` (nuevo), `front/src/lib/cotizar/index.ts` (modificar: se agrega la exportación)
   - **Depende de:** T-1
   - **Cubre:** CA-3, CA-4 (lado de la lógica), SUP-1
   - **Verificación:** unit. El ejemplo devuelve el vehículo fijo para una patente válida. Un resultado incompleto cuenta como `null`. `clientesRepo` sigue exportándose igual.
 
-- [x] **T-4 – Armar la ruta y la etapa de patente** (rebanada 2)
+- [x] **T-4 – Armar la ruta y la etapa de patente** (rebanada 2) *(Reemplazado por ERP-334, 2026-12-18: la etapa de patente se eliminó.)*
   - **Qué:** `/cotizar/vehiculo` con verificación de sesión como `proximo-paso/page.tsx`, redirección a `/cotizar/asegurado` si no hay cliente, campo Patente, validación de formato, «Continuar» deshabilitado mientras decodifica, y «Volver» que ejecuta `quitarVehiculo` y navega a `/cotizar/asegurado`. Al decodificar, pasa a la etapa 2 con los datos o vacíos; la etapa 2 queda como marcador hasta la rebanada 3.
   - **Archivos:** `front/src/app/(app)/cotizar/vehiculo/page.tsx` (nuevo), `front/src/components/cotizar/cargar-vehiculo.tsx` (nuevo), `front/src/components/cotizar/cargar-vehiculo.test.tsx` (nuevo)
   - **Depende de:** T-2, T-3
@@ -107,7 +109,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
   - **Cubre:** CA-3, CA-4, CA-5, CA-6, CA-7, CA-8, CA-9, CA-10, CA-13, CA-16, CA-17
   - **Verificación:** unit. Con datos válidos el estado queda con la patente normalizada y todos los campos, y la navegación ocurre una vez aun con doble clic. Con el decodificador en `null` los tres campos aparecen vacíos y sin error. `fetch` no se llama. Live a 390, 768, 1024 y 1440 px: sin scroll horizontal, y la pantalla coincide con los frames de 2.1. Las capturas se comparan con la alta fidelidad.
 
-- [x] **T-6 – Cambiar la patente sin perder lo corregido** (rebanada 4)
+- [x] **T-6 – Cambiar la patente sin perder lo corregido** (rebanada 4) *(Reemplazado por ERP-334, 2026-12-18: «Cambiar patente» se eliminó.)*
   - **Qué:** enlace «Cambiar patente» que vuelve a la etapa 1. Al confirmar: si la patente cambió y la nueva decodifica, marca, modelo/línea y año se pisan con lo decodificado; si no decodifica, o es la misma patente, no se pisa nada. Código postal, uso, GNC, 0 km y suma se conservan siempre. La regla es una función pura que recibe si la patente cambió (se compara la normalizada con la ya confirmada).
   - **Archivos:** `front/src/lib/cotizar/vehiculo.ts` (modificar: función de fusión), `front/src/lib/cotizar/vehiculo.test.ts` (modificar), `front/src/components/cotizar/cargar-vehiculo.tsx` (modificar), `front/src/components/cotizar/cargar-vehiculo.test.tsx` (modificar)
   - **Depende de:** T-5
@@ -151,7 +153,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 |---|---|
 | `estado.ts` y `cotizacion-provider.tsx` los usan las pantallas de ERP-89. | T-2 solo agrega. Los tests existentes deben pasar sin editarse. Un cambio en ellos se avisa en el PR. |
 | La rebanada 5 cambia tests de ERP-89. | El cambio viene de CA-15. El PR lista cada test y su motivo. No se debilita ninguna aserción. |
-| El decodificador de ejemplo siempre devuelve datos. | El camino «no decodifica» se prueba con un doble. La rebanada 2 lo dice en su PR para que nadie lo busque en la app. |
+| El decodificador de ejemplo siempre devuelve datos. | El camino «no decodifica» se prueba con un doble. La rebanada 2 lo dice en su PR para que nadie lo busque en la app. | *(Reemplazado por ERP-334, 2026-12-18: ya no existe)*
 | El año válido depende del reloj. | `validarVehiculo` recibe el año actual por parámetro. Los tests fijan 2026. |
 | Las rebanadas 2 a 4 crean una pantalla alcanzable por URL aunque esté incompleta. | Ningún enlace llega hasta la rebanada 5. Es un riesgo bajo y se anota en cada PR. |
 | La versión de Next cambia respecto de lo conocido (`middleware` es `proxy`). | Leer la guía antes de escribir la ruta. Copiar la verificación de sesión de `proximo-paso/page.tsx`. |
@@ -189,3 +191,4 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-08 | T-7 | El E2E dejó de llegar a `/cotizar/vehiculo` con el router del cliente: ahora llega por el camino del PAS (ramo, cliente, vehículo). Se agregaron pruebas de CA-9, 11, 14, 15, 16 y 17 |
 | 2026-12-08 | T-7 | Caso no previsto en la spec: provisoria con cliente y sin vehículo. Se redirige a `/cotizar/vehiculo` y se anota como SUP-10 (confirmado por Yaco el 2026-12-08) |
 | 2026-12-08 | T-7 | `Dato` de `cliente-preseleccionado.tsx` pasó a exportarse para reusarlo en el resumen del vehículo; `NOMBRE_USO` y `formatearSumaAsegurada` van en `vehiculo.ts`. La suma se muestra con puntos de miles solo en el resumen (`$ 18.400.000`, como Figma); el formulario sigue pidiendo solo dígitos |
+| 2026-12-18 | ERP-334 | Se retiran el decodificador, la etapa de patente y «Cambiar patente». Se anotan las tareas y los frames de Figma afectados. Los frames viejos se borraron de Figma el 2026-12-17. |
