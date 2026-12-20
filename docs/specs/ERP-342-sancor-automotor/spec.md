@@ -57,6 +57,8 @@ Definir migración aditiva, integridad entre organización y productor, unicidad
 
 Para R-1, vincular el convenio a `productor.id` (UUID) y `aseguradora.id`. Comprobar la organización del productor contra `usuario.organizacion` y la del actor autenticado en servidor. La organización es texto en el esquema actual. Una cadena vacía no acredita pertenencia. Verificar tanto la fila anterior como la resultante al cambiar una asignación para impedir transferencias entre organizaciones. La base debe garantizar la unicidad incluso ante altas simultáneas.
 
+Auditoría. Cada alta, cambio y baja de un convenio deja una fila append-only en `convenio_productor_historial` con convenio, organización, operación, actor (`auth.uid()`), instante y estado anterior y posterior. La escribe un trigger. Ninguna sesión puede insertar, modificar ni borrar. Administrativo y directivo activos leen el historial de su organización. El PAS no lo lee. El actor es nulo si el cambio no viene de una sesión. El historial no tiene claves foráneas, para sobrevivir a cualquier borrado. Un UPDATE sin cambios reales no genera fila. El convenio suma `created_at` y `updated_at` como el resto del esquema.
+
 ### 4.4 Contratos
 
 Conservar `POST /cotizar`, solicitud vigente y respuesta HTTP 200 con `CotizacionCanonica[]` para resultados del fan-out. Conservar 400, 401 y 403 actuales. Cada plan mantiene su proveedor, moneda, importe y cobertura. No exponer secretos, códigos comerciales ni respuestas crudas.
@@ -101,6 +103,8 @@ PA-1 resuelta. Respuesta conjunta al terminar la última compañía habilitada o
 
 PA-2 resuelta por Yaco. Ver permisos y unicidad en la sección 4.3.
 
+- PA-5. ¿Qué es la organización? ¿Es HOM mismo, un subgrupo de HOM u otra entidad distinta? ¿Puede haber más de una? Hoy es un texto libre en `usuario`. R-1 la usa como frontera de aislamiento sin resolver esto. La respuesta se investiga en un ticket aparte y puede cambiar la clave de aislamiento.
+
 - PA-3. Se confirmó que se cotiza solo con las habilitadas. ¿Cómo se distingue en el contrato la falta de convenio de un fallo técnico?
 - PA-4. Mercantil solicita un mes de vigencia y usa `desglose.total.premio`. La [prueba de Sancor](../../integraciones/sancor-automotor-conexion-medida.md) distingue cuota mensual y prima de la vigencia anual. ¿Incluyen los mismos conceptos e impuestos? Verificar antes de comparar. Si falta la cuota mensual, impedir que el fallback a `premium` anual o cero se muestre como precio mensual. Acordar cualquier cambio de contrato o UI por separado.
 
@@ -111,5 +115,7 @@ PA-2 resuelta por Yaco. Ver permisos y unicidad en la sección 4.3.
 2026-12-18 · Se registra la decisión de permisos y convenio único para R-1.
 
 2026-12-18 · Yaco Recroa confirma la aprobación de la spec. Las verificaciones funcionales siguen pendientes.
+
+2026-12-19 · Yaco pide auditoría de los convenios y abrir una investigación sobre qué es la organización (PA-5). R-1 agrega `convenio_productor_historial`, `created_at` y `updated_at`.
 
 2026-12-18 · R-1 usa baja lógica mediante `activo`. Un cambio de PAS o aseguradora requiere desactivar el convenio anterior y crear otro. La clave foránea compuesta impide cambiar la organización de un PAS con convenios existentes, incluso inactivos. Una transferencia de cartera requerirá resolver esas referencias explícitamente. No se precargan códigos ni credenciales.

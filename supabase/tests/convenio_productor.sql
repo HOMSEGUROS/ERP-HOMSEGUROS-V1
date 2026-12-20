@@ -28,6 +28,12 @@ BEGIN
     RAISE EXCEPTION 'Lectura anónima permitida';
 EXCEPTION WHEN insufficient_privilege THEN NULL;
 END $$;
+DO $$
+BEGIN
+    PERFORM 1 FROM public.convenio_productor_historial;
+    RAISE EXCEPTION 'Lectura anónima del historial permitida';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END $$;
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
@@ -39,6 +45,7 @@ DECLARE
     red constant text := 'HOM Profesionales en Seguros';
     actor uuid;
     restriccion text;
+    previos integer;
 BEGIN
     FOREACH actor IN ARRAY ARRAY['b2222222-2222-4222-8222-222222222222'::uuid,
                                  'c3333333-3333-4333-8333-333333333333'::uuid] LOOP
@@ -51,6 +58,14 @@ BEGIN
         IF (SELECT count(*) FROM public.convenio_productor WHERE activo) <> 3
            OR EXISTS (SELECT FROM public.convenio_productor WHERE id_productor=ajeno) THEN
             RAISE EXCEPTION 'Lectura de red incorrecta para %',actor;
+        END IF;
+        -- Auditoría. Las tres altas quedan a nombre de la sesión. Las rechazadas no dejan rastro.
+        IF (SELECT count(*) FROM public.convenio_productor_historial
+            WHERE operacion='INSERT' AND actor_id=actor) <> 3 THEN
+            RAISE EXCEPTION 'Altas sin auditar para %',actor;
+        END IF;
+        IF EXISTS (SELECT FROM public.convenio_productor_historial WHERE organizacion<>red) THEN
+            RAISE EXCEPTION 'Historial de otra organización visible para %',actor;
         END IF;
         UPDATE public.convenio_productor SET codigo_productor='00000' WHERE id_productor=ajeno;
         IF FOUND THEN RAISE EXCEPTION 'Modificación de otra organización'; END IF;
@@ -90,6 +105,34 @@ BEGIN
         UPDATE public.convenio_productor SET codigo_productor='00123'
         WHERE id_productor=pas_a AND id_aseguradora=930001 AND activo;
         IF NOT FOUND THEN RAISE EXCEPTION 'Falló edición de red'; END IF;
+        IF NOT EXISTS (
+            SELECT FROM public.convenio_productor_historial
+            WHERE operacion='UPDATE' AND actor_id=actor
+              AND antes->>'codigo_productor'='01234' AND despues->>'codigo_productor'='00123'
+        ) THEN RAISE EXCEPTION 'Cambio de código sin auditar para %',actor; END IF;
+        -- Un UPDATE sin cambios reales no genera historial.
+        SELECT count(*) INTO previos FROM public.convenio_productor_historial;
+        UPDATE public.convenio_productor SET activo=activo WHERE id_productor=pas_a AND activo;
+        IF (SELECT count(*) FROM public.convenio_productor_historial) <> previos THEN
+            RAISE EXCEPTION 'Un UPDATE sin cambios generó historial';
+        END IF;
+        -- El historial es append-only para toda sesión.
+        BEGIN
+            UPDATE public.convenio_productor_historial SET actor_id=NULL;
+            RAISE EXCEPTION 'Historial modificado';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        BEGIN
+            DELETE FROM public.convenio_productor_historial;
+            RAISE EXCEPTION 'Historial borrado';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        BEGIN
+            INSERT INTO public.convenio_productor_historial (id_convenio,organizacion,operacion)
+            VALUES (gen_random_uuid(),red,'INSERT');
+            RAISE EXCEPTION 'Historial falsificado';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
         IF actor='b2222222-2222-4222-8222-222222222222' THEN
             UPDATE public.convenio_productor SET activo=false;
         END IF;
@@ -112,6 +155,9 @@ BEGIN
             SELECT FROM public.convenio_productor WHERE activo AND codigo_productor='012345'
             AND codigo_organizador='654321' AND id_aseguradora=930002
         ) THEN RAISE EXCEPTION 'Se perdió el par productor/organizador'; END IF;
+        IF EXISTS (SELECT FROM public.convenio_productor_historial) THEN
+            RAISE EXCEPTION 'PAS leyó el historial';
+        END IF;
         UPDATE public.convenio_productor SET activo=false;
         IF FOUND THEN RAISE EXCEPTION 'PAS modificó convenios'; END IF;
         BEGIN
@@ -138,9 +184,26 @@ BEGIN
                                  'c3333333-3333-4333-8333-333333333333'::uuid] LOOP
         PERFORM set_config('request.jwt.claims',json_build_object('sub',actor,'role','authenticated')::text,true);
         IF EXISTS (SELECT FROM public.convenio_productor) THEN RAISE EXCEPTION 'Lectura suspendida'; END IF;
+        IF EXISTS (SELECT FROM public.convenio_productor_historial) THEN
+            RAISE EXCEPTION 'Historial visible para suspendido';
+        END IF;
         UPDATE public.convenio_productor SET activo=false;
         IF FOUND THEN RAISE EXCEPTION 'Escritura suspendida'; END IF;
     END LOOP;
 END $$;
 RESET ROLE;
+
+-- Sin sesión (psql, migración o service_role) el actor queda en NULL y la baja se registra.
+SELECT set_config('request.jwt.claims','',true);
+DELETE FROM public.convenio_productor WHERE organizacion='Otra';
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM public.convenio_productor_historial
+        WHERE operacion='DELETE' AND actor_id IS NULL AND antes->>'organizacion'='Otra' AND despues IS NULL
+    ) OR NOT EXISTS (
+        SELECT FROM public.convenio_productor_historial
+        WHERE operacion='INSERT' AND actor_id IS NULL AND organizacion='Otra'
+    ) THEN RAISE EXCEPTION 'Cambios sin sesión sin auditar'; END IF;
+END $$;
 ROLLBACK;

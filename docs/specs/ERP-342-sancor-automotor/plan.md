@@ -54,6 +54,8 @@ Casos de prueba de T-1 con datos sintéticos en dos organizaciones
 | Un PAS con dos aseguradoras y dos PAS con una misma aseguradora | Las combinaciones diferentes coexisten |
 | Referencia inexistente o productor de otra organización | Se rechaza la operación sin alterar las filas anteriores |
 | Base previa sin convenios | La migración conserva usuarios, productores y aseguradoras. El cotizador sigue funcionando como antes |
+| Alta, cambio de código, baja lógica y borrado | Cada uno deja una fila en `convenio_productor_historial` con actor, instante y estado anterior y posterior. Un UPDATE sin cambios no deja fila. Una operación sin sesión deja actor nulo |
+| Lectura y escritura del historial | Administrativo y directivo de A leen solo el de A. El PAS, el anónimo y el suspendido no leen. Nadie puede insertar, modificar ni borrar |
 
 ### Fase 2 – Integrar las compañías
 
@@ -91,3 +93,5 @@ No activar R-2 si faltan asignaciones de Mercantil necesarias para conservar el 
 2026-12-18 · PA-2 confirmada en Jira. Se detallan las pruebas de T-1, pendientes de ejecución.
 
 2026-12-18 · Yaco confirmó la aprobación del plan. T-1 implementada en `20261218160000_convenio_productor.sql` y probada con `./scripts/verify.sh db`. En otra base temporal, aplicar hasta 20261214210000, cargar el seed y una aseguradora sintética, aplicar la migración y comprobar que no hay convenios implícitos. Abrir dos sesiones, insertar el mismo par activo en ambas antes de confirmar la primera y confirmar. La segunda recibió una violación de `convenio_productor_vigente` y quedó una fila activa. R-2 pendiente.
+
+2026-12-19 · Yaco pidió auditoría. T-1 suma `convenio_productor_historial` con trigger, `created_at` y `updated_at`, y sus casos de prueba. `./scripts/verify.sh db` pasó con los casos nuevos. PA-5 (qué es la organización) queda como investigación aparte.
