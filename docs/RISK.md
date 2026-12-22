@@ -43,7 +43,7 @@ Antes de implementar, usá el mapa para estimar el riesgo. En nivel 3 mostrá el
 - `front/src/components/cotizar/**`, `front/src/components/pendientes/**`, `front/src/components/auth/**` (a confirmar)
 - `front/e2e/**`
 - `supabase/seed.sql` (a confirmar), `supabase/templates/**` (a confirmar)
-- `CLAUDE.md`, `front/CLAUDE.md`, `AGENTS.md`, `docs/politica-*.md`, `docs/RISK.md`, `docs/guia-*.md`, `docs/specs/**`, `docs/ADRs/**`, `.github/pull_request_template.md` (a confirmar: son solo documentos, pero fijan cómo trabajan el equipo y el agente)
+- `CLAUDE.md`, `front/CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `docs/politica-*.md`, `docs/RISK.md`, `docs/guia-*.md`, `docs/specs/**`, `docs/ADRs/**`, `.github/pull_request_template.md` (a confirmar: son solo documentos, pero fijan cómo trabajan el equipo y el agente)
 
 ### Nivel 1
 
