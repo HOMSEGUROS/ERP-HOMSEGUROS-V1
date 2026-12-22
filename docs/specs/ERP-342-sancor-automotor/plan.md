@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Spec | [spec.md](spec.md) · aprobación original del 2026-12-18. R-3 pendiente |
+| Spec | [spec.md](spec.md) · ampliación de la spec aprobada el 2026-12-22 |
 | US | [ERP-342](https://garridomateosys.atlassian.net/browse/ERP-342) |
 | CU origen | CU-18-AUT |
 | Tipo | Integración |
@@ -23,7 +23,7 @@ Preparar las asignaciones comerciales antes de activar el registro doble. Manten
 
 ## 2. Antes de implementar
 
-- [ ] Para R-3, confirmar CA-4 a CA-8 en el mismo ticket, resolver PA-6 y PA-7, registrar aprobación humana de la ampliación de spec y plan y volver a contrastar Figma. Revisar las instrucciones de `front/` y las guías instaladas de Next.js sobre componentes y acciones de servidor.
+- [ ] Para R-3, resolver PA-7 y registrar aprobación del plan de R-3 y volver a contrastar Figma. Revisar las instrucciones de `front/` y las guías instaladas de Next.js sobre componentes y acciones de servidor.
 
 - [ ] Antes de habilitar consultas reales, validar PA-3, PA-4 y SUP-1. Yaco autorizó avanzar en local con datos sintéticos. Revisar [ADR-018](../../ADRs/ADR-018.md) y verificar los límites del cliente y la infraestructura.
 - [ ] Confirmar con ERP-344 el formato InfoAuto para el vehículo de prueba y revisar los ejemplos de importes de ERP-341. Acordar por separado cualquier cambio de alcance.
@@ -93,8 +93,15 @@ Una rama local `erp-342-formulario-sancor`. Rutas del frontend relativas a `fron
 | T-8, T-9 · Fallas | 210:330 | 212:369 | 212:3256 | 212:4274 |
 | T-8, T-9 · Ninguna cotiza | 210:549 | 212:614 | 212:3525 | 212:4551 |
 | T-8, T-9 · Caducidad | 210:646 | 212:724 | 212:3650 | 212:4680 |
+| T-7, T-9 · DNI vacío | [454:254](https://www.figma.com/design/[object Object]/?node-id=454-254) | [454:323](https://www.figma.com/design/[object Object]/?node-id=454-323) | [454:81](https://www.figma.com/design/[object Object]/?node-id=454-81) | [454:151](https://www.figma.com/design/[object Object]/?node-id=454-151) |
+| T-7, T-9 · DNI completo | [454:578](https://www.figma.com/design/[object Object]/?node-id=454-578) | [454:647](https://www.figma.com/design/[object Object]/?node-id=454-647) | [454:405](https://www.figma.com/design/[object Object]/?node-id=454-405) | [454:475](https://www.figma.com/design/[object Object]/?node-id=454-475) |
+| T-7, T-9 · DNI inválido | [454:902](https://www.figma.com/design/[object Object]/?node-id=454-902) | [454:971](https://www.figma.com/design/[object Object]/?node-id=454-971) | [454:729](https://www.figma.com/design/[object Object]/?node-id=454-729) | [454:799](https://www.figma.com/design/[object Object]/?node-id=454-799) |
+| T-8, T-9 · Sin convenio | [454:1263](https://www.figma.com/design/[object Object]/?node-id=454-1263) | [454:1340](https://www.figma.com/design/[object Object]/?node-id=454-1340) | [454:1053](https://www.figma.com/design/[object Object]/?node-id=454-1053) | [454:1156](https://www.figma.com/design/[object Object]/?node-id=454-1156) |
+| T-8, T-9 · Falta DNI | [454:1640](https://www.figma.com/design/[object Object]/?node-id=454-1640) | [454:1717](https://www.figma.com/design/[object Object]/?node-id=454-1717) | [454:1430](https://www.figma.com/design/[object Object]/?node-id=454-1430) | [454:1533](https://www.figma.com/design/[object Object]/?node-id=454-1533) |
+| T-8, T-9 · Falta valor | [454:2017](https://www.figma.com/design/[object Object]/?node-id=454-2017) | [454:2094](https://www.figma.com/design/[object Object]/?node-id=454-2094) | [454:1807](https://www.figma.com/design/[object Object]/?node-id=454-1807) | [454:1910](https://www.figma.com/design/[object Object]/?node-id=454-1910) |
+| T-8, T-9 · Falta InfoAuto | [454:2394](https://www.figma.com/design/[object Object]/?node-id=454-2394) | [454:2471](https://www.figma.com/design/[object Object]/?node-id=454-2471) | [454:2184](https://www.figma.com/design/[object Object]/?node-id=454-2184) | [454:2287](https://www.figma.com/design/[object Object]/?node-id=454-2287) |
 
-Sin frame específico identificado en ambas vistas para DNI del conductor vacío, completado o inválido, ayuda, fecha si se pide, datos insuficientes y compañía sin convenio. No implementar estos estados sin resolver PA-7. Conservar el envío único y el reintento explícito sin adoptar la entrega progresiva descartada.
+Variantes R-3 creadas el 2026-12-22 en la página «ERP-342 · Automotor · Conductor y Sancor». Los diseños originales se conservan. Los mensajes de rechazo reutilizan la tarjeta «No cotiza». No se agrega fecha de nacimiento. Revisar y aprobar estas variantes antes de implementar. Conservar el envío único y el reintento explícito.
 
 ## 5. Trazabilidad con la spec
 
@@ -136,3 +143,5 @@ No activar R-2 si faltan asignaciones de Mercantil necesarias para conservar el 
 Evidencia reproducible desde la raíz con Deno 2.5.6, Docker y Supabase CLI. Ejecutar `./scripts/verify.sh edge` (222 pruebas), `./scripts/verify.sh db` y `deno check --no-lock supabase/functions/cotizar/e2e_{auth_local,mercantil,fanout}.ts`. Revisar `convenios.test.ts`, `orquestador.test.ts` y `supabase/tests/aseguradora_convenio_pas.sql`. Ninguno necesita códigos reales.
 
 2026-12-22 · R-2 integrada en #125. R-3 propuesta en la misma spec y plan. Sin ejecución de tareas de R-3.
+
+2026-12-22 · Spec R-3 aprobada por Yaco Recroa. Se agregan 28 frames de alta fidelidad y wireframes. El plan y la cobertura visual quedan para revisión.

@@ -5,14 +5,14 @@
 | US | [ERP-342](https://garridomateosys.atlassian.net/browse/ERP-342) · antecedentes ERP-341 y ERP-330 · relacionado ERP-344 |
 | CU origen | [CU-18-AUT](../../casos-de-uso/lista-casos-de-uso-HOM-ERP.md) |
 | Tipo | Integración |
-| Estado | R-1 y R-2 aprobadas. Ampliación R-3 en revisión |
+| Estado | Aprobada · ampliación R-3 por Yaco Recroa el 2026-12-22 |
 | Autor | Codex para Yaco Recroa |
 | Revisor | Nombre sin registrar. Aprobación confirmada por Yaco Recroa el 2026-12-18 |
 | Fecha | 2026-12-17 |
 
 ## TL;DR
 
-R-1 y R-2 están integradas en main. R-3 propone completar el recorrido desde el formulario hasta la comparación con una sola consulta por riesgo y conductor.
+R-1 y R-2 están integradas en main. R-3 completa el recorrido desde el formulario hasta la comparación con una sola consulta por riesgo y conductor.
 Automotor conserva los 25 s compartidos según [ADR-018](../../ADRs/ADR-018.md), en revisión.
 Antes del alta hay que resolver los códigos por PAS y verificar qué importes se pueden comparar.
 El [plan](plan.md) separa la verificación local del alta real de Sancor, pendiente de PA-4 y SUP-1.
@@ -27,7 +27,7 @@ Incluye resolver la identidad comercial para ambas compañías, aplicar el plazo
 
 Quedan fuera emisión, producción, gestiones por SOLHDG, preguntas de la sección 9 de ERP-341 y obtención del código de Frano en Mercantil. ERP-344 verifica el formato InfoAuto. No introducir relleno de dígitos por inferencia.
 
-R-3 amplía ERP-342 al formulario Automotor y al comparador en móvil y escritorio. Incluye adaptar la validación del contrato si se acepta PA-6. No agrega persistencia del conductor, nuevos proveedores ni cambios al PDF. Las pruebas sintéticas de interfaz no cierran CA-2.
+R-3 amplía ERP-342 al formulario Automotor y al comparador en móvil y escritorio. Incluye adaptar la validación del contrato según PA-6. No agrega persistencia del conductor, nuevos proveedores ni cambios al PDF. Las pruebas sintéticas de interfaz no cierran CA-2.
 
 ## 3. Componentes afectados
 
@@ -53,9 +53,11 @@ Rutas del hub bajo `supabase/functions/`.
 
 ### 4.2 Pantallas y estados
 
+R-3 en Figma. [DNI opcional en móvil](https://www.figma.com/design/[object Object]/?node-id=454-81), [DNI en escritorio](https://www.figma.com/design/[object Object]/?node-id=454-151), [DNI inválido](https://www.figma.com/design/[object Object]/?node-id=454-729) y [Sancor sin convenio](https://www.figma.com/design/[object Object]/?node-id=454-1053). El plan enlaza las 28 variantes.
+
 Referencias de [vehículo](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=284-5361) y [comparador](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=212-4274). Ver el mapa móvil y escritorio en el plan.
 
-1. Propuesta PA-6. En el formulario agregar «DNI del conductor (opcional)» y aclarar «Sancor necesita este dato para cotizar». Dejar vacío al iniciar. No copiar automáticamente el documento del cliente. Normalizar los puntos y validar 7 u 8 dígitos, como en el formulario de cliente. Si se ingresó un valor inválido, mostrar el error junto al campo y permitir corregirlo o vaciarlo.
+1. PA-6. En el formulario agregar «DNI del conductor (opcional)» y aclarar «Sancor necesita este dato para cotizar». Dejar vacío al iniciar. No copiar automáticamente el documento del cliente. Normalizar los puntos y validar 7 u 8 dígitos, como en el formulario de cliente. Si se ingresó un valor inválido, mostrar el error junto al campo y permitir corregirlo o vaciarlo.
 2. La ausencia de DNI, InfoAuto o suma asegurada válida impide cotizar con Sancor. Conservar la consulta de Mercantil cuando corresponda. Mantener la validación actual de los demás datos. Un vehículo ingresado manualmente sin InfoAuto debe poder seguir el flujo de Mercantil.
 3. Durante la consulta mostrar las tarjetas de Mercantil Andina y Sancor Seguros como pendientes, sin prometer que el PAS tiene convenio. Al recibir la respuesta, agrupar los planes por proveedor y conservar la selección y el orden vigentes de ERP-104. Evitar mostrar el identificador técnico de Sancor.
 4. Si falta convenio, mostrar «Compañía no habilitada». Si falta un dato, indicar cuál y permitir volver al formulario. Si la API solo indica «vehículo no encontrado», no atribuirlo a la falta de InfoAuto sin comprobar el dato enviado. Distinguir falta de respuesta, indisponibilidad y error general. Conservar los planes válidos de la otra compañía. Si ninguna cotiza, mantener el estado vacío y el reintento explícito de ERP-104.
@@ -81,7 +83,7 @@ El handler consulta PostgREST con el JWT del PAS, filtra por su UUID y convenios
 
 Antes de desplegar, verificar las asignaciones de Mercantil para cada PAS. La ausencia de convenio lo deja sin ofertas de esa compañía. Para proteger PA-4, R-2 propone `SANCOR_CUOTA_VERIFICADA=false` por defecto. Con ese valor se omite la consulta de Sancor. Autorizar el cambio solo tras conciliar conceptos, impuestos, moneda, período, localidad y riesgo. Los tests habilitan el canal únicamente con datos sintéticos. Un plan anual sin cuota mensual válida se descarta. Resolver el origen autorizado de `conductor.dni` antes de usar el formulario actual, que no lo envía. El contrato actual también requiere fecha de nacimiento si se incluye conductor.
 
-R-3 propone aceptar en Automotor `conductor: { dni }` y conservar la compatibilidad de los pedidos actuales con fecha. Sin DNI, omitir el objeto entero. La acción de servidor revalida y arma una lista explícita de campos. El handler sigue rechazando propiedades desconocidas y datos inválidos. Mantener la fecha obligatoria en Hogar. Si se aprueba, registrar la enmienda a ADR-007 al implementar.
+R-3 acepta en Automotor `conductor: { dni }` y conservar la compatibilidad de los pedidos actuales con fecha. Sin DNI, omitir el objeto entero. La acción de servidor revalida y arma una lista explícita de campos. El handler sigue rechazando propiedades desconocidas y datos inválidos. Mantener la fecha obligatoria en Hogar. Registrar la enmienda a ADR-007 al implementar.
 
 ## 5. Reglas de negocio
 
@@ -132,8 +134,8 @@ PA-3. En R-2 se propone usar el campo canónico `error` con «compañía no habi
 
 - PA-4. Mercantil solicita un mes de vigencia y usa `desglose.total.premio`. La [prueba de Sancor](../../integraciones/sancor-automotor-conexion-medida.md) distingue cuota mensual y prima de la vigencia anual. ¿Incluyen los mismos conceptos e impuestos? Verificar antes de comparar. Si falta la cuota mensual, impedir que el fallback a `premium` anual o cero se muestre como precio mensual. Acordar cualquier cambio de contrato o UI por separado.
 
-- PA-6. Se recomienda pedir solo DNI en Automotor porque el adaptador de Sancor no usa la fecha. Mantener el contrato actual pidiendo ambos datos evita modificar ADR-007, pero recopila un dato adicional. Reutilizar automáticamente el documento del cliente confundiría dos roles que pueden corresponder a personas distintas.
-- PA-7. Confirmar la excepción de diseño para los estados sin frame o completar Figma antes de implementar. Confirmar también los criterios adicionales CA-4 a CA-8 en ERP-342.
+- PA-6 resuelta. Se acordó pedir solo DNI en Automotor porque el adaptador de Sancor no usa la fecha. Mantener el contrato actual pidiendo ambos datos evita modificar ADR-007, pero recopila un dato adicional. Reutilizar automáticamente el documento del cliente confundiría dos roles que pueden corresponder a personas distintas.
+- PA-7. Los 28 frames de R-3 están creados. Falta la aprobación de la cobertura visual y del plan antes de implementar. La aprobación de la spec incluye CA-4 a CA-8.
 
 ## 11. Historial de cambios
 
@@ -150,3 +152,5 @@ PA-3. En R-2 se propone usar el campo canónico `error` con «compañía no habi
 2026-12-20 · R-2 local en revisión. La activación real, la prueba conjunta y la adaptación de interfaz siguen pendientes.
 
 2026-12-22 · Ampliación propuesta para R-3 tras integrar #125. Sin cambios en la aprobación de R-1 y R-2.
+
+2026-12-22 · Yaco Recroa aprobó la ampliación de la spec de R-3 en el chat. El DNI opcional se solicita por separado. No se presupone que el cliente conduzca. La aprobación del plan y de los frames se registra por separado.
