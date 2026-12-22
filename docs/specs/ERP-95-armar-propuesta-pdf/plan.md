@@ -176,14 +176,14 @@ La B es grande. No se divide por tamaño, porque un PDF que no se guarda o no se
   - **Cubre:** RN-7, RN-18, CA-10, CA-21, CA-22.
   - **Verificación:** `./scripts/verify.sh db`. Acepta una `p_cotizada_en` de hace 3 días. Guarda firma y suma, y NULL cuando faltan. Rechaza firma que no es texto, y suma 0 o que no es número. Los dos casos `caducada` del test actual cambian por decisión del 2026-12-19, y el PR los marca como test existente modificado. Prueba manual con dos `psql` del reemplazo concurrente y del borrado concurrente.
 
-- [ ] **T-7. Dependencia `@react-pdf/renderer`**
+- [x] **T-7. Dependencia `@react-pdf/renderer`**
   - **Qué:** `npm install @react-pdf/renderer@4.9.2` en `front/`. Antes de instalar, revisar de nuevo con `npm view` versión, fecha y licencia, y anotarlo en el PR.
   - **Archivos:** `front/package.json`, `front/package-lock.json`.
   - **Depende de:** ninguna.
   - **Cubre:** decisión «Librería» de la spec, sección 4, «Decisiones técnicas».
   - **Verificación:** `npm ci` limpio, `npm audit --audit-level=high` sin hallazgos nuevos, `npm run build` sin cambiar `next.config.ts`.
 
-- [ ] **T-8. Plantilla A4 de la propuesta**
+- [x] **T-8. Plantilla A4 de la propuesta**
   - **Qué:** `propuesta-pdf.tsx` con `import "server-only"`. Recibe `ResumenPropuesta`, el nombre del PAS y la fecha de generación, y devuelve el `Uint8Array` con `renderToBuffer`. Separa el armado de textos y filas, una función pura `modeloDelPdf`, del dibujo. Fechas con `es-AR` y `America/Argentina/Buenos_Aires` (SUP-3). Helvetica (SUP-8). Encabezado con el logo de HOM. Lee `front/public/hom-logo.png` con `readFile(join(process.cwd(), "public", "hom-logo.png"))` en la primera generación, lo guarda en memoria del proceso y lo pasa a `<Image>` como `{ data, format: "png" }` (spec 4, «Logo del PDF»). Si la lectura falla, lanza y la acción responde `error`.
   - **Archivos:** `front/src/lib/cotizar/propuesta-pdf.tsx` (nuevo), `propuesta-pdf.test.tsx` (nuevo).
   - **Depende de:** T-7, T-18, spec PA-9.
@@ -191,28 +191,28 @@ La B es grande. No se divide por tamaño, porque un PDF que no se guarda o no se
   - **Cubre:** RN-6, RN-9, RN-14, RN-17, CA-5, CA-20.
   - **Verificación:** tests de `modeloDelPdf` con y sin comentario, con una y tres opciones, rótulos, fecha a las 23:30 UTC que en Buenos Aires es otro día, leyenda exacta, suma estimada por fila, «No informada» sin suma, y ausencia de comisión, descuento y condiciones. Prueba de humo: el buffer empieza con `%PDF-`, tiene un `/MediaBox` de 595,28 × 841,89 y un objeto `/Subtype /Image`, el logo. El `/MediaBox` se compara con una expresión regular, porque react-pdf 4.9.2 escribe `[0 0 595.280029 841.890015]` (medido en el prototipo de la spec). Si el texto de la página queda comprimido y no se puede leer en el test, el contenido se cubre con `modeloDelPdf` y se adjunta al PR una captura de C1 y C2 generados.
 
-- [ ] **T-9. Repositorio de propuestas**
+- [x] **T-9. Repositorio de propuestas**
   - **Qué:** interfaz `PropuestasRepo` y `PropuestasRepoSupabase`, con `import "server-only"`, como `clientes.supabase.ts`. `guardar` sube con `upsert: false`, llama a `rpc("registrar_propuesta")`, borra el archivo si el RPC falla y registra `propuesta.pdf_huerfano` si el borrado falla. `urlDelPdf` lee `pdf_path` por RLS y firma 60 segundos (SUP-2).
   - **Archivos:** `front/src/lib/cotizar/propuestas.ts` (nuevo), `propuestas.supabase.ts` (nuevo), `propuestas.supabase.test.ts` (nuevo).
   - **Depende de:** T-4, T-5.
   - **Cubre:** CA-4, CA-6, CA-17.
   - **Verificación:** tests con un cliente de Supabase simulado. Orden subida y luego RPC. Borrado tras un RPC fallido. Log sin datos del cliente cuando el borrado también falla. `null` para una propuesta que no se lee. URL pedida con 60 segundos. `rg "@supabase" front/src/lib/cotizar` solo encuentra los archivos `*.supabase.ts`.
 
-- [ ] **T-10. Server Action `generarPropuestaAccion`**
+- [x] **T-10. Server Action `generarPropuestaAccion`**
   - **Qué:** el contrato de la spec 4.4. Valida sesión y rol, lee la entrada con `leerEntradaPropuesta`, valida el vehículo con `vehiculoDesdeEntrada`, relee el cliente existente con `ClientesRepoSupabase.obtenerCliente`, lee el nombre del PAS con `UsuarioRepoSupabase.porId`, crea `id` y, si falta, `cotizacionId`. Consulta de nuevo al hub con el cliente y el vehículo, compara los planes elegidos con los nuevos y, si alguno cambió, responde `{ tipo: "cambiaron", planes, cambios }` sin armar nada (spec 4.4, RN-7, PA-7). Sin cambios, usa la hora de la consulta nueva como `consultadaEn`, arma el PDF y llama a `guardar`. Cualquier error de la función o del hub se traduce a `{ tipo: "error" }`, con un log sin datos personales. Valida la forma, sin verificar firma (spec PA-3, PA-7).
   - **Archivos:** `front/src/lib/cotizar/propuestas.acciones.ts` (nuevo), `propuestas.acciones.test.ts` (nuevo).
   - **Depende de:** T-6, T-8, T-9.
   - **Cubre:** RN-1, RN-3, RN-5, RN-7, RN-10, RN-12, CA-4, CA-9, CA-10, CA-16, CA-20.
   - **Verificación:** tests con repos dobles, como `cotizador.acciones.test.ts`. Sin sesión o con rol de red, lanza. Entrada inválida, plan estimado o prima 0 responden `error` sin llamar a `guardar`. Un precio distinto, un plan que ya no viene o uno con error o estimado en la consulta nueva responden `cambiaron` con el antes y el ahora, sin armar el PDF ni llamar a `guardar`. Un hub que no responde da `error`. Sin cambios, `guardar` recibe la hora de la consulta nueva. Un cliente existente usa los datos leídos de la base y no los del navegador. Un cliente que no se lee responde `error`. Un fallo al armar el PDF, como el logo ilegible, responde `error` sin llamar a `guardar`. Sin `cotizacionId` crea uno y con él lo reusa. Los tests usan un hub doble. Ningún test llama al hub real. Para SUP-15, `npm run build` y búsqueda de `public/hom-logo.png` en los `.nft.json` de `.next/server` de la ruta `/cotizar/propuesta`. Si no aparece, se para y se consulta, porque la salida toca `next.config.ts`.
 
-- [ ] **T-11. Ruta «Ver PDF»**
+- [x] **T-11. Ruta «Ver PDF»**
   - **Qué:** Route Handler `GET` en `/propuestas/[id]/pdf`. `verifySession`, rol PAS, `id` con forma de uuid, `urlDelPdf` y `redirect` 302. 404 en cualquier otro caso.
   - **Archivos:** `front/src/app/(app)/propuestas/[id]/pdf/route.ts` (nuevo), `route.test.ts` (nuevo).
   - **Depende de:** T-9.
   - **Cubre:** CA-8, CA-17.
   - **Verificación:** tests con repo doble. Propia redirige a la URL firmada. Ajena, inexistente o con id inválido responde 404. Rol de red responde 404. `./scripts/verify.sh db` sigue cubriendo la lectura ajena por RLS (T-2 y T-3).
 
-- [ ] **T-14. Propuesta generada**
+- [x] **T-14. Propuesta generada**
   - **Qué:** ruta `/cotizar/propuesta/generada` con `verifySession` y rol PAS. Vista pura `VistaPropuestaGenerada` con los textos de B1 y contenedor que lee `estado.propuesta`. Sin propuesta en el estado vuelve a `/cotizar/propuesta`. «Ver PDF» es un enlace a `/propuestas/<id>/pdf` con `target="_blank"` y `rel="noopener"`. «Enviar a <cliente>» se muestra deshabilitado (spec PA-4). «Volver al inicio» enlaza a `inicioDelRol("pas")`.
   - **Archivos:** `front/src/components/cotizar/propuesta-generada.tsx` (nuevo), `propuesta-generada.test.tsx` (nuevo), `front/src/app/(app)/cotizar/propuesta/generada/page.tsx` (nuevo), `page.test.tsx` (nuevo).
   - **Depende de:** T-6, T-11.
@@ -220,7 +220,7 @@ La B es grande. No se divide por tamaño, porque un PDF que no se guarda o no se
   - **Cubre:** CA-8, CA-19.
   - **Verificación:** tests de la vista con el nombre del cliente en el subtítulo y en el botón, el enlace de «Ver PDF» con el id, «Volver al inicio» a `/pendientes`, y «Enviar a <cliente>» deshabilitado. Test de la página por rol, como `front/src/app/(app)/cotizar/propuesta/page.test.tsx`.
 
-- [ ] **T-19. Generar desde el resumen**
+- [x] **T-19. Generar desde el resumen**
   - **Qué:** habilita «Generar PDF» y suma A4, A5 y A6 a `VistaResumenPropuesta` y su contenedor. Guarda la promesa en curso para no llamar dos veces, llama a `generarPropuestaAccion`, despacha `propuestaGenerada` y navega a `/cotizar/propuesta/generada`. `cambiaron` reemplaza `resultado` y `seleccion` con los precios nuevos y pasa a A6. `error` o un rechazo de la promesa pasan a A5.
   - **Archivos:** `front/src/components/cotizar/resumen-propuesta.tsx`, `resumen-propuesta.test.tsx`.
   - **Depende de:** T-10, T-13, T-14, spec PA-9.
@@ -228,12 +228,12 @@ La B es grande. No se divide por tamaño, porque un PDF que no se guarda o no se
   - **Cubre:** CA-4, CA-6, CA-7, CA-10, CA-19, RN-7, RN-15.
   - **Verificación:** un caso por estado. A4 con «Generando PDF…» y los enlaces y el campo deshabilitados. A5 con el aviso y «Reintentar». A6 con el aviso, el antes y el ahora de cada plan, la selección nueva y «Generar PDF» habilitado. En A3 el botón sigue deshabilitado. La función de generar, probada aparte del componente, llama una sola vez a la acción con dos toques seguidos y traduce cada respuesta a su estado.
 
-- [ ] **T-20. E2E de la generación**
-  - **Qué:** suma a `cotizar-propuesta.spec.ts` «Generar PDF», B1, «Ver PDF» y precios que cambian entre dos consultas. Necesita el hub falso de ERP-330 T-12. Sin él, el recorrido queda en los tests de T-10, T-14 y T-19, y en una corrida opcional contra apidev con tu autorización.
-  - **Archivos:** `front/e2e/cotizar-propuesta.spec.ts`.
+- [x] **T-20. E2E de la generación**
+  - **Qué:** suma a `cotizar-propuesta.spec.ts` «Generar PDF», B1, «Ver PDF» y precios que cambian entre dos consultas. Usa un servidor falso nuevo, aprobado por Yaco el 2026-12-22, que responde precios y catálogo de prueba y reenvía el resto a Supabase local. Es el modo por defecto de Playwright. Con `E2E_MERCANTIL_REAL=1` se usan las Edge Functions reales, y las pruebas de generación se saltean.
+  - **Archivos:** `front/e2e/cotizar-propuesta.spec.ts`, `front/e2e/support/servidor-falso.mjs` (nuevo), `front/e2e/support/datos.ts`, `front/playwright.config.ts`.
   - **Depende de:** T-11, T-14, T-16, T-19.
   - **Cubre:** CA-4, CA-8, CA-10, CA-19.
-  - **Verificación:** `cd front && npm run e2e -- cotizar-propuesta.spec.ts` pasa en los dos proyectos. Lo que quede sin hub falso va a «Qué NO se verificó».
+  - **Verificación:** `cd front && npm run e2e -- cotizar-propuesta.spec.ts` pasa en los dos proyectos.
 
 ## 5. Trazabilidad con la spec
 
@@ -276,7 +276,7 @@ CA-18 se retiró de la spec el 2026-12-18 (PA-1, logo fijo de HOM).
 | Un PAS registra precios inventados con forma válida (spec PA-3) | Límite aceptado por Yaco. La acción compara con el hub antes de generar y la función rechaza forma inválida. Una llamada directa a la función con precios inventados sigue posible hasta que exista la firma (PA-7). Se declara en el PR |
 | `@react-pdf/renderer` suma peso al servidor o una vulnerabilidad | `npm audit` en T-7. Next ya la deja fuera del bundle. Se revisa el tiempo de `npm run build` antes y después |
 | El hub tarda o no responde en la consulta nueva | La acción responde `error` y no genera. Rige el tiempo de espera del hub, hoy 25 s para Automotor |
-| No hay hub falso y el E2E no llega al resumen | Contenido y estados en tests de vista (T-12, T-14, T-19), lógica en tests de la acción (T-10) y de la base (T-4). Se declara en el PR |
+| El servidor falso responde distinto que el hub real | Los contratos se validan en `hub.http.ts` y sus tests. Una corrida contra apidev necesita autorización y se declara en el PR si no se hizo |
 | Entre la A y la B, el PAS ve «Generar PDF» deshabilitado | Reemplaza a la provisoria, que hoy tampoco avanza. Se declara en el PR de la A |
 | La B junta base, dependencia y pantallas y es difícil de revisar | Commits por tarea en el orden del plan y mapa de lectura en el PR |
 
@@ -304,3 +304,5 @@ CA-18 se retiró de la spec el 2026-12-18 (PA-1, logo fijo de HOM).
 | 2026-12-22 | Plan | Yaco aprobó reagrupar lo que falta en dos rebanadas verticales, A y B, en lugar de la 2b, 3, 4 y 5, que cortaban por capa. T-18 queda en la A y T-17 en la B. T-19 y T-20 son nuevas y toman de T-12, T-13 y T-16 lo que depende de generar |
 | 2026-12-22 | T-12, T-13, T-15, T-16 | Frames aprobados por Yaco. Pantalla del resumen, su ruta y sus tests, y retiro de la provisoria. Los textos del cliente, el vehículo, la suma y las fechas quedan en `propuesta.ts` para que el PDF use los mismos. E2E: 6 de 6 en escritorio y mobile, con un hub falso temporal delante de Supabase local. La pantalla se comparó con A1 y A3 por captura. Sin commit ni PR |
 | 2026-12-22 | A | Se suma la columna de resultado para el usuario y se justifican las rebanadas 1 y 2, según la guía nueva de `main`. El riesgo de la A pasa a nivel 3 |
+| 2026-12-22 | T-7 a T-11, T-14, T-17, T-19, T-20 | Rebanada B implementada en la rama `erp-95-propuesta-pdf`. Servidor falso nuevo para el E2E, aprobado por Yaco. SUP-15 medido con `next build` y `next start`. Con dos sesiones de `psql`, el borrado concurrente ya no deja una propuesta sin archivo |
+| 2026-12-22 | B | `interrogate` con dos revisores sobre el diff final. Ocho hallazgos distintos, todos reproducidos y corregidos con su test: comentario de muchos renglones encimado en el PDF, segundo pedido distinto que recibía la respuesta del primero, dos «Generada» si se perdía la respuesta, signos y letras perdidos en el PDF, guion agregado en enlaces, plan equivocado con la cobertura repetida, archivo sin borrar si se perdía la respuesta de la subida y `E2E_MERCANTIL_REAL=0` que activaba Mercantil |
