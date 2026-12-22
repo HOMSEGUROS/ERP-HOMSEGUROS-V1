@@ -1,11 +1,12 @@
 // Modelo puro de la propuesta (spec ERP-95, 4.3): qué se le muestra al cliente, cómo se rotulan las
 // opciones y cómo se lee, en el servidor, lo que mandó el navegador. Sin React, sin base y sin red.
 
-import { planesElegidos, posicionDestacada, redondearPrima } from "./comparacion";
+import { fechaHoyArgentina, formatFecha } from "../pendientes/format";
+import { planesElegidos, posicionDestacada } from "./comparacion";
 import type { ClienteCotizacion, EstadoCotizacion } from "./estado";
 import type { PlanCotizado } from "./hub";
-import { nombreCompania } from "./resultado";
-import type { VehiculoCotizacion } from "./vehiculo";
+import { nombreCompania, redondearPrima } from "./resultado";
+import { formatearSumaAsegurada, NOMBRE_USO, type VehiculoCotizacion } from "./vehiculo";
 
 // Tope del comentario del PAS (RN-16, SUP-1).
 export const MAX_COMENTARIO = 500;
@@ -23,6 +24,9 @@ export interface OpcionPropuesta {
   prima: number;
   moneda: PlanCotizado["moneda"];
   rotulo: Rotulo;
+  // Valor de referencia del vehículo, igual en todas las opciones: no lo informó la compañía (RN-18).
+  // null se muestra como «No informada».
+  sumaEstimada: number | null;
 }
 
 export interface ResumenPropuesta {
@@ -63,6 +67,7 @@ export function rotulos(opciones: readonly { prima: number }[]): Rotulo[] {
 
 export function opcionesDePlanes(
   planes: readonly Pick<PlanCotizado, "proveedorId" | "cobertura" | "prima" | "moneda">[],
+  sumaEstimada: number | null,
 ): OpcionPropuesta[] {
   const marcas = rotulos(planes);
   const opciones = planes.map(
@@ -73,6 +78,7 @@ export function opcionesDePlanes(
       prima: redondearPrima(p.prima),
       moneda: p.moneda,
       rotulo: marcas[i],
+      sumaEstimada,
     }),
   );
   const destacada = opciones.findIndex((o) => o.rotulo === "destacada");
@@ -103,11 +109,49 @@ export function resumenDePropuesta(
       ramo: "automotor",
       cliente,
       vehiculo,
-      opciones: opcionesDePlanes(elegidos),
+      opciones: opcionesDePlanes(elegidos, vehiculo.sumaAsegurada ?? null),
       cotizadaEn: consultadaEn,
       comentario: comentario.comentario,
     },
   };
+}
+
+// Textos del resumen. El PDF usa los mismos, así el PAS revisa lo que después lee el cliente.
+
+export const TEXTO_ROTULO: Record<Rotulo, string> = { destacada: "Opción destacada", alternativa: "Alternativa" };
+
+// «DNI 30.123.456». Solo el DNI lleva puntos; un CUIT u otro documento se muestra como se cargó.
+export function textoDocumento({ tipoDocumento, numeroDocumento }: ClienteCotizacion): string {
+  const conPuntos = tipoDocumento === "DNI" && /^\d+$/.test(numeroDocumento);
+  return `${tipoDocumento} ${conPuntos ? numeroDocumento.replace(/\B(?=(\d{3})+$)/g, ".") : numeroDocumento}`;
+}
+
+// «Volkswagen Gol Trend 1.6 · 2019». El vehículo trae `nombre` si salió del catálogo, o marca y modelo si no.
+export function textoVehiculo({ nombre, marca, modelo, anio }: VehiculoCotizacion): string {
+  return [nombre ?? [marca, modelo].filter(Boolean).join(" "), anio].filter(Boolean).join(" · ");
+}
+
+export function textoUsoYLugar({ uso, codigoPostal, localidad }: VehiculoCotizacion): string {
+  return `Uso ${NOMBRE_USO[uso].toLowerCase()} · CP ${codigoPostal}, ${localidad}`;
+}
+
+// Sin valor de referencia no se inventa uno (RN-18).
+export function textoSumaEstimada(suma: number | null): string {
+  return suma === null ? "No informada" : formatearSumaAsegurada(suma);
+}
+
+// Hora y fecha de Argentina, sin depender de la zona del dispositivo ni del servidor (SUP-3).
+export function textoHora(ms: number): string {
+  return new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(ms);
+}
+
+export function textoFecha(ms: number): string {
+  return formatFecha(fechaHoyArgentina(new Date(ms)));
 }
 
 // Lo que la Server Action recibe del navegador, ya revisado. El vehículo se valida aparte, con
