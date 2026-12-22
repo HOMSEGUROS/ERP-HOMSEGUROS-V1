@@ -234,3 +234,13 @@ prueba("fallo de Mercantil preserva Sancor y el doble fallo no inventa precios",
   assertEquals(ambos.length, 2);
   for (const p of ambos) assertEquals(!!p.error && p.estimado && p.prima === 0, true);
 });
+
+prueba("ambas compañías cotizan con el convenio sin códigos globales", async (t) => {
+  Deno.env.delete("MERCANTIL_PRODUCTOR_ID");
+  Deno.env.delete("SANCOR_PROD_PRODUCER_CODE");
+  Deno.env.delete("SANCOR_UPPER_PRODUCER_CODE");
+  const respuesta = await cotizar("a");
+  assertEquals(respuesta.status, 200);
+  assertEquals(t.mercantil, [11111]);
+  assertEquals(t.sancor, [[333333, 555555]]);
+});

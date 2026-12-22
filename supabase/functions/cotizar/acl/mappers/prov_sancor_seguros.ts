@@ -24,13 +24,16 @@ const ERROR = {
   sinRespuesta: "sin respuesta del proveedor",
 } as const;
 
+interface ConvenioSancor {
+  readonly productorId: number;
+  readonly organizadorId: number;
+}
+
 interface ConfigSancor {
   clientId: string;
   username: string;
   password: string;
   appClient: string;
-  prodProducerCode: number;
-  upperProducerCode: number;
   productCode: number;
 }
 
@@ -81,7 +84,7 @@ function leerNumero(nombre: string, defecto?: number): number | undefined {
   return n;
 }
 
-function leerConfig(prodProducerCode: number, upperProducerCode: number): ConfigSancor | "invalida" {
+function leerConfig(): ConfigSancor | "invalida" {
   const clientId = leerEnv("SANCOR_CLIENT_ID");
   const username = leerEnv("SANCOR_INTERMEDIARIO_USER");
   const password = leerEnv("SANCOR_INTERMEDIARIO_PASSWORD");
@@ -91,8 +94,6 @@ function leerConfig(prodProducerCode: number, upperProducerCode: number): Config
     !clientId ||
     !username ||
     !password ||
-    !Number.isSafeInteger(prodProducerCode) || prodProducerCode <= 0 ||
-    !Number.isSafeInteger(upperProducerCode) || upperProducerCode <= 0 ||
     productCode === undefined
   ) {
     return "invalida";
@@ -102,8 +103,6 @@ function leerConfig(prodProducerCode: number, upperProducerCode: number): Config
     username,
     password,
     appClient,
-    prodProducerCode,
-    upperProducerCode,
     productCode,
   };
 }
@@ -165,8 +164,7 @@ export class ProvSancorSegurosACL implements IProveedorACL {
 
   constructor(
     httpClient: HttpClient,
-    private readonly productor: number,
-    private readonly organizador: number,
+    private readonly convenio: ConvenioSancor,
   ) {
     this.httpClient = httpClient;
   }
@@ -191,7 +189,12 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       const dni = solicitud.conductor?.dni;
       if (!dni || !/^\d+$/.test(dni)) return errorItem(ERROR.documento);
 
-      const config = leerConfig(this.productor, this.organizador);
+      const { productorId, organizadorId } = this.convenio;
+      if (
+        !Number.isSafeInteger(productorId) || productorId <= 0 ||
+        !Number.isSafeInteger(organizadorId) || organizadorId <= 0
+      ) return errorItem(ERROR.noDisponible);
+      const config = leerConfig();
       if (config === "invalida") return errorItem(ERROR.noDisponible);
 
       const token = await this.obtenerIdToken(config, signal);
@@ -204,7 +207,7 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       );
       if (cityCode === undefined) return errorItem(ERROR.localidad);
 
-      const request = this.toProveedorRequest(solicitud, config, cityCode, dni);
+      const request = this.toProveedorRequest(solicitud, config.productCode, this.convenio, cityCode, dni);
       try {
         return await this.cotizarConToken(config, token, request, signal);
       } catch (err) {
@@ -298,7 +301,8 @@ export class ProvSancorSegurosACL implements IProveedorACL {
 
   private toProveedorRequest(
     solicitud: SolicitudCotizacion,
-    config: ConfigSancor,
+    productCode: number,
+    convenio: ConvenioSancor,
     cityCode: number,
     dni: string,
   ): unknown {
@@ -311,14 +315,14 @@ export class ProvSancorSegurosACL implements IProveedorACL {
           isJuridicPerson: false,
         },
         currencyCode: 1,
-        productCode: config.productCode,
+        productCode,
         policyPeriodStartEffectiveDate: fechaVigenciaDesde(),
         policyVigencyCode: 1,
         policyPaymentPeriodicityCode: 5,
         policyQuotas: 12,
         intermediary: {
-          prodProducerCode: config.prodProducerCode,
-          upperProducerCode: config.upperProducerCode,
+          prodProducerCode: convenio.productorId,
+          upperProducerCode: convenio.organizadorId,
         },
         zone: {
           postalCode: Number(solicitud.codigoPostal),
