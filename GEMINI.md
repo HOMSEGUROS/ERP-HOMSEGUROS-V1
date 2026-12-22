@@ -1,0 +1,1 @@
+Antes de trabajar, leé [AGENTS.md](AGENTS.md) en la raíz del repositorio y las instrucciones del subsistema afectado. Para presentar cambios o preparar un PR, seguí [Entrega](AGENTS.md#entrega) y la plantilla que indica esa sección.

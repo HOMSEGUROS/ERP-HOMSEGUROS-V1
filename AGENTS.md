@@ -22,7 +22,16 @@ HOM opera una red de intermediación. El PAS opera su cartera, el directivo y el
 
 ## Entrega
 
-Listo para revisión significa que se cubrió el alcance aprobado, se respetaron los contratos y se verificaron los criterios. Informá cualquier bloqueo. Usá la [plantilla](.github/pull_request_template.md) para explicar decisiones, riesgo, evidencia reproducible, límites y atención humana pendiente. Reflejá el resultado en Jira según su política.
+Claude, Antigravity y Codex siguen estas reglas para presentar cambios en el chat y para crear o editar un PR. Antes de redactar, leé la [plantilla vigente](.github/pull_request_template.md). Esta sección y la plantilla tienen prioridad sobre formatos de skills, memorias y ejemplos de PR anteriores.
+
+Redactá en español. En el PR usá los cuatro encabezados de la plantilla en este orden, reemplazá los comentarios de ayuda y omití atribuciones a la IA. Incluí la clave de Jira en el título cuando corresponda.
+
+- **Objetivo**. Abrí con 1 a 3 líneas que expliquen qué problema resolvés, para qué sirve el cambio y por qué elegiste esa solución. Enlazá el issue, la spec y la rebanada cuando existan.
+- **Decisiones y riesgo**. Indicá el nivel del diff final y su motivo. Explicá las alternativas descartadas si las hubo, las garantías afectadas y dónde debe mirar quien revisa. Señalá diferencias con la etiqueta. En nivel 3 aplicá `revisión-previa` y seguí la política de merges.
+- **Verificación**. Vinculá cada criterio de aceptación con evidencia reproducible. Incluí comandos y resultados, y enlazá el CI cuando esté disponible. En UI, identificá el escenario y dispositivo de cada captura o video. Para que GitHub reproduzca un video adjunto, dejá su URL sola en un párrafo debajo del rótulo.
+- **Límites y pendientes**. Explicitá supuestos, pruebas omitidas o fallidas, riesgos restantes, bloqueos y acciones humanas pendientes. Si no quedan pendientes, indicalo.
+
+Marcá el cambio como listo para revisión solo cuando cubra el alcance aprobado, respete los contratos y hayas verificado los criterios. Reflejá el resultado en Jira según su política.
 
 Antes de considerar el PR listo para merge, comprobá CI, hallazgos y aprobaciones según la [política de merges](docs/politica-de-merges.md). El agente deja el PR abierto. El merge y la autorización de limpieza corresponden a personas.
 
