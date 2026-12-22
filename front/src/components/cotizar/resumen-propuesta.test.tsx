@@ -6,11 +6,15 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
+// La acción solo corre en el servidor: acá se prueba lo que se ve.
+vi.mock("../../lib/cotizar/propuestas.acciones", () => ({ generarPropuestaAccion: vi.fn() }));
+
 import type { EstadoCotizacion } from "../../lib/cotizar/estado";
 import type { PlanCotizado, ResultadoHub } from "../../lib/cotizar/hub";
 import type { VehiculoCotizacion } from "../../lib/cotizar/vehiculo";
 import { CotizacionProvider } from "./cotizacion-provider";
-import { ResumenPropuesta } from "./resumen-propuesta";
+import { resumenDePropuesta } from "../../lib/cotizar/propuesta";
+import { ResumenPropuesta, VistaResumenPropuesta, type FaseGeneracion } from "./resumen-propuesta";
 
 const CLIENTE = { id: "c1", nombre: "María Fernández", tipoDocumento: "DNI", numeroDocumento: "30123456" };
 const VEHICULO: VehiculoCotizacion = {
@@ -120,8 +124,9 @@ describe("resumen de propuesta, comentario vacío (A1, CA-1)", () => {
     expect(h).not.toContain("aria-invalid");
   });
 
-  it("«Generar PDF» se ve deshabilitado hasta la rebanada B", () => {
-    expect(h.match(BOTON)?.[0]).toContain("disabled");
+  it("«Generar PDF» se puede tocar y no hay ningún aviso", () => {
+    expect(h.match(BOTON)?.[0]).not.toContain('disabled=""');
+    expect(h).not.toContain('role="alert"');
   });
 
   it("no muestra comisión, descuento ni un límite de vigencia (RN-6, RN-7)", () => {
@@ -163,7 +168,7 @@ describe("comentario escrito (A2) y demasiado largo (A3, CA-11)", () => {
     expect(h).toContain("501/500");
     expect(h).toContain("x".repeat(501));
     expect(h).toContain("$ 45.300 / mes");
-    expect(h.match(BOTON)?.[0]).toContain("disabled");
+    expect(h.match(BOTON)?.[0]).toContain('disabled=""');
   });
 });
 
@@ -177,5 +182,59 @@ describe("sin nada para resumir vuelve a la comparación (CA-2)", () => {
     ["sin cliente", { cliente: null }],
   ])("%s", (_caso, cambio) => {
     expect(html(cambio)).toBe("");
+  });
+});
+
+describe("generación (A4 a A6)", () => {
+  const vista = (fase: FaseGeneracion, comentario = "Hola") => {
+    const r = resumenDePropuesta({ cliente: CLIENTE, vehiculo: VEHICULO, resultado: RESULTADO, seleccion: DOS, consultadaEn: 0 });
+    if (!r.ok) throw new Error(r.motivo);
+    return renderToStaticMarkup(
+      <VistaResumenPropuesta
+        resumen={r.resumen}
+        comentario={comentario}
+        nombrePas="Juan Pérez"
+        fecha="17/12/2026"
+        fase={fase}
+        onComentario={() => {}}
+        onGenerar={() => {}}
+      />,
+    );
+  };
+
+  it("mientras genera no se puede tocar ni editar nada (A4, CA-7)", () => {
+    const h = vista({ tipo: "generando" });
+    expect(h).toMatch(/<button[^>]*disabled=""[^>]*>Generando PDF…<\/button>/);
+    expect(h).toMatch(/<textarea[^>]*disabled=""/);
+    // Los tres enlaces siguen a la vista, sin destino.
+    expect(h.match(/<span role="link" aria-disabled="true"/g)).toHaveLength(3);
+    expect(h).toContain("‹ Volver a elegir");
+    expect(h).not.toContain("href=");
+  });
+
+  it("si falla avisa, conserva el comentario y ofrece reintentar (A5, CA-6)", () => {
+    const h = vista({ tipo: "error" });
+    expect(h).toMatch(/role="alert"[^>]*>.*No pudimos generar el PDF\. No se guardó ninguna propuesta\./);
+    expect(h).toMatch(/<button[^>]*>Reintentar<\/button>/);
+    expect(h).not.toContain('disabled=""');
+    expect(h).toMatch(/<textarea[^>]*>Hola<\/textarea>/);
+  });
+
+  it("con un comentario demasiado largo tampoco se puede reintentar", () => {
+    expect(vista({ tipo: "error" }, "x".repeat(501))).toMatch(/<button[^>]*disabled=""[^>]*>Reintentar/);
+  });
+
+  it("si cambiaron los precios dice qué cambió y se puede generar (A6, CA-10)", () => {
+    const h = vista({
+      tipo: "cambiaron",
+      cambios: [
+        { proveedorId: "prov_sancor_seguros", cobertura: "Terceros", antes: { prima: 45300, moneda: "ARS" }, ahora: { prima: 47100, moneda: "ARS" } },
+        { proveedorId: "prov_mercantil_andina", cobertura: "Todo riesgo", antes: { prima: 90000, moneda: "ARS" } },
+      ],
+    });
+    expect(h).toContain("Los precios cambiaron. Revisalos y volvé a generar el PDF.");
+    expect(h).toContain("Sancor Seguros · Terceros: antes $\u00a045.300, ahora $\u00a047.100");
+    expect(h).toContain("Mercantil Andina · Todo riesgo: ya no está disponible");
+    expect(h.match(BOTON)?.[0]).not.toContain('disabled=""');
   });
 });
