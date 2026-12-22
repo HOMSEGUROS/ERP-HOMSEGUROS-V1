@@ -8,8 +8,15 @@ import {
   opcionesDePlanes,
   resumenDePropuesta,
   rotulos,
+  textoDocumento,
+  textoFecha,
+  textoHora,
+  textoSumaEstimada,
+  textoUsoYLugar,
+  textoVehiculo,
   validarComentario,
 } from "./propuesta";
+import { formatearPrima } from "./resultado";
 import type { VehiculoCotizacion } from "./vehiculo";
 
 const MERCANTIL = "prov_mercantil_andina";
@@ -86,7 +93,7 @@ describe("rotulos", () => {
 
 describe("opcionesDePlanes", () => {
   it("pone la destacada primero y deja el resto en el orden de la respuesta", () => {
-    const o = opcionesDePlanes([plan({ prima: 30, cobertura: "A" }), plan({ prima: 10, cobertura: "B" }), plan({ prima: 20, cobertura: "C" })]);
+    const o = opcionesDePlanes([plan({ prima: 30, cobertura: "A" }), plan({ prima: 10, cobertura: "B" }), plan({ prima: 20, cobertura: "C" })], null);
     expect(o.map((x) => [x.cobertura, x.rotulo])).toEqual([
       ["B", "destacada"],
       ["A", "alternativa"],
@@ -94,9 +101,20 @@ describe("opcionesDePlanes", () => {
     ]);
   });
   it("redondea la prima y trae el nombre de la compañía", () => {
-    const [o] = opcionesDePlanes([plan({ prima: 21480.456 })]);
+    const [o] = opcionesDePlanes([plan({ prima: 21480.456 })], null);
     expect(o.prima).toBe(21480.46);
     expect(o.compania).toBe("Mercantil Andina");
+  });
+  it("con Sancor y Mercantil juntos, cada opción lleva su nombre y la misma suma estimada", () => {
+    const o = opcionesDePlanes([plan({ prima: 30 }), plan({ prima: 10, proveedorId: "prov_sancor_seguros" })], 7524000);
+    expect(o.map((x) => [x.compania, x.sumaEstimada])).toEqual([
+      ["Sancor Seguros", 7524000],
+      ["Mercantil Andina", 7524000],
+    ]);
+  });
+  it.each([100.005, 1.005, 21480.456, 99.995, 10.004])("guarda el mismo precio que mostró la comparación: %s", (prima) => {
+    const [o] = opcionesDePlanes([plan({ prima })], null);
+    expect(formatearPrima(o.prima, o.moneda)).toBe(formatearPrima(prima, "ARS"));
   });
 });
 
@@ -115,6 +133,11 @@ describe("resumenDePropuesta", () => {
       ["Responsabilidad civil", 25000, "alternativa"],
     ]);
     expect(r?.comentario).toBeNull();
+  });
+  it("la suma estimada es el valor de referencia del vehículo, y null si no lo trae (RN-18)", () => {
+    const conSuma = resumen({ vehiculo: { ...VEHICULO, sumaAsegurada: 7524000 } });
+    expect(conSuma?.opciones.map((o) => o.sumaEstimada)).toEqual([7524000, 7524000, 7524000]);
+    expect(resumen()?.opciones.map((o) => o.sumaEstimada)).toEqual([null, null, null]);
   });
   it("incluye solo los planes elegidos", () => {
     const r = resumen({ seleccion: [`${MERCANTIL}:2`] });
@@ -150,6 +173,35 @@ describe("resumenDePropuesta", () => {
       ok: false,
       motivo: "comentario_largo",
     });
+  });
+});
+
+describe("textos del resumen y del PDF", () => {
+  it.each([
+    ["DNI", "30123456", "DNI 30.123.456"],
+    ["DNI", "5123456", "DNI 5.123.456"],
+    ["CUIT", "20301234569", "CUIT 20301234569"],
+    ["PAS", "AAB123456", "PAS AAB123456"],
+  ])("documento %s %s", (tipoDocumento, numeroDocumento, esperado) => {
+    expect(textoDocumento({ nombre: "X", tipoDocumento, numeroDocumento })).toBe(esperado);
+  });
+  it("vehículo del catálogo, con marca y modelo, y sin ninguno", () => {
+    expect(textoVehiculo({ ...VEHICULO, nombre: "Volkswagen Gol Trend 1.6", anio: 2019 })).toBe("Volkswagen Gol Trend 1.6 · 2019");
+    expect(textoVehiculo({ ...VEHICULO, marca: "Chevrolet", modelo: "Onix", anio: 2021 })).toBe("Chevrolet Onix · 2021");
+    expect(textoVehiculo({ ...VEHICULO, anio: 2020 })).toBe("2020");
+  });
+  it("uso y lugar", () => {
+    expect(textoUsoYLugar({ ...VEHICULO, uso: "comercial" })).toBe("Uso comercial · CP 1425, Tandil");
+  });
+  it("suma estimada con y sin valor", () => {
+    expect(textoSumaEstimada(7524000)).toBe("$ 7.524.000");
+    expect(textoSumaEstimada(null)).toBe("No informada");
+  });
+  it("hora y fecha son las de Argentina: 02:05 UTC del 19 es el 18 a las 23:05", () => {
+    const ms = Date.UTC(2026, 11, 19, 2, 5);
+    expect(textoHora(ms)).toBe("23:05");
+    expect(textoFecha(ms)).toBe("18/12/2026");
+    expect(textoHora(Date.UTC(2026, 11, 19, 3, 0))).toBe("00:00");
   });
 });
 

@@ -56,7 +56,7 @@ describe("paridad de la destacada con registrar_propuesta", () => {
   });
 
   it.each(CASOS)("opcionesDePlanes marca una sola, la misma que la base: $nombre", ({ primas, destacada: esperada }) => {
-    const opciones = opcionesDePlanes(primas.map(plan));
+    const opciones = opcionesDePlanes(primas.map(plan), null);
     expect(opciones.filter((o) => o.rotulo === "destacada")).toHaveLength(1);
     expect(opciones[0].rotulo).toBe("destacada");
     expect(opciones[0].cobertura).toBe(`Plan ${esperada}`);
