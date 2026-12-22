@@ -12,7 +12,7 @@ import { limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 //
 // Para grabar el video legible: agregar `E2E_SLOWMO=700 E2E_ACCIONES=1 --timeout=240000`.
 // Usa el PAS y el cliente de prueba sembrados y un vehículo de prueba; nunca datos reales.
-test.skip(!process.env.E2E_MERCANTIL_REAL, "Pega contra Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.");
+test.skip(process.env.E2E_MERCANTIL_REAL !== "1", "Pega contra Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.");
 
 // Vehículo con el que ERP-327 cotizó contra apidev. La patente no completa nada (ERP-334): el año y la
 // versión se eligen en el buscador del catálogo (ERP-333).

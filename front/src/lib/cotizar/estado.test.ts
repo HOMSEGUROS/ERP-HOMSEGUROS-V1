@@ -283,7 +283,16 @@ describe("selección y momento de la consulta (ERP-104, 4.3)", () => {
 });
 
 describe("comentario y propuesta generada (ERP-95, SUP-6, SUP-7)", () => {
-  const PROPUESTA = { id: "p1", cotizacionId: "q1", generadaEn: "2026-12-18T15:00:00.000Z", nombreArchivo: "propuesta.pdf" };
+  const PROPUESTA = {
+    id: "p1",
+    cotizacionId: "q1",
+    generadaEn: "2026-12-18T15:00:00.000Z",
+    nombreArchivo: "propuesta.pdf",
+    cliente: "Andrés Molina",
+    vehiculo: "Gol 2020",
+    cantidadOpciones: 1,
+    companiaDestacada: "Mercantil Andina",
+  };
   const base: EstadoCotizacion = { ramo: "automotor", cliente: CLIENTE, vehiculo: VEHICULO };
   const conTodo: EstadoCotizacion = { ...base, comentario: "Hola", propuesta: PROPUESTA };
 
@@ -292,7 +301,20 @@ describe("comentario y propuesta generada (ERP-95, SUP-6, SUP-7)", () => {
   });
 
   it("guardar la propuesta generada la asocia a la cotización", () => {
-    expect(reducirCotizacion(base, { tipo: "propuestaGenerada", propuesta: PROPUESTA }).propuesta).toEqual(PROPUESTA);
+    expect(reducirCotizacion(base, { tipo: "propuestaGenerada", para: CLIENTE, propuesta: PROPUESTA }).propuesta).toEqual(PROPUESTA);
+  });
+
+  it("una propuesta que llega después de elegir otro cliente no entra en la cotización nueva", () => {
+    const otra = reducirCotizacion(base, { tipo: "elegirCliente", cliente: { ...CLIENTE } });
+    expect(reducirCotizacion(otra, { tipo: "propuestaGenerada", para: CLIENTE, propuesta: PROPUESTA })).toBe(otra);
+  });
+
+  it("guardar un resultado con selección deja marcados esos planes, y sin selección ninguno (RN-7)", () => {
+    const OK: ResultadoHub = { tipo: "ok", planes: [] };
+    const conSeleccion = { ...conTodo, seleccion: ["viejo:0"] };
+    const accion = { tipo: "guardarResultado", para: VEHICULO, resultado: OK, en: 1 } as const;
+    expect(reducirCotizacion(conSeleccion, { ...accion, seleccion: ["nuevo:1"] }).seleccion).toEqual(["nuevo:1"]);
+    expect(reducirCotizacion(conSeleccion, accion)).not.toHaveProperty("seleccion");
   });
 
   it("cargar o quitar el vehículo y guardar o quitar el resultado conservan comentario y propuesta", () => {

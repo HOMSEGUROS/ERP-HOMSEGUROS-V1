@@ -51,11 +51,13 @@ export type AccionCotizacion =
   | { tipo: "quitarVehiculo" }
   // `para` es el vehículo que se consultó: si mientras tanto cambió o se quitó, la respuesta llega tarde y se ignora.
   // `en` es la hora de la respuesta: la pasa el componente para que el reductor siga puro.
-  | { tipo: "guardarResultado"; para: VehiculoCotizacion; resultado: ResultadoHub; en: number }
+  // `seleccion` deja marcados los mismos planes cuando se vuelve a consultar antes de generar el PDF (ERP-95, RN-7).
+  | { tipo: "guardarResultado"; para: VehiculoCotizacion; resultado: ResultadoHub; en: number; seleccion?: string[] }
   | { tipo: "quitarResultado" }
   | { tipo: "alternarPlan"; clave: string }
   | { tipo: "escribirComentario"; texto: string }
-  | { tipo: "propuestaGenerada"; propuesta: PropuestaGenerada }
+  // `para` es el cliente con el que se generó: si mientras tanto se eligió otro, es otra cotización y se ignora.
+  | { tipo: "propuestaGenerada"; para: ClienteCotizacion; propuesta: PropuestaGenerada }
   | { tipo: "descartar" };
 
 export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null, vehiculo: null };
@@ -93,7 +95,13 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
     case "quitarVehiculo":
       return { ...sinResultado(estado), vehiculo: null };
     case "guardarResultado":
-      return estado.vehiculo === accion.para ? { ...sinResultado(estado), resultado: accion.resultado, consultadaEn: accion.en } : estado;
+      if (estado.vehiculo !== accion.para) return estado;
+      return {
+        ...sinResultado(estado),
+        resultado: accion.resultado,
+        consultadaEn: accion.en,
+        ...(accion.seleccion === undefined ? {} : { seleccion: accion.seleccion }),
+      };
     case "quitarResultado":
       return sinResultado(estado);
     // Solo se marca un plan «Listo» del resultado actual (RN-5, RN-14). Cualquier otra clave se ignora.
@@ -108,7 +116,7 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
     case "escribirComentario":
       return { ...estado, comentario: accion.texto };
     case "propuestaGenerada":
-      return { ...estado, propuesta: accion.propuesta };
+      return estado.cliente === accion.para ? { ...estado, propuesta: accion.propuesta } : estado;
     case "descartar":
       return estadoInicial;
   }

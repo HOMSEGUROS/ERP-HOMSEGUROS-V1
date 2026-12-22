@@ -2,10 +2,10 @@
 // opciones y cómo se lee, en el servidor, lo que mandó el navegador. Sin React, sin base y sin red.
 
 import { fechaHoyArgentina, formatFecha } from "../pendientes/format";
-import { planesElegidos, posicionDestacada } from "./comparacion";
+import { esComparable, planesElegidos, posicionDestacada } from "./comparacion";
 import type { ClienteCotizacion, EstadoCotizacion } from "./estado";
 import type { PlanCotizado } from "./hub";
-import { nombreCompania, redondearPrima } from "./resultado";
+import { formatearPrima, nombreCompania, redondearPrima } from "./resultado";
 import { formatearSumaAsegurada, NOMBRE_USO, type VehiculoCotizacion } from "./vehiculo";
 
 // Tope del comentario del PAS (RN-16, SUP-1).
@@ -44,10 +44,35 @@ export interface ResumenPropuesta {
 export interface PropuestaGenerada {
   id: string;
   cotizacionId: string;
-  // ISO.
+  // ISO. La misma hora que dice el PDF.
   generadaEn: string;
   nombreArchivo: string;
+  // Lo que quedó en el PDF. La pantalla lo lee de acá y no de la selección: el PAS puede volver atrás y
+  // cambiarla después de generar.
+  cliente: string;
+  vehiculo: string;
+  cantidadOpciones: number;
+  companiaDestacada: string;
 }
+
+export interface Precio {
+  prima: number;
+  moneda: PlanCotizado["moneda"];
+}
+
+// Un plan elegido que ya no cuesta lo mismo (RN-7). Sin `ahora`, la compañía ya no lo ofrece.
+export interface CambioDePrecio {
+  proveedorId: string;
+  cobertura: string;
+  antes: Precio;
+  ahora?: Precio;
+}
+
+// Lo que responde `generarPropuestaAccion`.
+export type RespuestaGenerar =
+  | { tipo: "ok"; propuesta: PropuestaGenerada }
+  | { tipo: "cambiaron"; planes: PlanCotizado[]; cambios: CambioDePrecio[] }
+  | { tipo: "error" };
 
 export type ResultadoComentario = { ok: true; comentario: string | null } | { ok: false };
 
@@ -114,6 +139,73 @@ export function resumenDePropuesta(
       comentario: comentario.comentario,
     },
   };
+}
+
+function mismoPrecio(a: Precio, b: Precio): boolean {
+  return a.moneda === b.moneda && redondearPrima(a.prima) === redondearPrima(b.prima);
+}
+
+export interface ComparacionDePrecios {
+  // Los planes nuevos que corresponden a los elegidos, en el orden en que se eligieron.
+  planes: PlanCotizado[];
+  // Sus claves en la respuesta nueva, para dejar la selección al día.
+  seleccion: string[];
+  cambios: CambioDePrecio[];
+}
+
+// Busca cada plan elegido en una respuesta nueva, por compañía y cobertura (RN-7). `PlanCotizado` no tiene
+// id y una compañía puede repetir el texto de la cobertura: primero se emparejan los que cuestan igual, así un
+// plan sin cambios no aparece como cambiado, y después el resto en el orden de la respuesta.
+export function compararPrecios(elegidos: readonly PlanCotizado[], nuevos: readonly PlanCotizado[]): ComparacionDePrecios {
+  const usados = new Set<number>();
+  const buscar = (elegido: PlanCotizado, igualPrecio: boolean): number => {
+    // Con la cobertura repetida nada más distingue un plan de otro: se toma el de precio más cercano.
+    const distancia = (n: PlanCotizado) => (n.moneda === elegido.moneda ? Math.abs(n.prima - elegido.prima) : Infinity);
+    let posicion = -1;
+    nuevos.forEach((n, i) => {
+      if (usados.has(i) || !esComparable(n) || n.proveedorId !== elegido.proveedorId || n.cobertura !== elegido.cobertura) return;
+      if (igualPrecio && !mismoPrecio(n, elegido)) return;
+      if (posicion === -1 || distancia(n) < distancia(nuevos[posicion])) posicion = i;
+    });
+    if (posicion !== -1) usados.add(posicion);
+    return posicion;
+  };
+  const iguales = elegidos.map((e) => buscar(e, true));
+  const posiciones = elegidos.map((e, i) => (iguales[i] === -1 ? buscar(e, false) : iguales[i]));
+
+  const encontradas = posiciones.filter((p) => p !== -1);
+  return {
+    planes: encontradas.map((p) => nuevos[p]),
+    seleccion: encontradas.map((p) => `${nuevos[p].proveedorId}:${p}`),
+    cambios: elegidos.flatMap(({ proveedorId, cobertura, prima, moneda }, i): CambioDePrecio[] => {
+      if (iguales[i] !== -1) return [];
+      const cambio = { proveedorId, cobertura, antes: { prima, moneda } };
+      if (posiciones[i] === -1) return [cambio];
+      const ahora = nuevos[posiciones[i]];
+      return [{ ...cambio, ahora: { prima: ahora.prima, moneda: ahora.moneda } }];
+    }),
+  };
+}
+
+// Los planes marcados, completos y en el orden de la respuesta: es lo que se manda a generar.
+export function planesMarcados({ resultado, seleccion }: Pick<EstadoCotizacion, "resultado" | "seleccion">): PlanCotizado[] {
+  if (resultado?.tipo !== "ok") return [];
+  const claves = new Set(planesElegidos(resultado, seleccion).map((p) => p.clave));
+  return resultado.planes.filter((p, i) => claves.has(`${p.proveedorId}:${i}`));
+}
+
+// «Mercantil Andina · Terceros completo: antes $ 48.900, ahora $ 46.800» (A6).
+export function textoCambio({ proveedorId, cobertura, antes, ahora }: CambioDePrecio): string {
+  // Espacio duro: el signo no queda en un renglón y el importe en el siguiente.
+  const importe = ({ prima, moneda }: Precio) => formatearPrima(prima, moneda).replace(" ", "\u00a0");
+  const plan = `${nombreCompania(proveedorId)} · ${cobertura}`;
+  if (!ahora) return `${plan}: ya no está disponible`;
+  return `${plan}: antes ${importe(antes)}, ahora ${importe(ahora)}`;
+}
+
+// «Propuesta María Fernández.pdf», sin el documento del cliente (SUP-13).
+export function nombreDelArchivo(cliente: string): string {
+  return `Propuesta ${cliente.trim()}.pdf`;
 }
 
 // Textos del resumen. El PDF usa los mismos, así el PAS revisa lo que después lee el cliente.

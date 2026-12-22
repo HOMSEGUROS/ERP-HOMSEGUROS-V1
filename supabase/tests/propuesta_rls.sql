@@ -1,4 +1,5 @@
--- Prueba reproducible de las migraciones 20261218120000..20261218120300 (ERP-95).
+-- Prueba reproducible de las migraciones 20261218120000..20261218120300 y
+-- 20261222120000 (ERP-95).
 -- Corre en una transaccion que termina en ROLLBACK: no deja nada. Todos los datos
 -- son sinteticos.
 --   docker exec -i supabase_db_ERP-HOMSEGUROS-V1 psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/propuesta_rls.sql
@@ -82,6 +83,30 @@ BEGIN
   RAISE NOTICE 'OK (a auditoria)';
 END $$;
 
+\echo '--- (a2) sin ventana de 30 minutos; guarda firma y suma estimada, y NULL si faltan'
+SELECT set_config('request.jwt.claims', json_build_object('sub','e1111111-1111-4111-8111-111111111111','role','authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+  PERFORM public.registrar_propuesta('b000000b-0000-4000-8000-000000000000', 'c0000009-0000-4000-8000-000000000000', NULL,
+        t_propuesta.cliente(), '{"patente":"AA123BB"}',
+        '[{"proveedorId":"mercantil","compania":"Mercantil","cobertura":"Terceros completo","prima":1500.5,"moneda":"ARS","rotulo":"destacada","firma":"firma-de-prueba","sumaEstimada":7524000.456},
+          {"proveedorId":"zurich","compania":"Zurich","cobertura":"Todo riesgo","prima":2000,"moneda":"ARS","rotulo":"alternativa","firma":null,"sumaEstimada":null}]',
+        NULL, now() - interval '3 days');
+  IF (SELECT cotizada_en FROM public.propuesta WHERE id = 'b000000b-0000-4000-8000-000000000000') > now() - interval '2 days' THEN
+    RAISE EXCEPTION 'FALLA (a2): no guardo la hora recibida'; END IF;
+  IF (SELECT (firma, suma_estimada) FROM public.propuesta_opcion WHERE id_propuesta = 'b000000b-0000-4000-8000-000000000000' AND orden = 0)
+     IS DISTINCT FROM ('firma-de-prueba'::text, 7524000.46::numeric) THEN
+    RAISE EXCEPTION 'FALLA (a2): firma o suma'; END IF;
+  -- con null explicito y sin las claves (las opciones de (a)) quedan NULL
+  IF EXISTS (SELECT 1 FROM public.propuesta_opcion
+             WHERE (firma IS NOT NULL OR suma_estimada IS NOT NULL)
+               AND (id_propuesta, orden) <> ('b000000b-0000-4000-8000-000000000000', 0)) THEN
+    RAISE EXCEPTION 'FALLA (a2): firma o suma inventada'; END IF;
+  RAISE NOTICE 'OK (a2)';
+END $$;
+RESET ROLE;
+
 \echo '--- (b) una segunda de la misma cotizacion deja la primera reemplazada con fecha'
 SELECT set_config('request.jwt.claims', json_build_object('sub','e1111111-1111-4111-8111-111111111111','role','authenticated')::text, true);
 SET LOCAL ROLE authenticated;
@@ -111,8 +136,17 @@ DECLARE
   v_ok uuid := 'b0000004-0000-4000-8000-000000000000';
 BEGIN
   PERFORM t_propuesta.rechaza('sin_archivo', 'b00000ff-0000-4000-8000-000000000000', v_cot, NULL, t_propuesta.cliente(), t_propuesta.opciones(), NULL, now());
-  PERFORM t_propuesta.rechaza('caducada', v_ok, v_cot, NULL, t_propuesta.cliente(), t_propuesta.opciones(), NULL, now() - interval '31 minutes');
-  PERFORM t_propuesta.rechaza('caducada', v_ok, v_cot, NULL, t_propuesta.cliente(), t_propuesta.opciones(), NULL, now() + interval '5 minutes');
+  PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(), t_propuesta.opciones(), NULL, NULL);
+  PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(),
+    '[{"proveedorId":"m","compania":"M","cobertura":"c","prima":10,"moneda":"ARS","rotulo":"destacada","firma":123}]', NULL, now());
+  PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(),
+    '[{"proveedorId":"m","compania":"M","cobertura":"c","prima":10,"moneda":"ARS","rotulo":"destacada","sumaEstimada":0}]', NULL, now());
+  PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(),
+    '[{"proveedorId":"m","compania":"M","cobertura":"c","prima":10,"moneda":"ARS","rotulo":"destacada","sumaEstimada":-5}]', NULL, now());
+  PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(),
+    '[{"proveedorId":"m","compania":"M","cobertura":"c","prima":10,"moneda":"ARS","rotulo":"destacada","sumaEstimada":0.004}]', NULL, now());
+  PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(),
+    '[{"proveedorId":"m","compania":"M","cobertura":"c","prima":10,"moneda":"ARS","rotulo":"destacada","sumaEstimada":"7524000"}]', NULL, now());
   PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(),
     '[{"proveedorId":"m","compania":"M","cobertura":"c","prima":10,"moneda":"ARS","rotulo":"destacada"},{"proveedorId":"z","compania":"Z","cobertura":"c","prima":20,"moneda":"ARS","rotulo":"destacada"}]', NULL, now());
   PERFORM t_propuesta.rechaza('invalida', v_ok, v_cot, NULL, t_propuesta.cliente(), t_propuesta.opciones(false), NULL, now());

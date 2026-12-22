@@ -9,7 +9,7 @@ import { limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 //
 // Para grabar videos de evidencia: agregar `E2E_SLOWMO=700 E2E_ACCIONES=1 --timeout=240000`.
 // Usa el PAS y cliente sembrados por `support/datos.ts`; nunca credenciales ni clientes reales.
-test.skip(!process.env.E2E_MERCANTIL_REAL, "Pega contra Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.");
+test.skip(process.env.E2E_MERCANTIL_REAL !== "1", "Pega contra Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.");
 
 const TIEMPO_BUSQUEDA_MS = 15_000;
 const TIEMPO_MAXIMO_HUB_MS = 60_000;

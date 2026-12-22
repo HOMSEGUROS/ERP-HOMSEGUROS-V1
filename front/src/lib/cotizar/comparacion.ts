@@ -50,7 +50,7 @@ const ESTADO_POR_ERROR: Record<string, "sin_respuesta" | "no_cotiza"> = {
 };
 
 // Se puede marcar: sin error, con precio y no estimado (RN-5, RN-14).
-function esComparable(plan: PlanCotizado): boolean {
+export function esComparable(plan: PlanCotizado): boolean {
   return plan.error === undefined && !plan.estimado && plan.prima > 0;
 }
 

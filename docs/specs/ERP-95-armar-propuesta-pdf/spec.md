@@ -82,9 +82,11 @@ ERP-104 dejó «Comparar primas» con la selección de planes y una pantalla pro
 | Generada | `front/src/app/(app)/cotizar/propuesta/generada/page.tsx`, `front/src/components/cotizar/propuesta-generada.tsx` | nuevos |
 | Ver PDF | `front/src/app/(app)/propuestas/[id]/pdf/route.ts` | nuevo Route Handler |
 | Provisoria | `front/src/components/cotizar/propuesta-provisoria.tsx` y su test | se borran |
-| E2E | `front/e2e/cotizar-propuesta.spec.ts` | nuevo |
+| Una sola generación | `front/src/lib/cotizar/generacion.ts` | nuevo: un segundo toque igual recibe la respuesta del primero (RN-15) y todos los intentos llevan el mismo `cotizacionId` (RN-8) |
+| Enlaces del flujo | `front/src/components/cotizar/enlace-cotizar.tsx`, `encabezado.tsx` | nuevo y modificado: un enlace que se puede deshabilitar (A4) |
+| E2E | `front/e2e/cotizar-propuesta.spec.ts`, `front/e2e/support/servidor-falso.mjs`, `front/e2e/support/datos.ts`, `front/playwright.config.ts` | nuevo el recorrido. El servidor falso responde precios y catálogo de prueba y reenvía el resto a Supabase local. Es el modo por defecto. Con `E2E_MERCANTIL_REAL=1` se usan las Edge Functions reales |
 
-No cambian `comparacion.ts`, `comparar-primas.tsx`, `hub.ts`, `cotizador.acciones.ts`, `front/src/lib/audit/**`, `front/src/lib/supabase/**` ni `front/src/lib/auth/**`. El nombre del PAS se lee con `UsuarioRepoSupabase.porId`, como en `front/src/app/(app)/perfil/page.tsx:16`. `usuario.organizacion` no se lee. No se toca `supabase/functions/**` ni `next.config.ts`. `sql/schema/schema.sql` no se actualiza, porque ya no refleja las migraciones (no tiene `asegurado.activa`, medido con `grep`).
+`comparacion.ts` solo exporta `esComparable`, que ya existía, para que la comparación de precios use la misma regla que la pantalla. No cambian `comparar-primas.tsx`, `hub.ts`, `cotizador.acciones.ts`, `front/src/lib/audit/**`, `front/src/lib/supabase/**` ni `front/src/lib/auth/**`. El nombre del PAS se lee con `UsuarioRepoSupabase.porId`, como en `front/src/app/(app)/perfil/page.tsx:16`. `usuario.organizacion` no se lee. No se toca `supabase/functions/**` ni `next.config.ts`. `sql/schema/schema.sql` no se actualiza, porque ya no refleja las migraciones (no tiene `asegurado.activa`, medido con `grep`).
 
 ## 4. Diseño
 
@@ -183,8 +185,8 @@ propuesta?: PropuestaGenerada;  // la última generada en esta cotización
 | Acción | Efecto |
 |---|---|
 | `escribirComentario` (nueva, `{ texto }`) | guarda el texto tal cual |
-| `propuestaGenerada` (nueva, `{ propuesta }`) | guarda la propuesta devuelta por la acción |
-| `cargarVehiculo`, `quitarVehiculo`, `guardarResultado`, `quitarResultado`, `alternarPlan` | conservan `comentario` y `propuesta`. Cambiar el riesgo sigue en la misma cotización (CU-13 RN_3, SUP-6) |
+| `propuestaGenerada` (nueva, `{ para, propuesta }`) | guarda la propuesta devuelta por la acción. `para` es el cliente con el que se generó. Si mientras tanto se eligió otro, es otra cotización y se ignora |
+| `cargarVehiculo`, `quitarVehiculo`, `guardarResultado`, `quitarResultado`, `alternarPlan` | conservan `comentario` y `propuesta`. Cambiar el riesgo sigue en la misma cotización (CU-13 RN_3, SUP-6). `guardarResultado` acepta `seleccion` opcional, para dejar marcados los mismos planes en A6 |
 | `elegirRamo`, `elegirCliente`, `quitarCliente`, `descartar` | borran `comentario` y `propuesta`. Empieza otra cotización |
 
 `sinResultado` (`estado.ts:56-58`) pasa a conservar `comentario` y `propuesta`. `elegirCliente` y `quitarCliente` los quitan de forma explícita.
@@ -218,6 +220,12 @@ interface PropuestaGenerada {
   cotizacionId: string;
   generadaEn: string;            // ISO
   nombreArchivo: string;         // SUP-13
+  // Lo que quedó en el PDF. B1 lo muestra de acá y no de la selección en curso, que el PAS
+  // puede cambiar si vuelve atrás después de generar.
+  cliente: string;
+  vehiculo: string;
+  cantidadOpciones: number;
+  companiaDestacada: string;
 }
 ```
 
@@ -274,7 +282,7 @@ Un error en cualquier paso deshace todo. La función lanza excepciones con prefi
 ```
 Server Action generarPropuestaAccion(entrada: unknown)
 Entrada: {
-  cotizacionId?: string            // estado.propuesta?.cotizacionId
+  cotizacionId?: string            // el de estado.propuesta, o uno que el navegador fija en el primer intento
   cliente: ClienteCotizacion        // con id si es existente
   vehiculo: VehiculoCotizacion
   planes: PlanCotizado[]            // los elegidos, en el orden de la respuesta
@@ -288,7 +296,7 @@ Respuesta:
 Errores: sin sesión o rol distinto de PAS lanza "Sin permiso", como cotizador.acciones.ts:27.
 ```
 
-- Con `cotizacionId` ausente la acción crea uno con `crypto.randomUUID()`. Uno ajeno no afecta a nadie. La RLS y el filtro por `auth.uid()` de `registrar_propuesta` acotan el reemplazo a las propuestas del PAS.
+- El navegador fija el `cotizacionId` en el primer intento. Si la respuesta se pierde con la propuesta ya guardada, el reintento la reemplaza y no quedan dos «Generada». Con `cotizacionId` ausente la acción crea uno con `crypto.randomUUID()`. Pasa solo en una página sin HTTPS que no es localhost. Uno ajeno no afecta a nadie. La RLS y el filtro por `auth.uid()` de `registrar_propuesta` acotan el reemplazo a las propuestas del PAS.
 - Con `cliente.id`, la acción relee el cliente con `ClientesRepoSupabase.obtenerCliente` y usa esos datos en el PDF y en la fila. Si no lo encuentra, responde `error`. Así un PAS no pone su nombre a un cliente ajeno.
 - `vehiculo` se valida con `vehiculoDesdeEntrada` (`front/src/lib/cotizar/vehiculo-entrada.ts`), como hace `cotizarVehiculoAccion`.
 - La acción consulta de nuevo al hub, una sola vez por «Generar PDF», con el cliente y el vehículo que manda el navegador. Reusa el mismo camino que `cotizarVehiculoAccion`, con sus resultados parciales y su tiempo de espera, hoy 25 s en el hub para Automotor (`handler.ts:25`) y 30 s en el front (`hub.http.ts:5`).
@@ -305,8 +313,9 @@ interface PropuestasRepo {
 }
 ```
 
-- `PropuestasRepoSupabase.guardar` sube con `upsert: false`. Llama a `rpc("registrar_propuesta")`. Si el RPC falla, borra el archivo y relanza. Si el borrado también falla, registra `console.error` con `evento: "propuesta.pdf_huerfano"`, el id y el motivo de `motivoSeguro` (`front/src/lib/errores.ts`), sin datos del cliente (SUP-11).
-- `urlDelPdf` lee `pdf_path` por RLS y llama a `createSignedUrl(path, 60, { download: nombreArchivo })`.
+- `PropuestasRepoSupabase.guardar` sube con `upsert: false`. Llama a `rpc("registrar_propuesta")`. Si la subida falla, intenta borrar el archivo, que pudo quedar guardado. Si el RPC falla, busca la propuesta por su id. Si existe, se perdió la respuesta y devuelve éxito. Si no, borra el archivo y relanza. Si el borrado también falla, registra `console.error` con `evento: "propuesta.pdf_huerfano"`, el id y el motivo de `motivoSeguro` (`front/src/lib/errores.ts`), sin datos del cliente (SUP-11).
+- `urlDelPdf` lee `pdf_path` por RLS y llama a `createSignedUrl(path, 60)`. Sin la opción `download`, que obliga al navegador a descargar y contradice SUP-12 y CA-8. El costo es que, si el PAS lo descarga desde el visor, el archivo se llama como el id de la propuesta.
+- Una falla de la base o de Storage al abrir el PDF responde 500 y no 404, para no confundirla con una propuesta que no existe.
 
 ```
 GET /propuestas/<id>/pdf
@@ -405,6 +414,9 @@ Resolución de los supuestos del CU-13:
 | Falla la auditoría | La función deshace la propuesta y el reemplazo. A5. |
 | Se corta la conexión durante la acción | La promesa de la Server Action falla y la pantalla pasa a A5. Si el servidor terminó, la propuesta existe y la siguiente generación la reemplaza. |
 | Doble toque en «Generar PDF» | Una sola llamada. El botón queda deshabilitado en A4 y la llamada en curso se reusa (RN-15). |
+| Vuelve con «atrás» mientras genera, cambia algo y toca de nuevo | Es otro pedido. Sale cuando termina el primero y reemplaza a su propuesta (RN-8). Los precios de un vehículo nunca se guardan como de otro. |
+| Dos planes de la misma compañía con el mismo texto de cobertura | Se empareja primero el de igual precio y después el de precio más cercano. Nada más los distingue. |
+| Comentario con muchos renglones | Sigue en la página siguiente del PDF. |
 | Dos pestañas generan la misma cotización a la vez | La función las serializa. La segunda reemplaza a la primera. Nunca quedan dos «Generada» de la misma cotización (índice único parcial). |
 | Un plan con `estimado: true`, `error` o prima 0 en la entrada | La acción responde `error` y no sube nada (RN-10). |
 | `cliente.id` que no es del PAS | `obtenerCliente` no lo encuentra por RLS y la acción responde `error`. La función también rechaza `p_id_asegurado` ajeno. |
@@ -425,24 +437,24 @@ CA-1 a CA-9 salen del flujo del CU-13. CA-10 a CA-20 salen de las decisiones del
 - [x] CA-1: Con planes elegidos, `/cotizar/propuesta` muestra el resumen A1. Bloques «Cliente» con nombre y documento, «Vehículo», una fila por combinación con compañía, cobertura, hora de cotización, suma estimada, precio por mes y rótulo, la nota de precio, la vista previa del PDF con el logo de HOM y el comentario vacío con `0/500`. (CU-13 paso 2, RN-17)
 - [x] CA-2: Sin planes elegidos, `/cotizar/propuesta` vuelve a `/cotizar/resultado`.
 - [x] CA-3: «‹ Volver a elegir» abre `/cotizar/resultado` con la selección. «Corregir datos» del vehículo abre `/cotizar/vehiculo` con sus datos y el del cliente abre `/cotizar/asegurado`. Volver al resumen conserva el comentario si no cambió el cliente. (CU-13 `3a`, `3b`)
-- [ ] CA-4: «Generar PDF» con precios sin cambios deja una fila en `propuesta` con estado `generada`, sus filas en `propuesta_opcion`, un archivo en `propuestas/<id_productor>/<id>.pdf` y navega a B1. (CU-13 pasos 4 a 6)
-- [ ] CA-5: El PDF es A4 y tiene título, fecha y hora de generación, nombre del PAS, cliente, vehículo, una fila por combinación con rótulo, hora de cotización, suma estimada y precio por mes, la nota de precio, el comentario si existe, el logo de HOM en el encabezado y la leyenda de RN-14. No tiene comisión, descuento ni apartado de condiciones. (SUP_1, RN-6, RN-17, RN-18, RN-19)
-- [ ] CA-6: Si falla la subida, la función o la auditoría, la pantalla muestra A5, no queda ninguna fila en `propuesta` ni auditoría nueva, y el archivo subido se borra. El comentario se conserva y «Reintentar» vuelve a generar. (CU-13 `4a`)
-- [ ] CA-7: Mientras genera, el botón dice «Generando PDF…» y está deshabilitado, igual que «Volver a elegir», «Corregir datos» y el comentario. Dos toques producen una sola llamada a `generarPropuestaAccion`. (RN-15)
-- [ ] CA-8: B1 muestra «Generada», «Propuesta generada», el subtítulo con el nombre del cliente, los datos, «Ver PDF» y «Enviar a <cliente>» deshabilitado (PA-4). «Ver PDF» abre el PDF de esa propuesta. «Volver al inicio» lleva a `/pendientes`. (CU-13 paso 6)
-- [ ] CA-9: Generar no persiste al cliente nuevo y no cambia `asegurado`. Con cliente nuevo, `id_asegurado` queda NULL. Con cliente existente, queda su id y los datos del cliente salen de la base. (CU-13 postcondición 5, RN-12). La consulta de comparación al hub es de solo lectura.
-- [ ] CA-10: Al tocar «Generar PDF», la acción consulta de nuevo al hub. Si la prima o la moneda de un plan elegido cambió, o el plan ya no viene, responde `cambiaron`, no sube archivo ni registra propuesta, y la pantalla muestra A6 con el antes y el ahora y la selección actualizada. Sin cambios genera y `consultadaEn` es la hora de la consulta nueva. Si el hub no responde, A5. La función no rechaza por la hora de cotización. (RN-7)
-- [ ] CA-21: `registrar_propuesta` acepta `firma` opcional en cada opción, texto o NULL, la guarda en `propuesta_opcion.firma` sin verificarla y rechaza una firma que no sea texto. Sin firma, queda NULL. (PA-7)
-- [ ] CA-22: Cada opción del resumen y del PDF muestra su suma estimada, que queda en `propuesta_opcion.suma_estimada`. Sin valor de referencia dice «No informada» y queda NULL. `registrar_propuesta` rechaza una suma que no sea un número mayor que 0. (RN-18)
-- [ ] CA-11: Un comentario de 501 caracteres muestra A3 y deshabilita «Generar PDF». La acción y la función rechazan más de 500. Un comentario solo con espacios se guarda como NULL. (RN-16, SUP-1)
-- [ ] CA-12: Generar otra vez en la misma cotización deja la anterior en `reemplazada` con `reemplazada_en` y la nueva en `generada`. Dos llamadas concurrentes a `registrar_propuesta` con la misma cotización dejan una sola `generada`. (RN-8)
-- [ ] CA-13: Generar después de elegir otro cliente crea otra cotización y la propuesta anterior sigue `generada`. (SUP-6)
-- [ ] CA-14: Cada propuesta generada deja exactamente una fila de `auditoria` con `accion = 'propuesta-generada'`, el usuario, el rol, la fecha y `referencia` igual al id. Si la auditoría falla, no queda la propuesta. (RN-4)
-- [ ] CA-15: Un PAS no lee propuestas, opciones ni archivos de otro PAS. `authenticated` no puede insertar, actualizar ni borrar `propuesta` o `propuesta_opcion` directamente. `anon` no lee nada. Un PAS no puede borrar un PDF referenciado por una propuesta ni subir a la carpeta de otro. (RN-13)
-- [ ] CA-16: La acción rechaza planes con `estimado: true`, con `error`, con prima 0, con moneda inválida o un `cliente.id` que el PAS no puede leer, sin subir nada. (RN-10)
-- [ ] CA-17: `/propuestas/<id>/pdf` redirige a una URL firmada de 60 segundos para una propuesta propia, responde 404 para una ajena o inexistente y pide sesión sin ella.
-- [ ] CA-19: Las pantallas coinciden con la alta fidelidad de A1 a A5 y B1, y A6 con el frame nuevo de PA-7, en mobile y escritorio, con las actualizaciones de PA-6 y PA-9. `propuesta-provisoria.tsx` y su test ya no existen.
-- [ ] CA-20: Si el servidor no puede leer `hom-logo.png`, la acción responde `error`, no sube archivo ni registra propuesta, y la pantalla muestra A5. (RN-17)
+- [x] CA-4: «Generar PDF» con precios sin cambios deja una fila en `propuesta` con estado `generada`, sus filas en `propuesta_opcion`, un archivo en `propuestas/<id_productor>/<id>.pdf` y navega a B1. (CU-13 pasos 4 a 6)
+- [x] CA-5: El PDF es A4 y tiene título, fecha y hora de generación, nombre del PAS, cliente, vehículo, una fila por combinación con rótulo, hora de cotización, suma estimada y precio por mes, la nota de precio, el comentario si existe, el logo de HOM en el encabezado y la leyenda de RN-14. No tiene comisión, descuento ni apartado de condiciones. (SUP_1, RN-6, RN-17, RN-18, RN-19)
+- [x] CA-6: Si falla la subida, la función o la auditoría, la pantalla muestra A5, no queda ninguna fila en `propuesta` ni auditoría nueva, y el archivo subido se borra. El comentario se conserva y «Reintentar» vuelve a generar. (CU-13 `4a`)
+- [x] CA-7: Mientras genera, el botón dice «Generando PDF…» y está deshabilitado, igual que «Volver a elegir», «Corregir datos» y el comentario. Dos toques producen una sola llamada a `generarPropuestaAccion`. (RN-15)
+- [x] CA-8: B1 muestra «Generada», «Propuesta generada», el subtítulo con el nombre del cliente, los datos, «Ver PDF» y «Enviar a <cliente>» deshabilitado (PA-4). «Ver PDF» abre el PDF de esa propuesta. «Volver al inicio» lleva a `/pendientes`. (CU-13 paso 6)
+- [x] CA-9: Generar no persiste al cliente nuevo y no cambia `asegurado`. Con cliente nuevo, `id_asegurado` queda NULL. Con cliente existente, queda su id y los datos del cliente salen de la base. (CU-13 postcondición 5, RN-12). La consulta de comparación al hub es de solo lectura.
+- [x] CA-10: Al tocar «Generar PDF», la acción consulta de nuevo al hub. Si la prima o la moneda de un plan elegido cambió, o el plan ya no viene, responde `cambiaron`, no sube archivo ni registra propuesta, y la pantalla muestra A6 con el antes y el ahora y la selección actualizada. Sin cambios genera y `consultadaEn` es la hora de la consulta nueva. Si el hub no responde, A5. La función no rechaza por la hora de cotización. (RN-7)
+- [x] CA-21: `registrar_propuesta` acepta `firma` opcional en cada opción, texto o NULL, la guarda en `propuesta_opcion.firma` sin verificarla y rechaza una firma que no sea texto. Sin firma, queda NULL. (PA-7)
+- [x] CA-22: Cada opción del resumen y del PDF muestra su suma estimada, que queda en `propuesta_opcion.suma_estimada`. Sin valor de referencia dice «No informada» y queda NULL. `registrar_propuesta` rechaza una suma que no sea un número mayor que 0. (RN-18)
+- [x] CA-11: Un comentario de 501 caracteres muestra A3 y deshabilita «Generar PDF». La acción y la función rechazan más de 500. Un comentario solo con espacios se guarda como NULL. (RN-16, SUP-1)
+- [x] CA-12: Generar otra vez en la misma cotización deja la anterior en `reemplazada` con `reemplazada_en` y la nueva en `generada`. Dos llamadas concurrentes a `registrar_propuesta` con la misma cotización dejan una sola `generada`. (RN-8)
+- [x] CA-13: Generar después de elegir otro cliente crea otra cotización y la propuesta anterior sigue `generada`. (SUP-6)
+- [x] CA-14: Cada propuesta generada deja exactamente una fila de `auditoria` con `accion = 'propuesta-generada'`, el usuario, el rol, la fecha y `referencia` igual al id. Si la auditoría falla, no queda la propuesta. (RN-4)
+- [x] CA-15: Un PAS no lee propuestas, opciones ni archivos de otro PAS. `authenticated` no puede insertar, actualizar ni borrar `propuesta` o `propuesta_opcion` directamente. `anon` no lee nada. Un PAS no puede borrar un PDF referenciado por una propuesta ni subir a la carpeta de otro. (RN-13)
+- [x] CA-16: La acción rechaza planes con `estimado: true`, con `error`, con prima 0, con moneda inválida o un `cliente.id` que el PAS no puede leer, sin subir nada. (RN-10)
+- [x] CA-17: `/propuestas/<id>/pdf` redirige a una URL firmada de 60 segundos para una propuesta propia, responde 404 para una ajena o inexistente y pide sesión sin ella.
+- [x] CA-19: Las pantallas coinciden con la alta fidelidad de A1 a A5 y B1, y A6 con el frame nuevo de PA-7, en mobile y escritorio, con las actualizaciones de PA-6 y PA-9. `propuesta-provisoria.tsx` y su test ya no existen.
+- [x] CA-20: Si el servidor no puede leer `hom-logo.png`, la acción responde `error`, no sube archivo ni registra propuesta, y la pantalla muestra A5. (RN-17)
 
 ## 8. Decisiones descartadas
 
@@ -486,8 +498,9 @@ CA-1 a CA-9 salen del flujo del CU-13. CA-10 a CA-20 salen de las decisiones del
 - [x] SUP-12: «Ver PDF» abre `/propuestas/<id>/pdf` en una pestaña nueva y el navegador muestra o descarga el PDF según su configuración. → *confirmado por: Yaco, 2026-12-22 (aprobación de la spec)*
 - [x] SUP-13: El nombre visible del archivo sigue el frame `295:5115` y no incluye el documento del cliente. → *confirmado por: Yaco, 2026-12-22 (aprobación de la spec)*
 - [x] SUP-14: Todas las filas del PDF muestran la misma hora de cotización, `consultadaEn`, porque el hub no trae hora por plan (`hub.ts:28-38`). → *confirmado por: Yaco, 2026-12-22 (aprobación de la spec)*
-- [ ] SUP-15: El servidor desplegado puede leer `front/public/hom-logo.png` con `readFile(join(process.cwd(), "public", "hom-logo.png"))`. Que `@react-pdf/renderer` 4.9.2 incrusta esos bytes está medido (4). Que el trazado de archivos de Next copie el logo junto a la función del servidor no está medido. T-10 lo comprueba con `npm run build`, buscando `public/hom-logo.png` en los `.nft.json` de la ruta que importa la acción. Si no lo copia, la salida es `outputFileTracingIncludes` en `next.config.ts`, un archivo que esta spec no toca, y se vuelve a consultar. → *confirmado por: ___*
+- [x] SUP-15: El servidor desplegado puede leer `front/public/hom-logo.png` con `readFile(join(process.cwd(), "public", "hom-logo.png"))`. Que `@react-pdf/renderer` 4.9.2 incrusta esos bytes está medido (4). Que el trazado de archivos de Next copie el logo junto a la función del servidor no está medido. T-10 lo comprueba con `npm run build`, buscando `public/hom-logo.png` en los `.nft.json` de la ruta que importa la acción. Si no lo copia, la salida es `outputFileTracingIncludes` en `next.config.ts`, un archivo que esta spec no toca, y se vuelve a consultar. → *confirmado por: ___* → *medido el 2026-12-22: `hom-logo.png` está en el `.nft.json` de `/cotizar/propuesta` sin tocar `next.config.ts`, y con `next build` y `next start` el PDF se genera. Falta verlo en el hosting real*
 - [x] SUP-16: La suma estimada es `vehiculo.sumaAsegurada`, el valor de referencia que el formulario ya trae, y es la misma en todas las filas. Sancor cotiza con ese valor. Mercantil usa el suyo y descarta el que se le manda (ERP-333 RN-4). Cuando el hub exponga la suma de cada compañía, la fila pasa a mostrar esa. → *confirmado por: Yaco, 2026-12-22 (aprobación de la spec)*
+- [ ] SUP-17: El PDF muestra solo los caracteres que tiene Helvetica (SUP-8). Un emoji se quita. Una letra de otro idioma pasa a la más parecida, «Łukasz» a «Lukasz». Un signo que cambia el sentido se escribe con otros, «−» como «-», «≤» como «<=», «✓» como «(sí)» y «✗» como «(no)». Lo que no tiene equivalente, como el cirílico, sale como «?». Sin esto react-pdf los cambia en silencio por otro signo (medido el 2026-12-22). Un comentario solo con emojis queda sin caja en el PDF. La propuesta guardada conserva el texto original. → *a confirmar por Yaco*
 
 ## 10. Preguntas abiertas
 
@@ -517,3 +530,5 @@ CA-1 a CA-9 salen del flujo del CU-13. CA-10 a CA-20 salen de las decisiones del
 | 2026-12-18 | PA-1 a PA-5, SUP-1 y SUP-5 resueltos. Logo fijo de HOM (RN-17). Se quitan `propuesta.marca_nombre`, la lectura de `usuario.organizacion`, el estado A7 y CA-18. C2 queda como variante sin comentario. «Enviar a <cliente>» deshabilitado. Validación de forma y vigencia con su límite. Auditoría dentro de `registrar_propuesta` aprobada como desvío de `lib/audit`. Nuevos RN-17, CA-20, SUP-15 y PA-6 (frames sin el logo de HOM) | Decisiones de Yaco, 2026-12-18 | |
 | 2026-12-19 | Se quita la ventana de 30 minutos de la acción y la función. La acción consulta de nuevo al hub y compara antes de generar (RN-7, CA-10, A6 «Precios cambiaron»). `propuesta_opcion.firma` opcional y sin verificar. Se quita el motivo `caducada`. Nuevos CA-21 y PA-7. CU-13 RN_8 y postcondición 5 ajustados | Pedido de Yaco, 2026-12-19 | |
 | 2026-12-22 | Se restaura esta spec, que el merge `f72f917` había reemplazado por un borrador paralelo, y se incorpora el ajuste del 2026-12-19, que no había llegado a `main`. Se suman las decisiones de Mateo: suma estimada por opción (RN-18), sin apartado de condiciones (RN-19), vencimiento y conservación (CU-13 SUP_4), alcance de «Reemplazada» y «Enviada» (RN-8) y precio en ramo no masivo (CU-13 RN_10). No se toman del borrador: el ramo no masivo dentro del alcance, el tomador distinto del asegurado (RN-11) y las preguntas sobre bucket, ruta y tabla, que el PR #123 ya resolvió. La vigencia por opción queda diferida (PA-8). Nuevos CA-22, SUP-16, PA-8 y PA-9 | Pedido y aprobación de Yaco, 2026-12-22 | |
+| 2026-12-22 | Implementación de la rebanada B. `PropuestaGenerada` lleva los datos que muestra B1. `propuestaGenerada` se asocia a su cliente. La URL firmada no fuerza la descarga (SUP-12). Servidor falso para el E2E, aprobado por Yaco. SUP-15 medido. Nuevo SUP-17 | Hallazgos al implementar | |
+| 2026-12-22 | `cotizacionId` fijado por el navegador, segundo pedido distinto en espera, propuesta guardada con respuesta perdida, comentario en varias páginas y SUP-17 ampliado | Hallazgos de `interrogate` sobre el diff de la rebanada B | |

@@ -10,8 +10,7 @@ import {
   type FilaClienteResumen,
 } from "./clientes.mapeo";
 
-// Implementación de ClientesRepo con Supabase y único archivo de `lib/cotizar`
-// que toca el SDK. Corre con el cliente de la sesión del PAS: la RLS de
+// Implementación de ClientesRepo con Supabase. Corre con el cliente de la sesión del PAS: la RLS de
 // `asegurado` (asegurado_select_propio) y el filtro por auth.uid() dentro de
 // clientes_del_productor() limitan todo a su productor. El productor nunca
 // llega como parámetro. Solo lecturas (CA-20).
