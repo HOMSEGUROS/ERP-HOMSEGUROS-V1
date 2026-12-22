@@ -1,5 +1,5 @@
 // ACL Prov_Sancor_Seguros — REST pre-catalog (ERP-341 measured contract).
-// Not registered in aclsAutomotorPorDefecto. Wire stays in this file.
+// El productor y su organizador pertenecen a la petición autenticada.
 
 import {
   AppError,
@@ -81,20 +81,18 @@ function leerNumero(nombre: string, defecto?: number): number | undefined {
   return n;
 }
 
-function leerConfig(): ConfigSancor | "invalida" {
+function leerConfig(prodProducerCode: number, upperProducerCode: number): ConfigSancor | "invalida" {
   const clientId = leerEnv("SANCOR_CLIENT_ID");
   const username = leerEnv("SANCOR_INTERMEDIARIO_USER");
   const password = leerEnv("SANCOR_INTERMEDIARIO_PASSWORD");
-  const prodProducerCode = leerNumero("SANCOR_PROD_PRODUCER_CODE");
-  const upperProducerCode = leerNumero("SANCOR_UPPER_PRODUCER_CODE");
   const appClient = leerEnv("SANCOR_APP_CLIENT") ?? "Ceibo";
   const productCode = leerNumero("SANCOR_PRODUCT_CODE", 24);
   if (
     !clientId ||
     !username ||
     !password ||
-    prodProducerCode === undefined ||
-    upperProducerCode === undefined ||
+    !Number.isSafeInteger(prodProducerCode) || prodProducerCode <= 0 ||
+    !Number.isSafeInteger(upperProducerCode) || upperProducerCode <= 0 ||
     productCode === undefined
   ) {
     return "invalida";
@@ -165,7 +163,11 @@ export class ProvSancorSegurosACL implements IProveedorACL {
   readonly proveedorId = PROVEEDOR_ID;
   httpClient: HttpClient;
 
-  constructor(httpClient: HttpClient) {
+  constructor(
+    httpClient: HttpClient,
+    private readonly productor: number,
+    private readonly organizador: number,
+  ) {
     this.httpClient = httpClient;
   }
 
@@ -189,7 +191,7 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       const dni = solicitud.conductor?.dni;
       if (!dni || !/^\d+$/.test(dni)) return errorItem(ERROR.documento);
 
-      const config = leerConfig();
+      const config = leerConfig(this.productor, this.organizador);
       if (config === "invalida") return errorItem(ERROR.noDisponible);
 
       const token = await this.obtenerIdToken(config, signal);
@@ -264,10 +266,10 @@ export class ProvSancorSegurosACL implements IProveedorACL {
     const coincidentes = lista.filter((l) =>
       typeof l.cityName === "string" && normalizarNombre(l.cityName) === buscado
     );
-    const elegida = coincidentes[0] ?? lista[0];
-    if (!elegida) return undefined;
+    const elegida = coincidentes.length === 1 ? coincidentes[0] : undefined;
+    if (!elegida || Number(elegida.zipCode) !== Number(codigoPostal)) return undefined;
     const id = Number(elegida.cityId);
-    return Number.isFinite(id) ? id : undefined;
+    return Number.isSafeInteger(id) && id > 0 ? id : undefined;
   }
 
   private async cotizarConToken(
@@ -282,7 +284,12 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       signal,
       cabeceras(config, token),
     );
-    const planes = (response.vehicleQuotation?.plans ?? []).filter((p) => p.success !== false);
+    // premium es anual. No sustituir una cuota mensual ausente por ese importe.
+    const planes = (response.vehicleQuotation?.plans ?? []).filter(
+      (p): p is PlanWire & { quotaPremiumMonthly: number } =>
+        p.success === true && typeof p.quotaPremiumMonthly === "number" &&
+        Number.isFinite(p.quotaPremiumMonthly) && p.quotaPremiumMonthly > 0,
+    );
     if (planes.length === 0) return errorItem(ERROR.noDisponible);
     const desde = (request as { vehicleQuotation: { policyPeriodStartEffectiveDate: string } })
       .vehicleQuotation.policyPeriodStartEffectiveDate;
@@ -330,12 +337,12 @@ export class ProvSancorSegurosACL implements IProveedorACL {
     };
   }
 
-  private toCanonical(plan: PlanWire, vigenciaDesde: string): CotizacionCanonica {
+  private toCanonical(plan: PlanWire & { quotaPremiumMonthly: number }, vigenciaDesde: string): CotizacionCanonica {
     const hasta = new Date(vigenciaDesde);
     if (!Number.isNaN(hasta.getTime())) hasta.setFullYear(hasta.getFullYear() + 1);
     return {
       proveedorId: PROVEEDOR_ID,
-      prima: plan.quotaPremiumMonthly ?? plan.premium ?? 0,
+      prima: plan.quotaPremiumMonthly,
       moneda: "ARS",
       cobertura: plan.module?.coverageName ?? "",
       vigenciaDesde,

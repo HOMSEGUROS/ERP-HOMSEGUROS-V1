@@ -3,12 +3,15 @@
 
 import {
   CotizacionCanonica,
+  IProveedorACL,
   SolicitudCotizacion,
   VehiculoSolicitud,
 } from "../_shared/types.ts";
 import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import { HttpClient } from "../_shared/httpClient.ts";
-import { Orquestador } from "./orquestador.ts";
+import { type Convenios, resolverConvenios } from "./codigos_productor.ts";
+import { ProvSancorSegurosACL } from "./acl/mappers/prov_sancor_seguros.ts";
+import { Orquestador, resultadoRechazado } from "./orquestador.ts";
 import { ServicioCotizacion } from "./servicio.ts";
 import { ProvMercantilAndinaACL } from "./acl/mappers/prov_mercantil_andina.ts";
 import { Autenticador, autenticadorPorDefecto } from "../_shared/auth.ts";
@@ -18,8 +21,8 @@ const COBERTURAS = new Set(["terceros", "terceros_completo", "todo_riesgo"]);
 const TIPOS_PROPIEDAD = new Set(["casa", "departamento", "consorcio", "comercio"]);
 const USOS = new Set(["particular", "comercial"]);
 const MAX_LOCALIDAD = 100;
-// Mercantil tarda ~11 a 12 s solo en cotizar (medido en apidev, ERP-327): no entra en los 4 s globales.
-export const TIEMPO_ESPERA_MERCANTIL_MS = 25_000;
+// ADR-018. Un solo plazo para ambas compañías.
+export const TIEMPO_ESPERA_AUTOMOTOR_MS = 25_000;
 const CLAVES_SOLICITUD = [
   "ramo",
   "conductor",
@@ -40,6 +43,7 @@ export interface CotizarPuerto {
 
 export interface HandleCotizarDeps {
   servicio?: CotizarPuerto;
+  resolver?: typeof resolverConvenios;
   // Quién puede cotizar (ADR-006, ERP-300). Por defecto valida contra Supabase Auth.
   autenticador?: Autenticador;
 }
@@ -145,18 +149,49 @@ function solicitudValida(body: unknown): body is SolicitudCotizacion {
   return true;
 }
 
-export function aclsAutomotorPorDefecto(http: HttpClient): ProvMercantilAndinaACL[] {
-  return [new ProvMercantilAndinaACL(http)];
+function noDisponible(proveedorId: string, error: string): IProveedorACL {
+  return {
+    proveedorId,
+    cotizar: () => Promise.resolve([resultadoRechazado(proveedorId, error)]),
+  };
 }
 
-export function orquestadorMercantil(http: HttpClient): Orquestador {
-  return new Orquestador(aclsAutomotorPorDefecto(http), TIEMPO_ESPERA_MERCANTIL_MS);
+export function aclsAutomotorPorDefecto(convenios: Convenios): IProveedorACL[] {
+  const mercantil = "prov_mercantil_andina";
+  const sancor = "prov_sancor_seguros";
+  const m = convenios[mercantil];
+  const s = convenios[sancor];
+  const baseM = Deno.env.get("MERCANTIL_API_BASE");
+  const baseS = Deno.env.get("SANCOR_API_BASE");
+  const sinConvenio = "compañía no habilitada";
+  const invalido = "proveedor no disponible";
+  const acls: IProveedorACL[] = [];
+  if (m === undefined) {
+    acls.push(noDisponible(mercantil, sinConvenio));
+  } else if (!m || !baseM || typeof m.productor !== "string" || !/^\d{5}$/.test(m.productor) || !Number(m.productor)) {
+    acls.push(noDisponible(mercantil, invalido));
+  } else {
+    acls.push(new ProvMercantilAndinaACL(new HttpClient(baseM, getOrCreateCB(mercantil)), Number(m.productor)));
+  }
+
+  if (s === undefined) {
+    acls.push(noDisponible(sancor, sinConvenio));
+  } else if (
+    !s || !baseS || typeof s.productor !== "string" || !/^\d{6}$/.test(s.productor) ||
+    typeof s.organizador !== "string" || !/^\d+$/.test(s.organizador) ||
+    Deno.env.get("SANCOR_CUOTA_VERIFICADA") !== "true"
+  ) {
+    acls.push(noDisponible(sancor, invalido));
+  } else {
+    acls.push(new ProvSancorSegurosACL(
+      new HttpClient(baseS, getOrCreateCB(sancor)), Number(s.productor), Number(s.organizador),
+    ));
+  }
+  return acls;
 }
 
-function servicioPorDefecto(): CotizarPuerto {
-  const baseUrl = Deno.env.get("MERCANTIL_API_BASE") ?? "";
-  const http = new HttpClient(baseUrl, getOrCreateCB("prov_mercantil_andina"));
-  return new ServicioCotizacion(null, orquestadorMercantil(http));
+export function orquestadorAutomotor(convenios: Convenios): Orquestador {
+  return new Orquestador(aclsAutomotorPorDefecto(convenios), TIEMPO_ESPERA_AUTOMOTOR_MS);
 }
 
 export async function handleCotizar(
@@ -190,7 +225,19 @@ export async function handleCotizar(
     return errorDe(400, "SOLICITUD_INVALIDA");
   }
 
-  const servicio = deps.servicio ?? servicioPorDefecto();
+  let servicio = deps.servicio;
+  if (!servicio) {
+    if (body.ramo !== "automotor") {
+      return json(200, [resultadoRechazado("prov_mercantil_andina", "ramo no soportado por el proveedor")]);
+    }
+    let convenios: Convenios;
+    try {
+      convenios = await (deps.resolver ?? resolverConvenios)(req, acceso.usuarioId);
+    } catch {
+      return errorDe(503, "CONVENIOS_NO_DISPONIBLES");
+    }
+    servicio = new ServicioCotizacion(null, orquestadorAutomotor(convenios));
+  }
   const cotizaciones = await servicio.cotizar(body);
   return json(200, cotizaciones);
 }

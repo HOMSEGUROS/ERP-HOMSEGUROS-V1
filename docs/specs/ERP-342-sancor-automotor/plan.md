@@ -21,7 +21,7 @@ Preparar las asignaciones comerciales antes de activar el registro doble. Manten
 
 ## 2. Antes de implementar
 
-- [ ] Antes de R-2, resolver PA-3, PA-4 y SUP-1. Revisar [ADR-018](../../ADRs/ADR-018.md) y verificar los límites del cliente y la infraestructura.
+- [ ] Antes de habilitar consultas reales, validar PA-3, PA-4 y SUP-1. Yaco autorizó avanzar en local con datos sintéticos. Revisar [ADR-018](../../ADRs/ADR-018.md) y verificar los límites del cliente y la infraestructura.
 - [ ] Confirmar con ERP-344 el formato InfoAuto para el vehículo de prueba y revisar los ejemplos de importes de ERP-341. Acordar por separado cualquier cambio de alcance.
 - [x] Diseño integrado en #116. Yaco confirmó la aprobación de spec y plan. Rama de R-1 creada desde origin/main.
 
@@ -41,7 +41,7 @@ Rutas relativas a `supabase/functions/cotizar/` salvo indicación contraria.
 ### Fase 1 – Resolver la identidad comercial
 
 - [x] **T-1 – Preparar las asignaciones en Supabase** (R-1, CA-3, RN-1). Versionar en `supabase/migrations/` la asociación aprobada y sus políticas. Agregar pruebas en `supabase/tests/`. Reconstruir en local y probar duplicados, referencias cruzadas, lectura ajena y escritura por PAS. Verificar que el esquema previo siga funcionando sin asignaciones.
-- [ ] **T-2 – Resolver el PAS por petición** (R-2, CA-3, RN-1). Tras validar la fuente, conectar `handler.ts` a un resolver inyectable en `codigos_productor.ts` (nuevo). En `handler.test.ts` probar dos sesiones simultáneas, intento de suplantación en el cuerpo, un convenio (una llamada), ningún convenio (cero llamadas) y error técnico. Verificar cero llamadas externas para identidades inválidas.
+- [x] **T-2 – Resolver el PAS por petición** (R-2, CA-3, RN-1). Tras validar la fuente, conectar `handler.ts` a un resolver inyectable en `codigos_productor.ts` (nuevo). En `handler.test.ts` probar dos sesiones simultáneas, intento de suplantación en el cuerpo, un convenio (una llamada), ningún convenio (cero llamadas) y error técnico. Verificar cero llamadas externas para identidades inválidas.
 
 Casos de prueba de T-1 con datos sintéticos en dos organizaciones
 
@@ -60,7 +60,7 @@ Casos de prueba de T-1 con datos sintéticos en dos organizaciones
 ### Fase 2 – Integrar las compañías
 
 - [ ] **T-3 – Inyectar los códigos** (R-2, tras T-2, CA-3, RN-1 y RN-3). Adaptar `acl/mappers/prov_mercantil_andina.ts`, `prov_sancor_seguros.ts` y sus respectivos `_test.ts`. Inspeccionar solicitudes sintéticas de dos PAS, comprobar el organizador y descartar cualquier sustitución por credenciales fijas. Contrastar moneda, período e importe con ejemplos validados en PA-4.
-- [ ] **T-4 – Registrar ambos adaptadores** (R-2, tras T-3, CA-1 y CA-2, RN-2). En `handler.ts` actualizar la fábrica por defecto y nombrar el plazo según la decisión aprobada. Probar en `handler.test.ts` y `orquestador.test.ts` el registro real con transporte simulado. Para 25 s, simular Mercantil a 2 s y Sancor a 19 s, luego Sancor a 26 s. Verificar entrega a los 19 s en el primer caso y a los 25 s en el segundo, con Mercantil válido y Sancor vencida. Verificar que la respuesta tardía no modifique el resultado. Invertir los proveedores y probar doble fallo y GSS-500-003 sin segundo intento.
+- [x] **T-4 – Registrar ambos adaptadores** (R-2, tras T-3, CA-1 y CA-2, RN-2). En `handler.ts` actualizar la fábrica por defecto y nombrar el plazo según la decisión aprobada. Probar en `handler.test.ts` y `orquestador.test.ts` el registro real con transporte simulado. Para 25 s, simular Mercantil a 2 s y Sancor a 19 s, luego Sancor a 26 s. Verificar entrega a los 19 s en el primer caso y a los 25 s en el segundo, con Mercantil válido y Sancor vencida. Verificar que la respuesta tardía no modifique el resultado. Invertir los proveedores y probar doble fallo y GSS-500-003 sin segundo intento.
 
 ### Fase 3 – Verificar el recorrido completo
 
@@ -80,7 +80,7 @@ No activar R-2 si faltan asignaciones de Mercantil necesarias para conservar el 
 
 ## 7. Validación final
 
-- [ ] Ejecutar las suites locales de handler, orquestador y ambos adaptadores según la [política de evidencia](../../politica-evidencia.md). Incluir permisos y actualización sobre datos previos.
+- [x] Ejecutar las suites locales de handler, orquestador y ambos adaptadores según la [política de evidencia](../../politica-evidencia.md). Incluir permisos y actualización sobre datos previos.
 - [ ] Comprobar que la respuesta conserva planes válidos, excluye secretos y no presenta errores como ofertas. Revisar las diferencias de período antes de exponer precios.
 - [ ] Adjuntar evidencia reproducible al PR y actualizar Jira. Mantener CA-2 pendiente si falta la prueba autorizada. Verificar CI y aprobaciones antes del merge humano.
 
@@ -95,3 +95,7 @@ No activar R-2 si faltan asignaciones de Mercantil necesarias para conservar el 
 2026-12-18 · Yaco confirmó la aprobación del plan. T-1 implementada en `20261218160000_convenio_productor.sql` y probada con `./scripts/verify.sh db`. En otra base temporal, aplicar hasta 20261214210000, cargar el seed y una aseguradora sintética, aplicar la migración y comprobar que no hay convenios implícitos. Abrir dos sesiones, insertar el mismo par activo en ambas antes de confirmar la primera y confirmar. La segunda recibió una violación de `convenio_productor_vigente` y quedó una fila activa. R-2 pendiente.
 
 2026-12-19 · Yaco pidió auditoría. T-1 suma `convenio_productor_historial` con trigger, `created_at` y `updated_at`, y sus casos de prueba. `./scripts/verify.sh db` pasó con los casos nuevos. PA-5 (qué es la organización) queda como investigación aparte.
+
+2026-12-20 · R-2 local. T-2 y T-4 verificadas. T-3 inyecta los códigos por petición. Falta conciliar importes reales. T-5 prueba el handler con transporte simulado y las políticas SQL por separado. No se ejecutaron llamadas externas ni se probó Auth junto con PostgREST real. CA-2 queda abierto. El cliente espera 30 s y el fan-out 25 s. Si se agota ese plazo, los 5 s restantes pueden resultar insuficientes para Auth, resolución de convenios y transporte. Medir de extremo a extremo antes del alta.
+
+Evidencia reproducible desde la raíz con Deno 2.5.6, Docker y Supabase CLI. Ejecutar `./scripts/verify.sh edge` (222 pruebas), `./scripts/verify.sh db` y `deno check --no-lock supabase/functions/cotizar/e2e_{auth_local,mercantil,fanout}.ts`. Revisar `convenios.test.ts`, `orquestador.test.ts` y `supabase/tests/aseguradora_convenio_pas.sql`. Ninguno necesita códigos reales.

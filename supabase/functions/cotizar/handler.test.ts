@@ -3,11 +3,9 @@ import {
   aclsAutomotorPorDefecto,
   handleCotizar as handleCotizarSinAutenticador,
   type HandleCotizarDeps,
-  orquestadorMercantil,
-  TIEMPO_ESPERA_MERCANTIL_MS,
+  orquestadorAutomotor,
+  TIEMPO_ESPERA_AUTOMOTOR_MS,
 } from "./handler.ts";
-import { HttpClient } from "../_shared/httpClient.ts";
-import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import type { CotizacionCanonica, SolicitudCotizacion } from "../_shared/types.ts";
 
 // ERP-300: los tests de forma y servicio no prueban la autenticación; usan un autenticador que deja
@@ -93,9 +91,10 @@ Deno.test("hogar válido con lista vacía inyectada responde 200 []", async () =
   assertEquals(await res.json(), []);
 });
 
-Deno.test("lista de ACLs automotor por defecto es solo Mercantil (CA-15)", () => {
-  const lista = aclsAutomotorPorDefecto(new HttpClient("https://example.invalid", getOrCreateCB("t")));
-  assertEquals(lista.length, 1);
+Deno.test("registro Automotor incluye Mercantil y Sancor (ERP-342)", () => {
+  const lista = aclsAutomotorPorDefecto({});
+  assertEquals(lista.length, 2);
+  assertEquals(lista[1].proveedorId, "prov_sancor_seguros");
   assertEquals(lista[0].proveedorId, "prov_mercantil_andina");
 });
 
@@ -209,12 +208,11 @@ Deno.test("localidad e infoauto inválidos responden 400 sin invocar servicio", 
   }
 });
 
-Deno.test("Mercantil tiene timeout propio, mayor que los 4 s globales (ERP-327)", () => {
-  const http = new HttpClient("https://example.test", getOrCreateCB("prov_mercantil_andina"));
-  const orq = orquestadorMercantil(http);
-  assertEquals(orq.tiempoEsperaMs, TIEMPO_ESPERA_MERCANTIL_MS);
-  assertEquals(TIEMPO_ESPERA_MERCANTIL_MS > 4000, true);
-  assertEquals(orq.proveedores.length, 1);
+Deno.test("Automotor comparte 25 segundos entre ambos proveedores (ADR-018)", () => {
+  const orq = orquestadorAutomotor({});
+  assertEquals(orq.tiempoEsperaMs, TIEMPO_ESPERA_AUTOMOTOR_MS);
+  assertEquals(TIEMPO_ESPERA_AUTOMOTOR_MS, 25_000);
+  assertEquals(orq.proveedores.length, 2);
 });
 
 // ERP-330: el formulario del front no tiene fecha de nacimiento ni cobertura, y el ACL de Mercantil

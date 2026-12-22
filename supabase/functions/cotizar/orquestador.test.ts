@@ -133,3 +133,53 @@ Deno.test("un proveedor lento responde con plan si el límite del orquestador lo
     lento.cancelarDemora();
   }
 });
+
+// Reloj manual. Los ACL tardíos ignoran a propósito la cancelación para
+// comprobar que el resultado ya entregado no se modifica.
+Deno.test("ADR-018: un reloj compartido, entrega temprana y fallos parciales simétricos", async () => {
+  const { orquestadorAutomotor } = await import("./handler.ts");
+  for (const [demoraM, demoraS] of [[2, 19], [2, 26], [26, 2], [26, 26]]) {
+    const orq = orquestadorAutomotor({});
+    const eventos = new Map<number, (() => void)[]>();
+    const programar = (ms: number, fn: () => void) => {
+      eventos.set(ms, [...(eventos.get(ms) ?? []), fn]);
+    };
+    const senales: AbortSignal[] = [];
+    orq.proveedores = orq.proveedores.map(({ proveedorId }, i) => ({
+      proveedorId,
+      cotizar: (_, signal) => new Promise((resolve) => {
+        senales.push(signal);
+        programar([demoraM, demoraS][i] * 1000, () => resolve([plan(proveedorId, "RC")]));
+      }),
+    }));
+    const original = globalThis.setTimeout;
+    const cancelar = globalThis.clearTimeout;
+    let pendiente: Promise<CotizacionCanonica[]>;
+    try {
+      globalThis.setTimeout = ((fn: () => void, ms: number) => {
+        programar(ms, fn);
+        return 1;
+      }) as typeof setTimeout;
+      globalThis.clearTimeout = () => eventos.delete(25000);
+      pendiente = orq.cotizarEnParalelo(solicitud);
+      assertEquals(senales.length, 2);
+      assertEquals(senales[0] === senales[1], true);
+      assertEquals(eventos.get(25000)?.length, 1);
+      let entregado = false;
+      pendiente.then(() => { entregado = true; });
+      const fin = Math.min(Math.max(demoraM, demoraS), 25) * 1000;
+      for (const ms of [2000, 19000, 25000, 26000]) {
+        eventos.get(ms)?.forEach((fn) => fn());
+        await new Promise<void>((resolve) => original(resolve, 0));
+        assertEquals(entregado, ms >= fin);
+      }
+      const resultado = await pendiente;
+      assertEquals(senales[0].aborted, fin === 25000);
+      assertEquals(resultado.map((p) => p.error),
+        [demoraM, demoraS].map((d) => d > 25 ? "sin respuesta del proveedor" : undefined));
+    } finally {
+      globalThis.setTimeout = original;
+      globalThis.clearTimeout = cancelar;
+    }
+  }
+});

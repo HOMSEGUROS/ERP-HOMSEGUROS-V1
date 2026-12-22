@@ -99,7 +99,7 @@ class FakeHttp {
 }
 
 function acl(fake: FakeHttp): ProvSancorSegurosACL {
-  return new ProvSancorSegurosACL(fake as unknown as HttpClient);
+  return new ProvSancorSegurosACL(fake as unknown as HttpClient, 111111, 222);
 }
 
 function signal(): AbortSignal {
@@ -187,7 +187,7 @@ Deno.test("mapea planes y manda id_token y vehicleCode de 7 dígitos", async () 
   assertEquals(quote?.headers?.Authorization, "Bearer id-tok");
   assertEquals(body.vehicleQuotation.vehicle.vehicleCode, "0170502");
   assertEquals(body.vehicleQuotation.zone.cityCode, 14857);
-  assertEquals(body.vehicleQuotation.intermediary.prodProducerCode, 111);
+  assertEquals(body.vehicleQuotation.intermediary.prodProducerCode, 111111);
   assertEquals(body.vehicleQuotation.intermediary.upperProducerCode, 222);
 });
 

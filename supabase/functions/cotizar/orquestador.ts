@@ -1,5 +1,5 @@
 // Orquestador de fan-out — paso 05
-// Llama a cada IProveedorACL en paralelo con Promise.allSettled + AbortController (4s).
+// Llama a cada IProveedorACL en paralelo con Promise.allSettled + AbortController (4 s por defecto, plazo configurable).
 // Nunca Promise.all: un proveedor caído no cancela las demás.
 // Si un ACL ignora AbortSignal, se compite contra el aborto global (CA-17).
 
@@ -11,7 +11,7 @@ import {
 
 export const TIEMPO_ESPERA_GLOBAL_MS = 4000;
 
-function resultadoRechazado(proveedorId: string, motivo: string): CotizacionCanonica {
+export function resultadoRechazado(proveedorId: string, motivo: string): CotizacionCanonica {
   return {
     proveedorId,
     prima: 0,

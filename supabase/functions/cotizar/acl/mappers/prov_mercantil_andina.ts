@@ -108,7 +108,7 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
   readonly proveedorId = PROVEEDOR_ID;
   httpClient: HttpClient;
 
-  constructor(httpClient: HttpClient) {
+  constructor(httpClient: HttpClient, private readonly productorId: number) {
     this.httpClient = httpClient;
   }
 
@@ -127,7 +127,8 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       if (!nombreLocalidad) {
         return errorItem(ERROR.localidadFalta);
       }
-      const config = leerConfig();
+      if (!Number.isSafeInteger(this.productorId) || this.productorId <= 0) return errorItem(ERROR.noDisponible);
+      const config = leerConfig(this.productorId);
       if (config === "invalida") {
         return errorItem(ERROR.noDisponible);
       }
@@ -168,7 +169,10 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       signal,
       cabecerasAuth(config, token),
     );
-    const resultado = response.resultado ?? [];
+    const resultado = (response.resultado ?? []).filter((p) => {
+      const importe = p.desglose?.total?.premio;
+      return typeof importe === "number" && Number.isFinite(importe) && importe > 0;
+    });
     if (resultado.length === 0) {
       return errorItem(ERROR.noDisponible);
     }
@@ -191,8 +195,11 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
     const lista = Array.isArray(respuesta?.datos) ? respuesta.datos : [];
     // La búsqueda es parcial y por nombre ("TANDIL" trae también "EL TANDIL", de Salta): se filtra por CP.
     const cp = Number(codigoPostal);
-    const coincidentes = lista.filter((l) => l.codigoPostal === cp && typeof l.inder === "number");
-    if (coincidentes.length === 0) return undefined;
+    const coincidentes = lista.filter((l) =>
+      l.codigoPostal === cp && typeof l.inder === "number" &&
+      typeof l.nombre === "string" && normalizarNombre(l.nombre) === nombre
+    );
+    if (coincidentes.length !== 1) return undefined;
     console.log(
       JSON.stringify({
         proveedorId: PROVEEDOR_ID,
