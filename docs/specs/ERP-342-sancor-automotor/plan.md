@@ -6,7 +6,7 @@
 | US | [ERP-342](https://garridomateosys.atlassian.net/browse/ERP-342) |
 | CU origen | CU-18-AUT |
 | Tipo | Integración |
-| Estado | R-1 y R-2 integradas. R-3 en ejecución |
+| Estado | R-1 y R-2 integradas. R-3 implementada localmente, en revisión |
 | Autor | Codex para Yaco Recroa |
 | Revisor | Nombre sin registrar. Aprobación del plan confirmada por Yaco el 2026-12-18 |
 | Fecha | 2026-12-17 |
@@ -75,10 +75,10 @@ Casos de prueba de T-1 con datos sintéticos en dos organizaciones
 
 Una rama local `erp-342-formulario-sancor`. Rutas del frontend relativas a `front/src/`.
 
-- [ ] **T-6 – Acordar y validar el contrato** (CA-5, CA-7). Tras PA-6, ajustar `supabase/functions/_shared/types.ts`, `supabase/functions/cotizar/handler.ts`, `handler.test.ts`, `convenios.test.ts` y la enmienda a ADR-007. Comprobar Automotor con y sin fecha, pedido anterior compatible, campos extra, valores inválidos, ausencia de DNI y rechazo de Hogar incompleto. Mantener las comprobaciones de códigos, convenios y plazo.
-- [ ] **T-7 – Capturar y enviar los datos del conductor** (tras T-6, CA-4, CA-5, CA-7). En `components/cotizar/cargar-vehiculo.tsx` y `lib/cotizar/estado.ts` separar el conductor del objeto de vehículo. Propagarlo desde `comparar-primas.tsx` por `consulta.ts`, `cotizador.ts`, `cotizador.remoto.ts`, `cotizador.acciones.ts`, `solicitud-hub.ts` y `hub.ts`. Validar en cliente y servidor. Probar DNI vacío, formato, cambio durante consulta, doble envío y ausencia del DNI en la propuesta.
-- [ ] **T-8 – Interpretar los resultados** (tras T-7, CA-4, CA-6, CA-7). Actualizar `lib/cotizar/resultado.ts`, `comparacion.ts` y las tarjetas de `components/cotizar/`. Probar por nombre ambas compañías, fallos simétricos, convenios ausentes, datos faltantes, ningún plan, caducidad, resultado anterior y selección de ofertas reales sin filtrar planes válidos.
-- [ ] **T-9 – Verificar la rebanada** (tras T-8, CA-4 a CA-8). Ampliar `front/e2e/cotizar-hub.spec.ts` y `cotizar-vehiculo.spec.ts` con transporte de prueba sin red externa. En móvil y escritorio comprobar navegación, foco del error, estado de envío, una sola consulta, fallos, reintento y selección. Ejecutar desde la raíz `./scripts/verify.sh front` y `./scripts/verify.sh edge`. En `front/`, ejecutar `npm run e2e -- cotizar-hub.spec.ts cotizar-vehiculo.spec.ts` con Supabase local. Registrar evidencia sin DNI ni tokens.
+- [x] **T-6 – Acordar y validar el contrato** (CA-5, CA-7). Tras PA-6, ajustar `supabase/functions/_shared/types.ts`, `supabase/functions/cotizar/handler.ts`, `handler.test.ts`, `convenios.test.ts` y la enmienda a ADR-007. Comprobar Automotor con y sin fecha, pedido anterior compatible, campos extra, valores inválidos, ausencia de DNI y rechazo de Hogar incompleto. Mantener las comprobaciones de códigos, convenios y plazo.
+- [x] **T-7 – Capturar y enviar los datos del conductor** (tras T-6, CA-4, CA-5, CA-7). En `components/cotizar/cargar-vehiculo.tsx` y `lib/cotizar/estado.ts` separar el conductor del objeto de vehículo. Propagarlo desde `comparar-primas.tsx` por `consulta.ts`, `cotizador.ts`, `cotizador.remoto.ts`, `cotizador.acciones.ts`, `solicitud-hub.ts` y `hub.ts`. Validar en cliente y servidor. Probar DNI vacío, formato, cambio durante consulta, doble envío y ausencia del DNI en la propuesta.
+- [x] **T-8 – Interpretar los resultados** (tras T-7, CA-4, CA-6, CA-7). Actualizar `lib/cotizar/resultado.ts`, `comparacion.ts` y las tarjetas de `components/cotizar/`. Probar por nombre ambas compañías, fallos simétricos, convenios ausentes, datos faltantes, ningún plan, caducidad, resultado anterior y selección de ofertas reales sin filtrar planes válidos.
+- [x] **T-9 – Verificar la rebanada** (tras T-8, CA-4 a CA-8). Ampliar `front/e2e/cotizar-hub.spec.ts` y `cotizar-vehiculo.spec.ts` con transporte de prueba sin red externa. En móvil y escritorio comprobar navegación, foco del error, estado de envío, una sola consulta, fallos, reintento y selección. Ejecutar desde la raíz `./scripts/verify.sh front` y `./scripts/verify.sh edge`. En `front/`, ejecutar `npm run e2e -- cotizar-hub.spec.ts cotizar-vehiculo.spec.ts` con Supabase local. Registrar evidencia sin DNI ni tokens.
 
 #### Cobertura de Figma
 
@@ -148,3 +148,7 @@ Evidencia reproducible desde la raíz con Deno 2.5.6, Docker y Supabase CLI. Eje
 2026-12-22 · Spec R-3 aprobada por Yaco Recroa. Se agregan 28 frames de alta fidelidad y wireframes. El plan y la cobertura visual quedaron para revisión en esa fecha.
 
 2026-12-22 · PA-7 resuelta en Figma. Se conservaron los IDs de las 28 variantes. Yaco Recroa aprobó el plan de R-3 el 2026-12-22 en el chat.
+
+2026-12-22 · R-3 local, riesgo 3. T-6 a T-9 verificadas con `./scripts/verify.sh edge` (223 pruebas) y `./scripts/verify.sh front` (934 pruebas, tipos y build correctos, seis advertencias de lint). En front con Supabase local, `npm run e2e -- cotizar-hub.spec.ts cotizar-vehiculo.spec.ts --timeout=90000` pasó 40 casos en móvil y escritorio. Se omitieron los dos de apidev. El servidor de prueba compartido con ERP-95 comprueba el conductor, el número de consultas y los estados parciales. CA-2 pendiente sin llamadas reales.
+
+Hallazgo al integrar ERP-95 (#127). Al generar PDF, propuestas.acciones.ts vuelve a cotizar solo con el vehículo. Si se selecciona Sancor, la recotización carece del DNI necesario y puede perderse la oferta. El alcance aprobado termina en la comparación. Se consultó si ampliar CA-7 para la recotización, manteniendo el dato fuera del resumen, PDF y persistencia. Resolver antes del alta real.
