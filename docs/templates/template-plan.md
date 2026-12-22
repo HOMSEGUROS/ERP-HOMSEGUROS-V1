@@ -8,7 +8,7 @@ Instrucciones para quien lo completa (humano o IA):
 - Tareas chicas: un cambio coherente, verificable por sí solo, idealmente un commit.
 - Cada tarea nombra los archivos que toca y cómo se verifica.
 - No agregar tareas que la spec no pida.
-- Empieza con el TL;DR (máximo 10 líneas) y divide el trabajo en rebanadas funcionales (sección 3).
+- Empieza con el TL;DR (máximo 10 líneas) y divide el trabajo en rebanadas verticales (sección 3), según «Cómo cortar rebanadas» de la guía.
 - Borrar estos comentarios al terminar.
 -->
 
@@ -28,7 +28,7 @@ Instrucciones para quien lo completa (humano o IA):
 
 ## 1. Resumen del enfoque
 
-<2–4 líneas: en qué orden se construye y por qué. Ej.: primero datos y lógica con mocks, después la pantalla, al final el pulido.>
+<2–4 líneas: en qué orden se entregan las rebanadas y por qué. Ej.: primero el recorrido más chico de punta a punta, después las variantes.>
 
 ## 2. Antes de implementar
 
@@ -38,17 +38,17 @@ Instrucciones para quien lo completa (humano o IA):
 
 ## 3. Rebanadas (PRs)
 
-> Cada rebanada es un PR con un objetivo funcional, integrable por sí solo y con su verificación. Incluí las pruebas y contratos del comportamiento. Una rama y un worktree por rebanada, desde `origin/main`.
+> Cada rebanada es un PR vertical: un objetivo funcional que atraviesa las capas necesarias, integrable por sí solo y con su verificación. Incluí las pruebas y contratos del comportamiento. Si una rebanada es solo técnica, justificá la excepción debajo de la tabla. Una rama y un worktree por rebanada, desde `origin/main`.
 
-| # | Rama | Tareas | Verificación | Depende de | Crítica (ítem) |
-|---|---|---|---|---|---|
-| 1 | `erp-XXX-<slug>` | T-1, T-2 | <cómo se prueba> | — | no |
+| # | Rama | Qué puede hacer o comprobar el usuario | Tareas | Verificación | Depende de | Crítica (ítem) |
+|---|---|---|---|---|---|---|
+| 1 | `erp-XXX-<slug>` | <resultado visible, ej.: el PAS guarda X y lo ve en el listado> | T-1, T-2 | <cómo se prueba> | — | no |
 
 ## 4. Tareas
 
-> Orden = orden de ejecución. Marcar `[x]` al terminar cada una.
+> Agrupadas por rebanada, en orden de ejecución. Dentro de cada una suele convenir datos → lógica → UI. Marcar `[x]` al terminar cada tarea.
 
-### Fase 1 – <ej.: Datos y lógica>
+### Rebanada 1 – <resultado para el usuario>
 
 - [ ] **T-1 – <título corto en infinitivo>**
   - **Qué:** <cambio concreto>
@@ -64,13 +64,9 @@ Instrucciones para quien lo completa (humano o IA):
   - **Cubre:**
   - **Verificación:**
 
-### Fase 2 – <ej.: Interfaz>
+### Rebanada 2 – <resultado para el usuario>
 
 - [ ] **T-3 – ...**
-
-### Fase 3 – <ej.: Casos borde y pulido>
-
-- [ ] **T-4 – ...**
 
 ## 5. Trazabilidad con la spec
 

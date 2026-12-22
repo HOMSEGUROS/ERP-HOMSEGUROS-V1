@@ -175,9 +175,24 @@ Usar el [checklist de revisión](#checklist-de-revisión-de-una-spec). Resolver 
 - Se entrega en el PR de la primera rebanada. En Jira, `[Diseño] Spec` y `[Diseño] Revisión de diseño y spec` pasan a Finalizado cuando la spec está aprobada.
 
 ### 5. Generar el plan (IA)
-Con el diseño resuelto, preparar `plan.md` desde el template. El plan debe descomponer el trabajo en tareas chicas, con archivos concretos y cómo se verifica cada una, y agruparlas en **rebanadas**: un objetivo funcional verificable por PR, integrable por sí mismo, con su orden y dependencias. Separá objetivos independientes o despliegues incompatibles. Mantené juntos el comportamiento, sus tests y contratos. El tamaño orienta la lectura y no obliga a dividir.
+Con el diseño resuelto, preparar `plan.md` desde el template. El plan debe descomponer el trabajo en tareas chicas, con archivos concretos y cómo se verifica cada una, y agruparlas en **rebanadas verticales**: un objetivo funcional verificable por PR, que atraviesa las capas necesarias y es integrable por sí mismo, con su orden y dependencias. Separá objetivos independientes o despliegues incompatibles. Mantené juntos el comportamiento, sus tests y contratos. El tamaño orienta la lectura y no obliga a dividir.
 
 El plan no tiene PR propio: va en el PR de la primera rebanada, igual que la spec. Si la spec toca arquitectura, datos o integraciones, se aprueba la spec antes de generar el plan, porque el plan depende de decisiones que todavía pueden cambiar.
+
+#### Cómo cortar rebanadas
+
+Cortá por lo que el usuario puede hacer o comprobar, no por capa. Cada rebanada incluye los datos, permisos, lógica, pantalla y tests que ese resultado necesita, y nada más. La primera resuelve el recorrido más chico que sirve de punta a punta. Las siguientes lo amplían.
+
+Ejemplo ilustrativo con «armar la propuesta y generar el PDF»:
+
+| Corte | Rebanadas | Por qué |
+|---|---|---|
+| **Vertical (bien)** | 1. El PAS genera el PDF de una cotización de ramo masivo y la propuesta queda guardada. 2. El PAS carga el precio y genera la propuesta de un ramo no masivo. | Cada PR se prueba recorriendo la pantalla. La 1 ya incluye tabla, permisos, PDF, pantalla y el caso de error. |
+| **Horizontal (mal)** | 1. Tablas y permisos. 2. Modelo. 3. Documento PDF. 4. Guardado. 5. Pantalla. | El PAS no puede usar nada hasta la 5, y los errores de integración aparecen al final. |
+
+El orden datos → lógica → UI vale para las tareas **dentro** de una rebanada, no para separar rebanadas.
+
+Una rebanada solo técnica se acepta como excepción, por ejemplo una migración que debe desplegarse antes que el código que la usa o una pieza que comparten varias rebanadas. El plan indica por qué no puede ir con el comportamiento que la necesita, qué rebanada la usa y cómo se verifica sola. El tamaño del diff no es motivo suficiente.
 
 ### 6. Revisar y aprobar el plan (humano)
 Ver el [checklist del plan](#checklist-de-revisión-de-un-plan). Es una revisión más rápida que la de la spec: lo que importa es el orden, el tamaño de las tareas y que cada una sea verificable.
@@ -212,8 +227,9 @@ Se recorren los criterios de aceptación de la spec uno por uno. Cada criterio q
 ## Checklist de revisión de un plan
 
 - [ ] ¿Cada rebanada tiene un solo objetivo integrable y verificable?
+- [ ] ¿Qué puede hacer o comprobar el usuario al terminar cada rebanada? Si la respuesta es «nada», ¿el plan justifica la [excepción técnica](#cómo-cortar-rebanadas)?
 - [ ] ¿Cada tarea dice **qué archivos** toca y **cómo se verifica**?
-- [ ] ¿El orden respeta las dependencias (datos → lógica → UI → pulido)?
+- [ ] ¿El orden entre rebanadas y el de las tareas dentro de cada una respetan las dependencias?
 - [ ] ¿Cubre todos los criterios de aceptación de la spec? (hay una tabla de trazabilidad)
 - [ ] ¿No agrega nada que la spec no pida?
 - [ ] ¿Los riesgos y cosas que podrían romperse están identificados?

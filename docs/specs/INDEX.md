@@ -49,7 +49,7 @@ Compañero de transiciones (no es un CU): `PAS/pendientes/TRANSICIONES.md`.
 
 ### `F-multicotizador-auto`
 
-Spec y plan de CU-13 aprobados el 2026-12-18. Rebanada 1 (datos) implementada.
+Spec y plan de CU-13 aprobados el 2026-12-18, con una enmienda aprobada el 2026-12-22. Rebanadas 1 (datos) y 2 (modelo) en `main`.
 
 | CU | Archivo | Estado |
 | --- | --- | --- |
