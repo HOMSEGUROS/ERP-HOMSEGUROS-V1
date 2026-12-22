@@ -53,9 +53,9 @@ Rutas del hub bajo `supabase/functions/`.
 
 ### 4.2 Pantallas y estados
 
-R-3 en Figma. [DNI opcional en móvil](https://www.figma.com/design/[object Object]/?node-id=454-81), [DNI en escritorio](https://www.figma.com/design/[object Object]/?node-id=454-151), [DNI inválido](https://www.figma.com/design/[object Object]/?node-id=454-729) y [Sancor sin convenio](https://www.figma.com/design/[object Object]/?node-id=454-1053). El plan enlaza las 28 variantes.
+R-3 en Figma. [DNI opcional en móvil](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-81), [DNI en escritorio](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-151), [DNI inválido](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-729) y [Sancor sin convenio](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1053). El plan enlaza las 28 variantes.
 
-Referencias de [vehículo](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=284-5361) y [comparador](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=212-4274). Ver el mapa móvil y escritorio en el plan.
+Referencias de [vehículo](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-151) y [comparador](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=212-4274). Ver el mapa móvil y escritorio en el plan.
 
 1. PA-6. En el formulario agregar «DNI del conductor (opcional)» y aclarar «Sancor necesita este dato para cotizar». Dejar vacío al iniciar. No copiar automáticamente el documento del cliente. Normalizar los puntos y validar 7 u 8 dígitos, como en el formulario de cliente. Si se ingresó un valor inválido, mostrar el error junto al campo y permitir corregirlo o vaciarlo.
 2. La ausencia de DNI, InfoAuto o suma asegurada válida impide cotizar con Sancor. Conservar la consulta de Mercantil cuando corresponda. Mantener la validación actual de los demás datos. Un vehículo ingresado manualmente sin InfoAuto debe poder seguir el flujo de Mercantil.
@@ -83,7 +83,7 @@ El handler consulta PostgREST con el JWT del PAS, filtra por su UUID y convenios
 
 Antes de desplegar, verificar las asignaciones de Mercantil para cada PAS. La ausencia de convenio lo deja sin ofertas de esa compañía. Para proteger PA-4, R-2 propone `SANCOR_CUOTA_VERIFICADA=false` por defecto. Con ese valor se omite la consulta de Sancor. Autorizar el cambio solo tras conciliar conceptos, impuestos, moneda, período, localidad y riesgo. Los tests habilitan el canal únicamente con datos sintéticos. Un plan anual sin cuota mensual válida se descarta. Resolver el origen autorizado de `conductor.dni` antes de usar el formulario actual, que no lo envía. El contrato actual también requiere fecha de nacimiento si se incluye conductor.
 
-R-3 acepta en Automotor `conductor: { dni }` y conservar la compatibilidad de los pedidos actuales con fecha. Sin DNI, omitir el objeto entero. La acción de servidor revalida y arma una lista explícita de campos. El handler sigue rechazando propiedades desconocidas y datos inválidos. Mantener la fecha obligatoria en Hogar. Registrar la enmienda a ADR-007 al implementar.
+R-3 acepta en Automotor `conductor: { dni }` y conservar la compatibilidad de los pedidos actuales con fecha. Sin DNI, omitir el objeto entero. La acción de servidor revalida y arma una lista explícita de campos. El handler sigue rechazando propiedades desconocidas y datos inválidos. Mantener la fecha obligatoria en Hogar. Ver la enmienda a ADR-007.
 
 ## 5. Reglas de negocio
 
@@ -135,7 +135,7 @@ PA-3. En R-2 se propone usar el campo canónico `error` con «compañía no habi
 - PA-4. Mercantil solicita un mes de vigencia y usa `desglose.total.premio`. La [prueba de Sancor](../../integraciones/sancor-automotor-conexion-medida.md) distingue cuota mensual y prima de la vigencia anual. ¿Incluyen los mismos conceptos e impuestos? Verificar antes de comparar. Si falta la cuota mensual, impedir que el fallback a `premium` anual o cero se muestre como precio mensual. Acordar cualquier cambio de contrato o UI por separado.
 
 - PA-6 resuelta. Se acordó pedir solo DNI en Automotor porque el adaptador de Sancor no usa la fecha. Mantener el contrato actual pidiendo ambos datos evita modificar ADR-007, pero recopila un dato adicional. Reutilizar automáticamente el documento del cliente confundiría dos roles que pueden corresponder a personas distintas.
-- PA-7. Los 28 frames de R-3 están creados. Falta la aprobación de la cobertura visual y del plan antes de implementar. La aprobación de la spec incluye CA-4 a CA-8.
+- PA-7. Yaco aprobó los 28 frames de R-3 el 2026-12-22. Yaco Recroa aprobó el plan de implementación el 2026-12-22. La aprobación de la spec incluye CA-4 a CA-8.
 
 ## 11. Historial de cambios
 
@@ -154,3 +154,5 @@ PA-3. En R-2 se propone usar el campo canónico `error` con «compañía no habi
 2026-12-22 · Ampliación propuesta para R-3 tras integrar #125. Sin cambios en la aprobación de R-1 y R-2.
 
 2026-12-22 · Yaco Recroa aprobó la ampliación de la spec de R-3 en el chat. El DNI opcional se solicita por separado. No se presupone que el cliente conduzca. La aprobación del plan y de los frames se registra por separado.
+
+2026-12-22 · Diseños de R-3 aprobados y ubicados en Alta fidelidad y Wireframes · PAS. En «Listo», Mercantil y Sancor usan el mismo patrón de tarjeta. La opción destacada depende del precio entre los planes marcados.

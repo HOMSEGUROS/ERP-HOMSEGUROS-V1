@@ -57,7 +57,10 @@ export function CargarVehiculo({ catalogo = catalogoVehiculos }: { catalogo?: Ca
   const ramo = RAMOS.find((r) => r.id === estado.ramo);
   const cargado = estado.vehiculo;
 
-  const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => (cargado ? valoresDe(cargado) : valoresIniciales()));
+  const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => ({
+    ...(cargado ? valoresDe(cargado) : valoresIniciales()),
+    dniConductor: estado.dniConductor ?? "",
+  }));
   const [estadoValor, setEstadoValor] = useState<EstadoValorReferencia>(() => estadoValorInicial(cargado));
 
   const controladorValor = useMemo(

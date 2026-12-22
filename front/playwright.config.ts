@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const sintetico = process.env.E2E_HUB_SINTETICO === "1";
+if (sintetico && process.env.E2E_MERCANTIL_REAL) throw new Error("Elegí un único modo de prueba del hub.");
+const urlHub = "http://127.0.0.1:3219";
 const PORT = 3100;
 
 export default defineConfig({
@@ -25,10 +28,14 @@ export default defineConfig({
     { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
-    command: `npm run dev -- --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    ...(sintetico ? [{ command: "node e2e/support/hub-sintetico.mjs", url: urlHub + "/health", reuseExistingServer: false }] : []),
+    {
+      ...(sintetico && { env: { NEXT_PUBLIC_SUPABASE_URL: urlHub } }),
+      command: `npm run dev -- --port ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !sintetico && !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

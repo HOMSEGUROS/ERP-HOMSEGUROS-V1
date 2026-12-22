@@ -96,7 +96,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await expect(page.getByRole("button", { name: "Continuar" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Cambiar patente" })).toHaveCount(0);
     const nombres = await page.locator("form [name]").evaluateAll((els) => els.map((e) => e.getAttribute("name")));
-    expect(nombres).toEqual(["patente", "anio", "vehiculo", "uso", "gnc", "ceroKm", "codigoPostal", "localidad"]);
+    expect(nombres).toEqual(["patente", "anio", "vehiculo", "uso", "gnc", "ceroKm", "codigoPostal", "localidad", "dniConductor"]);
     await sinScrollHorizontal(page);
   });
 
@@ -366,4 +366,46 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       }
     });
   });
+});
+
+test("ERP-342 · DNI independiente, doble envío y resultado parcial", async ({ page }) => {
+  test.skip(process.env.E2E_HUB_SINTETICO !== "1", "Requiere el doble local del hub.");
+  await iniciarSesion(page);
+  await llegarConClienteElegido(page);
+  const dni = page.locator("input[name=dniConductor]");
+  await expect(dni).toHaveValue("");
+  await page.fill("input[name=patente]", "aa000ts");
+  await elegirVersion(page, "2007", "palio 1.4");
+  await page.fill("input[name=codigoPostal]", "1425");
+  await page.fill("input[name=localidad]", "Palermo");
+  await dni.fill("123");
+  await dni.press("Enter");
+  await expect(page.getByText("El DNI debe tener 7 u 8 números.")).toBeVisible();
+  await expect(dni).toBeFocused();
+  await sinScrollHorizontal(page);
+  await dni.fill("12.345.678");
+  const calcular = page.getByRole("button", { name: "Calcular cotización" });
+  const consultas = async () => (await page.request.get("http://127.0.0.1:3219/consultas")).json();
+  const inicial = await consultas();
+  await calcular.dblclick();
+  await expect(page.getByText("Cargando", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Listo", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Sancor Seguros", { exact: true })).toBeVisible();
+  await sinScrollHorizontal(page);
+  const planes = page.getByRole("checkbox");
+  await expect(planes).toHaveCount(2);
+  expect(await consultas()).toBe(inicial + 1);
+  await planes.first().check();
+  await planes.last().check();
+  const armar = page.getByRole("button", { name: "Armar propuesta" });
+  await expect(armar).toBeEnabled();
+  await page.getByRole("link", { name: /Volver/ }).click();
+  await expect(dni).toHaveValue("12345678");
+  await dni.clear();
+  await calcular.click();
+  await expect(page.getByText("Falta el DNI del conductor.")).toBeVisible();
+  await expect(planes).toHaveCount(1);
+  await expect(planes).not.toBeChecked();
+  await expect(armar).toBeDisabled();
+  await sinScrollHorizontal(page);
 });

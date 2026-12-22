@@ -6,7 +6,7 @@
 | US | [ERP-342](https://garridomateosys.atlassian.net/browse/ERP-342) |
 | CU origen | CU-18-AUT |
 | Tipo | Integración |
-| Estado | R-1 y R-2 integradas. R-3 en revisión |
+| Estado | R-1 y R-2 integradas. R-3 en ejecución |
 | Autor | Codex para Yaco Recroa |
 | Revisor | Nombre sin registrar. Aprobación del plan confirmada por Yaco el 2026-12-18 |
 | Fecha | 2026-12-17 |
@@ -23,7 +23,7 @@ Preparar las asignaciones comerciales antes de activar el registro doble. Manten
 
 ## 2. Antes de implementar
 
-- [ ] Para R-3, resolver PA-7 y registrar aprobación del plan de R-3 y volver a contrastar Figma. Revisar las instrucciones de `front/` y las guías instaladas de Next.js sobre componentes y acciones de servidor.
+- [x] Para R-3, registrar aprobación del plan de R-3 y volver a contrastar Figma. Revisar las instrucciones de `front/` y las guías instaladas de Next.js sobre componentes y acciones de servidor.
 
 - [ ] Antes de habilitar consultas reales, validar PA-3, PA-4 y SUP-1. Yaco autorizó avanzar en local con datos sintéticos. Revisar [ADR-018](../../ADRs/ADR-018.md) y verificar los límites del cliente y la infraestructura.
 - [ ] Confirmar con ERP-344 el formato InfoAuto para el vehículo de prueba y revisar los ejemplos de importes de ERP-341. Acordar por separado cualquier cambio de alcance.
@@ -87,21 +87,22 @@ Una rama local `erp-342-formulario-sancor`. Rutas del frontend relativas a `fron
 | Tareas y estado | Wireframe móvil | Wireframe escritorio | Alta móvil | Alta escritorio |
 |---|---|---|---|---|
 | T-7, T-9 · Patente completa | 269:73 | 269:299 | 270:3912 | 270:4068 |
-| T-7, T-9 · Vehículo con valor | 284:7879 | 284:7949 | 284:5297 | 284:5361 |
 | T-7, T-8, T-9 · Cargando | 210:3 | 212:3 | 212:2854 | 212:3860 |
 | T-8, T-9 · Selección | 210:202 | 212:228 | 212:3106 | 212:4120 |
 | T-8, T-9 · Fallas | 210:330 | 212:369 | 212:3256 | 212:4274 |
 | T-8, T-9 · Ninguna cotiza | 210:549 | 212:614 | 212:3525 | 212:4551 |
 | T-8, T-9 · Caducidad | 210:646 | 212:724 | 212:3650 | 212:4680 |
-| T-7, T-9 · DNI vacío | [454:254](https://www.figma.com/design/[object Object]/?node-id=454-254) | [454:323](https://www.figma.com/design/[object Object]/?node-id=454-323) | [454:81](https://www.figma.com/design/[object Object]/?node-id=454-81) | [454:151](https://www.figma.com/design/[object Object]/?node-id=454-151) |
-| T-7, T-9 · DNI completo | [454:578](https://www.figma.com/design/[object Object]/?node-id=454-578) | [454:647](https://www.figma.com/design/[object Object]/?node-id=454-647) | [454:405](https://www.figma.com/design/[object Object]/?node-id=454-405) | [454:475](https://www.figma.com/design/[object Object]/?node-id=454-475) |
-| T-7, T-9 · DNI inválido | [454:902](https://www.figma.com/design/[object Object]/?node-id=454-902) | [454:971](https://www.figma.com/design/[object Object]/?node-id=454-971) | [454:729](https://www.figma.com/design/[object Object]/?node-id=454-729) | [454:799](https://www.figma.com/design/[object Object]/?node-id=454-799) |
-| T-8, T-9 · Sin convenio | [454:1263](https://www.figma.com/design/[object Object]/?node-id=454-1263) | [454:1340](https://www.figma.com/design/[object Object]/?node-id=454-1340) | [454:1053](https://www.figma.com/design/[object Object]/?node-id=454-1053) | [454:1156](https://www.figma.com/design/[object Object]/?node-id=454-1156) |
-| T-8, T-9 · Falta DNI | [454:1640](https://www.figma.com/design/[object Object]/?node-id=454-1640) | [454:1717](https://www.figma.com/design/[object Object]/?node-id=454-1717) | [454:1430](https://www.figma.com/design/[object Object]/?node-id=454-1430) | [454:1533](https://www.figma.com/design/[object Object]/?node-id=454-1533) |
-| T-8, T-9 · Falta valor | [454:2017](https://www.figma.com/design/[object Object]/?node-id=454-2017) | [454:2094](https://www.figma.com/design/[object Object]/?node-id=454-2094) | [454:1807](https://www.figma.com/design/[object Object]/?node-id=454-1807) | [454:1910](https://www.figma.com/design/[object Object]/?node-id=454-1910) |
-| T-8, T-9 · Falta InfoAuto | [454:2394](https://www.figma.com/design/[object Object]/?node-id=454-2394) | [454:2471](https://www.figma.com/design/[object Object]/?node-id=454-2471) | [454:2184](https://www.figma.com/design/[object Object]/?node-id=454-2184) | [454:2287](https://www.figma.com/design/[object Object]/?node-id=454-2287) |
+| T-7, T-9 · DNI vacío | [454:254](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-254) | [454:323](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-323) | [454:81](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-81) | [454:151](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-151) |
+| T-7, T-9 · DNI completo | [454:578](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-578) | [454:647](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-647) | [454:405](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-405) | [454:475](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-475) |
+| T-7, T-9 · DNI inválido | [454:902](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-902) | [454:971](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-971) | [454:729](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-729) | [454:799](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-799) |
+| T-8, T-9 · Sin convenio | [454:1263](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1263) | [454:1340](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1340) | [454:1053](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1053) | [454:1156](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1156) |
+| T-8, T-9 · Falta DNI | [454:1640](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1640) | [454:1717](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1717) | [454:1430](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1430) | [454:1533](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1533) |
+| T-8, T-9 · Falta valor | [454:2017](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-2017) | [454:2094](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-2094) | [454:1807](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1807) | [454:1910](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-1910) |
+| T-8, T-9 · Falta InfoAuto | [454:2394](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-2394) | [454:2471](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-2471) | [454:2184](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-2184) | [454:2287](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=454-2287) |
 
-Variantes R-3 creadas el 2026-12-22 en la página «ERP-342 · Automotor · Conductor y Sancor». Los diseños originales se conservan. Los mensajes de rechazo reutilizan la tarjeta «No cotiza». No se agrega fecha de nacimiento. Revisar y aprobar estas variantes antes de implementar. Conservar el envío único y el reintento explícito.
+Yaco aprobó los 28 frames de R-3 el 2026-12-22. Alta fidelidad en [vehículo](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=270-3871), [comparación móvil](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=212-2853) y [comparación escritorio](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=212-3859). Los wireframes están en Wireframes · PAS, incluida la [sección de DNI de escritorio](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=466-2). El estado inicial con valor del catálogo corresponde a la fila «DNI vacío».
+
+Para revisión, sin borrar ni implementar, se separaron los [cuatro formularios reemplazados](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=467-231) y las [ocho variantes fuera del flujo de consulta conjunta](https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=467-233). «Fallas» permanece vigente para errores técnicos. «Listo» reutiliza la tarjeta de selección de ERP-104.
 
 ## 5. Trazabilidad con la spec
 
@@ -144,4 +145,6 @@ Evidencia reproducible desde la raíz con Deno 2.5.6, Docker y Supabase CLI. Eje
 
 2026-12-22 · R-2 integrada en #125. R-3 propuesta en la misma spec y plan. Sin ejecución de tareas de R-3.
 
-2026-12-22 · Spec R-3 aprobada por Yaco Recroa. Se agregan 28 frames de alta fidelidad y wireframes. El plan y la cobertura visual quedan para revisión.
+2026-12-22 · Spec R-3 aprobada por Yaco Recroa. Se agregan 28 frames de alta fidelidad y wireframes. El plan y la cobertura visual quedaron para revisión en esa fecha.
+
+2026-12-22 · PA-7 resuelta en Figma. Se conservaron los IDs de las 28 variantes. Yaco Recroa aprobó el plan de R-3 el 2026-12-22 en el chat.

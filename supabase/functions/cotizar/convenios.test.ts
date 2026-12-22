@@ -24,7 +24,7 @@ const entorno = {
 const riesgo = {
   ramo: "automotor",
   vehiculo: { infoauto: 170502, patente: "AB123CD", anio: 2007 },
-  conductor: { dni: "30111222", fechaNacimiento: "1990-01-01" },
+  conductor: { dni: "30111222" },
   localidad: "Tandil",
   codigoPostal: "7000",
   sumaAsegurada: 7524000,

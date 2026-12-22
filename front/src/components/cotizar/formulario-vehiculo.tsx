@@ -100,7 +100,7 @@ interface VistaProps {
   onCambiar: <K extends keyof ValoresFormularioVehiculo>(campo: K, valor: ValoresFormularioVehiculo[K]) => void;
   onElegirVersion: (version: VersionVehiculo) => void;
   onCambiarVehiculo: () => void;
-  onCalcular: (e: FormEvent) => void;
+  onCalcular: (e: FormEvent<HTMLFormElement>) => void;
   onVolver: () => void;
 }
 
@@ -192,6 +192,18 @@ export function VistaFormularioVehiculo({
         {campo("codigoPostal", "Código postal", "4 números", { inputMode: "numeric" })}
         {campo("localidad", "Localidad", "Ej: Tandil", { maxLength: LOCALIDAD_MAXIMA })}
       </div>
+      <TextField
+        name="dniConductor"
+        label="DNI del conductor (opcional)"
+        placeholder="7 u 8 números"
+        hint="Sancor necesita este dato para cotizar."
+        inputMode="numeric"
+        autoComplete="off"
+        value={valores.dniConductor ?? ""}
+        disabled={enviando}
+        error={errores.dniConductor}
+        onChange={(e) => onCambiar("dniConductor", e.target.value)}
+      />
       <div className="flex w-full flex-col gap-2 lg:flex-row">
         <BrandButton type="submit" className={BOTON} disabled={enviando}>
           Calcular cotización
@@ -233,18 +245,20 @@ export function FormularioVehiculo({
   const [enviando, setEnviando] = useState(false);
   const yaEnviado = useRef(false);
 
-  function calcular(e: FormEvent) {
+  function calcular(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (yaEnviado.current) return;
     const resultado = resolverFormularioVehiculo(valores, anioActual ?? new Date().getFullYear());
     if (resultado.tipo === "invalido") {
       setErrores(resultado.errores);
+      const form = e.currentTarget;
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
     yaEnviado.current = true;
     setErrores({});
     setEnviando(true);
-    enviar({ tipo: "cargarVehiculo", vehiculo: resultado.vehiculo });
+    enviar({ tipo: "cargarVehiculo", vehiculo: resultado.vehiculo, dniConductor: resultado.dniConductor });
     router.push("/cotizar/resultado");
   }
 
