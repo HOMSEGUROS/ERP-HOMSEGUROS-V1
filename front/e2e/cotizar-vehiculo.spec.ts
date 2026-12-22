@@ -46,7 +46,7 @@ async function llegarConClienteElegido(page: Page, nombre = CLIENTE) {
 
 const TIEMPO_BUSQUEDA_MS = 15_000;
 // Elegir una versión exige el catálogo de Mercantil (Edge Function `vehiculos`): solo corre con apidev.
-const REQUIERE_CATALOGO = !process.env.E2E_MERCANTIL_REAL;
+const REQUIERE_CATALOGO = process.env.E2E_MERCANTIL_REAL !== "1";
 const MOTIVO_CATALOGO = "Necesita el catálogo de Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.";
 
 // Año, buscador y primera versión de la lista (ERP-333). La patente no completa nada (ERP-334).
