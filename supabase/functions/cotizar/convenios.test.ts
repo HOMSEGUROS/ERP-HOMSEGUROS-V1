@@ -210,6 +210,15 @@ prueba("sin equivalencia, DNI u organizador no cotiza Sancor ni usa los códigos
   assertEquals(t.mercantil.length, 3);
 });
 
+prueba("con suma asegurada 0 o negativa no consulta a Sancor y Mercantil cotiza", async (t) => {
+  for (const sumaAsegurada of [0, -1]) {
+    const [m, s] = await (await cotizar("a", { sumaAsegurada })).json();
+    assertEquals(m.prima, 1500);
+    assertEquals(s.error, "falta el valor del vehículo");
+  }
+  assertEquals(t.sancor, []);
+});
+
 prueba("un convenio ambiguo o mal formado solo bloquea su compañía", async (t) => {
   const [m, s] = filas("a");
   for (const registros of [[m, m, s], [{ ...m, codigo_productor: "123456" }, s]]) {
@@ -233,13 +242,4 @@ prueba("fallo de Mercantil preserva Sancor y el doble fallo no inventa precios",
   const ambos = await respuesta.json();
   assertEquals(ambos.length, 2);
   for (const p of ambos) assertEquals(!!p.error && p.estimado && p.prima === 0, true);
-});
-
-prueba("con suma asegurada 0 o negativa no consulta a Sancor y Mercantil cotiza", async (t) => {
-  for (const sumaAsegurada of [0, -1]) {
-    const [m, s] = await (await cotizar("a", { sumaAsegurada })).json();
-    assertEquals(m.prima, 1500);
-    assertEquals(s.error, "falta el valor del vehículo");
-  }
-  assertEquals(t.sancor, []);
 });
