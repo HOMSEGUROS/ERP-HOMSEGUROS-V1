@@ -185,7 +185,7 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       if (!solicitud.codigoPostal) return errorItem(ERROR.postal);
       if (!solicitud.localidad) return errorItem(ERROR.localidadFalta);
       if (solicitud.vehiculo.infoauto === undefined) return errorItem(ERROR.vehiculo);
-      if (solicitud.sumaAsegurada === undefined || !Number.isFinite(solicitud.sumaAsegurada)) {
+      if (!Number.isFinite(solicitud.sumaAsegurada) || solicitud.sumaAsegurada! <= 0) {
         return errorItem(ERROR.valor);
       }
       const dni = solicitud.conductor?.dni;

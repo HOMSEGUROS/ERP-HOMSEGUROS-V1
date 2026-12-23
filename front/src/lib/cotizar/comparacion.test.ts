@@ -306,6 +306,11 @@ describe("ERP-342: Sancor y Mercantil", () => {
     expect(tarjetas(resultado)[1]).toEqual(sinPlanes("no_cotiza", motivo, SANCOR, "Sancor Seguros"));
   });
 
+  it("sin convenio, Mercantil y Sancor dan el mismo aviso", () => {
+    const resultado = ok(fallado("compañía no habilitada"), fallado("compañía no habilitada", { proveedorId: SANCOR }));
+    expect(tarjetas(resultado).map((t) => t.motivo)).toEqual(["Compañía no habilitada.", "Compañía no habilitada."]);
+  });
+
   it("solo pide elegir versión si falta InfoAuto", () => {
     const resultado = ok(fallado("vehículo no encontrado", { proveedorId: SANCOR }));
     expect(vistaDeComparacion(resultado, true)).toMatchObject({

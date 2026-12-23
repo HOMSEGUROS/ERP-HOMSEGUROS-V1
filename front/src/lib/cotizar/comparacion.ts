@@ -86,9 +86,10 @@ function tarjetaConFalla(proveedorId: string, planes: PlanCotizado[], sinInfoaut
   const estados = planes.map((p) => (p.error === undefined ? undefined : ESTADO_POR_ERROR[p.error]));
   if (estados.includes("sin_respuesta")) return tarjetaSinPlanes(proveedorId, "sin_respuesta");
   const noCotiza = planes.find((_, i) => estados[i] === "no_cotiza");
+  // El mismo aviso para cualquier compañía: el convenio lo resuelve el hub, no cada adaptador.
+  if (noCotiza?.error === "compañía no habilitada") return tarjetaSinPlanes(proveedorId, "no_cotiza", "Compañía no habilitada.");
   if (noCotiza?.error && proveedorId === "prov_sancor_seguros") {
     const motivos: Record<string, string> = {
-      "compañía no habilitada": "Compañía no habilitada.",
       "falta el documento del conductor": "Falta el DNI del conductor.",
       "falta el valor del vehículo": "Falta el valor del vehículo.",
       "vehículo no encontrado": sinInfoauto ? "Elegí una versión del catálogo." : "Vehículo no encontrado.",

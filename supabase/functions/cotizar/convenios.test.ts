@@ -234,3 +234,12 @@ prueba("fallo de Mercantil preserva Sancor y el doble fallo no inventa precios",
   assertEquals(ambos.length, 2);
   for (const p of ambos) assertEquals(!!p.error && p.estimado && p.prima === 0, true);
 });
+
+prueba("con suma asegurada 0 o negativa no consulta a Sancor y Mercantil cotiza", async (t) => {
+  for (const sumaAsegurada of [0, -1]) {
+    const [m, s] = await (await cotizar("a", { sumaAsegurada })).json();
+    assertEquals(m.prima, 1500);
+    assertEquals(s.error, "falta el valor del vehículo");
+  }
+  assertEquals(t.sancor, []);
+});
