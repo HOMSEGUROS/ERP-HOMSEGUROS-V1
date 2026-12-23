@@ -99,7 +99,7 @@ class FakeHttp {
 }
 
 function acl(fake: FakeHttp): ProvSancorSegurosACL {
-  return new ProvSancorSegurosACL(fake as unknown as HttpClient, 111111, 222);
+  return new ProvSancorSegurosACL(fake as unknown as HttpClient, { productorId: 111111, organizadorId: 222 });
 }
 
 function signal(): AbortSignal {

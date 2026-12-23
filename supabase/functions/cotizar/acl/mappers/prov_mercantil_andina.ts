@@ -104,11 +104,15 @@ function normalizarNombre(nombre: string): string {
     .replace(/\s+/g, " ");
 }
 
+interface ConvenioMercantil {
+  readonly productorId: number;
+}
+
 export class ProvMercantilAndinaACL implements IProveedorACL {
   readonly proveedorId = PROVEEDOR_ID;
   httpClient: HttpClient;
 
-  constructor(httpClient: HttpClient, private readonly productorId: number) {
+  constructor(httpClient: HttpClient, private readonly convenio: ConvenioMercantil) {
     this.httpClient = httpClient;
   }
 
@@ -127,8 +131,9 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       if (!nombreLocalidad) {
         return errorItem(ERROR.localidadFalta);
       }
-      if (!Number.isSafeInteger(this.productorId) || this.productorId <= 0) return errorItem(ERROR.noDisponible);
-      const config = leerConfig(this.productorId);
+      const { productorId } = this.convenio;
+      if (!Number.isSafeInteger(productorId) || productorId <= 0) return errorItem(ERROR.noDisponible);
+      const config = leerConfig();
       if (config === "invalida") {
         return errorItem(ERROR.noDisponible);
       }
@@ -144,7 +149,10 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       if (!localidad) return errorItem(ERROR.localidad);
       if (infoauto === undefined) return errorItem(ERROR.vehiculo);
 
-      const request = this.toProveedorRequest(solicitud, config, localidad, infoauto);
+      const { comision, bonificacion } = config;
+      const request = this.toProveedorRequest(
+        solicitud, { comision, bonificacion }, this.convenio, localidad, infoauto,
+      );
       try {
         return await this.cotizarConToken(config, token, request, signal);
       } catch (err) {
@@ -244,7 +252,8 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
 
   private toProveedorRequest(
     solicitud: SolicitudCotizacion,
-    config: ConfigMercantil,
+    config: Pick<ConfigMercantil, "comision" | "bonificacion">,
+    convenio: ConvenioMercantil,
     localidad: LocalidadWire,
     infoauto: number,
   ): unknown {
@@ -270,7 +279,7 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       ajuste_suma: 0,
       iva: 5,
       desglose: true,
-      productor: { id: config.productorId },
+      productor: { id: convenio.productorId },
     };
   }
 

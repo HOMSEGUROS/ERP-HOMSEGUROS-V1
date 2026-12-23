@@ -67,6 +67,8 @@ Conservar `POST /cotizar`, solicitud vigente y respuesta HTTP 200 con `Cotizacio
 
 El handler consulta PostgREST con el JWT del PAS, filtra por su UUID y convenios activos y lee `aseguradora.codigo` mediante la FK. La política adicional de catálogo limita esta lectura a compañías con convenio propio activo. Se requieren los códigos de catálogo `prov_mercantil_andina` y `prov_sancor_seguros`. No se infieren por nombre ni por posición. Las credenciales del canal siguen en servidor. La cotización nunca sustituye códigos ausentes por las variables de las sondas directas.
 
+2026-12-22 · Cada adaptador recibe un convenio por solicitud con el código de productor y, para Sancor, el de organizador. La configuración del canal conserva las credenciales y los parámetros técnicos. Comisión y bonificación de Mercantil siguen en la configuración. Al construir el cuerpo de cada consulta se combinan los datos del riesgo, el convenio y solo los parámetros necesarios del canal. Vehículos puede leer la configuración de Mercantil sin código de productor.
+
 Antes de desplegar, verificar las asignaciones de Mercantil para cada PAS. La ausencia de convenio lo deja sin ofertas de esa compañía. Para proteger PA-4, R-2 propone `SANCOR_CUOTA_VERIFICADA=false` por defecto. Con ese valor se omite la consulta de Sancor. Autorizar el cambio solo tras conciliar conceptos, impuestos, moneda, período, localidad y riesgo. Los tests habilitan el canal únicamente con datos sintéticos. Un plan anual sin cuota mensual válida se descarta. Resolver el origen autorizado de `conductor.dni` antes de usar el formulario actual, que no lo envía. El contrato actual también requiere fecha de nacimiento si se incluye conductor.
 
 ## 5. Reglas de negocio

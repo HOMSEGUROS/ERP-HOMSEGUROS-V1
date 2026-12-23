@@ -84,9 +84,11 @@ const httpM = new HttpClient(mercantilBase, getOrCreateCB("prov_mercantil_andina
 const httpS = new HttpClient(sancorBase, getOrCreateCB("prov_sancor_seguros"));
 const orquestador = new Orquestador(
   [
-    new ProvMercantilAndinaACL(httpM, Number(Deno.env.get("MERCANTIL_PRODUCTOR_ID"))),
-    new ProvSancorSegurosACL(httpS, Number(Deno.env.get("SANCOR_PROD_PRODUCER_CODE")),
-      Number(Deno.env.get("SANCOR_UPPER_PRODUCER_CODE"))),
+    new ProvMercantilAndinaACL(httpM, { productorId: Number(Deno.env.get("MERCANTIL_PRODUCTOR_ID")) }),
+    new ProvSancorSegurosACL(httpS, {
+      productorId: Number(Deno.env.get("SANCOR_PROD_PRODUCER_CODE")),
+      organizadorId: Number(Deno.env.get("SANCOR_UPPER_PRODUCER_CODE")),
+    }),
   ],
   TIEMPO_ESPERA_FANOUT_MS,
 );

@@ -171,7 +171,10 @@ export function aclsAutomotorPorDefecto(convenios: Convenios): IProveedorACL[] {
   } else if (!m || !baseM || typeof m.productor !== "string" || !/^\d{5}$/.test(m.productor) || !Number(m.productor)) {
     acls.push(noDisponible(mercantil, invalido));
   } else {
-    acls.push(new ProvMercantilAndinaACL(new HttpClient(baseM, getOrCreateCB(mercantil)), Number(m.productor)));
+    acls.push(new ProvMercantilAndinaACL(
+      new HttpClient(baseM, getOrCreateCB(mercantil)),
+      { productorId: Number(m.productor) },
+    ));
   }
 
   if (s === undefined) {
@@ -184,7 +187,8 @@ export function aclsAutomotorPorDefecto(convenios: Convenios): IProveedorACL[] {
     acls.push(noDisponible(sancor, invalido));
   } else {
     acls.push(new ProvSancorSegurosACL(
-      new HttpClient(baseS, getOrCreateCB(sancor)), Number(s.productor), Number(s.organizador),
+      new HttpClient(baseS, getOrCreateCB(sancor)),
+      { productorId: Number(s.productor), organizadorId: Number(s.organizador) },
     ));
   }
   return acls;
