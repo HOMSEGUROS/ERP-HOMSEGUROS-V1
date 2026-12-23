@@ -343,3 +343,9 @@ describe("textos de la generación", () => {
     expect(nombreDelArchivo(" María Fernández ")).toBe("Propuesta María Fernández.pdf");
   });
 });
+
+it("ERP-342: el DNI del conductor no se incorpora a la propuesta", () => {
+  const resumen = resumenDePropuesta(estado({ dniConductor: "12345678" }));
+  expect(resumen.ok).toBe(true);
+  expect(JSON.stringify(resumen)).not.toContain("12345678");
+});

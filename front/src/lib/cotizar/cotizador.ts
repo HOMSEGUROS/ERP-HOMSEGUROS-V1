@@ -6,5 +6,5 @@ import type { VehiculoCotizacion } from "./vehiculo";
 // Es el punto de reemplazo cuando ERP-104 (comparar primas) defina su propio flujo.
 export interface CotizadorVehiculo {
   // No lanza: cualquier falla vuelve como una variante de `ResultadoHub`.
-  cotizar(vehiculo: VehiculoCotizacion): Promise<ResultadoHub>;
+  cotizar(vehiculo: VehiculoCotizacion, dniConductor?: string): Promise<ResultadoHub>;
 }

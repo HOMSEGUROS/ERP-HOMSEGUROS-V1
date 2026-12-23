@@ -243,7 +243,9 @@ export function ResumenPropuesta({ nombrePas }: { nombrePas: string }) {
     setFase({ tipo: "generando" });
     const respuesta = await generarPropuesta(estado, generarPropuestaAccion);
     // Una propuesta ya guardada se anota aunque el PAS se haya ido: la próxima de esta cotización la reemplaza (RN-8).
-    if (respuesta.tipo === "ok") enviar({ tipo: "propuestaGenerada", para: cliente, propuesta: respuesta.propuesta });
+    if (respuesta.tipo === "ok") {
+      enviar({ tipo: "propuestaGenerada", para: cliente, dniConductor: estado.dniConductor, propuesta: respuesta.propuesta });
+    }
     if (!enPantalla.current) return;
     switch (respuesta.tipo) {
       // Sigue en «Generando PDF…» hasta que cambia la pantalla: el botón no se vuelve a habilitar.

@@ -1,7 +1,7 @@
 import type { PlanCotizado } from "./hub";
 
-// Las compañías a las que se consulta hoy. Solo Mercantil Andina está conectada (ERP-241).
-export const COMPANIAS_CONSULTADAS = ["prov_mercantil_andina"] as const;
+// El hub devuelve una tarjeta por canal, incluso cuando no hay convenio.
+export const COMPANIAS_CONSULTADAS = ["prov_mercantil_andina", "prov_sancor_seguros"] as const;
 
 const NOMBRES_COMPANIA: Record<string, string> = {
   prov_mercantil_andina: "Mercantil Andina",

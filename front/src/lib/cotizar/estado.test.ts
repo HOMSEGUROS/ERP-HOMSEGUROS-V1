@@ -304,6 +304,12 @@ describe("comentario y propuesta generada (ERP-95, SUP-6, SUP-7)", () => {
     expect(reducirCotizacion(base, { tipo: "propuestaGenerada", para: CLIENTE, propuesta: PROPUESTA }).propuesta).toEqual(PROPUESTA);
   });
 
+  it("ERP-342: descarta la propuesta previa y la que llega tarde al cambiar conductor", () => {
+    const nuevo = reducirCotizacion(conTodo, { tipo: "cargarVehiculo", vehiculo: VEHICULO, dniConductor: "1234567" });
+    expect(nuevo.propuesta).toBeUndefined();
+    expect(reducirCotizacion(nuevo, { tipo: "propuestaGenerada", para: CLIENTE, propuesta: PROPUESTA })).toBe(nuevo);
+  });
+
   it("una propuesta que llega después de elegir otro cliente no entra en la cotización nueva", () => {
     const otra = reducirCotizacion(base, { tipo: "elegirCliente", cliente: { ...CLIENTE } });
     expect(reducirCotizacion(otra, { tipo: "propuestaGenerada", para: CLIENTE, propuesta: PROPUESTA })).toBe(otra);
@@ -350,4 +356,18 @@ describe("comentario y propuesta generada (ERP-95, SUP-6, SUP-7)", () => {
   it("un estado sin comentario ni propuesta no gana claves nuevas", () => {
     expect(reducirCotizacion(base, { tipo: "quitarVehiculo" })).toStrictEqual({ ...base, vehiculo: null });
   });
+});
+
+it("ERP-342: cambiar conductor invalida precios y respuestas tardías aunque sea el mismo auto", () => {
+  const anterior: EstadoCotizacion = {
+    ramo: "automotor", cliente: CLIENTE, vehiculo: VEHICULO, dniConductor: "12345678",
+    resultado: { tipo: "ok", planes: [] }, consultadaEn: 1, seleccion: ["prov_sancor_seguros:0"],
+  };
+  const nuevo = reducirCotizacion(anterior, { tipo: "cargarVehiculo", vehiculo: VEHICULO, dniConductor: "1234567" });
+  expect(nuevo).toEqual({ ramo: "automotor", cliente: CLIENTE, vehiculo: VEHICULO, dniConductor: "1234567" });
+  expect(reducirCotizacion(nuevo, { tipo: "guardarResultado", para: VEHICULO, resultado: { tipo: "timeout" }, en: 2 })).toBe(nuevo);
+  expect(reducirCotizacion(nuevo, { tipo: "quitarResultado" }).dniConductor).toBe("1234567");
+  expect(reducirCotizacion(nuevo, { tipo: "elegirCliente", cliente: CLIENTE }).dniConductor).toBeUndefined();
+  expect(reducirCotizacion(nuevo, { tipo: "elegirRamo", ramo: "automotor" }).dniConductor).toBeUndefined();
+  expect(reducirCotizacion(nuevo, { tipo: "cargarVehiculo", vehiculo: VEHICULO }).dniConductor).toBeUndefined();
 });

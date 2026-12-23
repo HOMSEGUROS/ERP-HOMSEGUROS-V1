@@ -4,7 +4,7 @@ import { planesMarcados, type RespuestaGenerar } from "./propuesta";
 interface Cotizacion {
   // Fijo desde el primer intento. Si la respuesta se pierde después de guardar, el reintento reemplaza esa propuesta
   // en vez de dejar dos vigentes (RN-8).
-  id: string | undefined;
+  id: string;
   enCurso?: { pedido: string; respuesta: Promise<RespuestaGenerar> };
 }
 
@@ -12,11 +12,20 @@ interface Cotizacion {
 // Vive en el módulo y no en un componente: sobrevive a un doble montaje.
 const cotizaciones = new WeakMap<ClienteCotizacion, Cotizacion>();
 
+// UUID v4. `crypto.randomUUID` falta en una página sin HTTPS que no es localhost, como un celular contra la máquina
+// de desarrollo. `getRandomValues` está siempre.
+function idNuevo(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
 function cotizacionDe(cliente: ClienteCotizacion): Cotizacion {
   const conocida = cotizaciones.get(cliente);
   if (conocida) return conocida;
-  // `randomUUID` falta en una página sin HTTPS que no es localhost: ahí el id lo pone el servidor.
-  const nueva: Cotizacion = { id: (crypto as Partial<Crypto>).randomUUID?.() };
+  const nueva: Cotizacion = { id: idNuevo() };
   cotizaciones.set(cliente, nueva);
   return nueva;
 }

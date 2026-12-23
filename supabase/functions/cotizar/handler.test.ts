@@ -231,7 +231,11 @@ Deno.test("automotor sin conductor ni coberturaDeseada responde 200 y llega al s
 
 Deno.test("automotor con conductor o coberturaDeseada inválidos sigue respondiendo 400 (ERP-330)", async () => {
   const invalidos: Record<string, unknown>[] = [
-    { conductor: { dni: "30111222" } },
+    { conductor: { dni: "123456" } },
+    { conductor: { dni: "123456789" } },
+    { conductor: { dni: "1234567a" } },
+    { conductor: { dni: "30111222", fechaNacimiento: null } },
+    { conductor: { dni: "30111222", id_productor: "otro" } },
     { conductor: { dni: 30111222, fechaNacimiento: "1990-01-01" } },
     { conductor: null },
     { coberturaDeseada: "premium" },
@@ -258,7 +262,7 @@ Deno.test("hogar sin conductor o sin coberturaDeseada sigue respondiendo 400 (ER
   };
   const { conductor: _c, ...sinConductor } = hogar;
   const { coberturaDeseada: _d, ...sinCobertura } = hogar;
-  for (const body of [sinConductor, sinCobertura]) {
+  for (const body of [sinConductor, sinCobertura, { ...hogar, conductor: { dni: "30111222" } }]) {
     let llamado = false;
     const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
     const res = await handleCotizar(post(body), { servicio: spy });
@@ -494,5 +498,16 @@ Deno.test("vehiculo con infoauto sin anio o sin patente responde 400 sin invocar
     assertEquals(res.status, 400);
     assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
     assertEquals(llamado, false);
+  }
+});
+
+Deno.test("ERP-342: Automotor acepta DNI de 7 u 8 dígitos sin fecha", async () => {
+  for (const dni of ["1234567", "12345678"]) {
+    let recibido: SolicitudCotizacion | undefined;
+    const respuesta = await handleCotizar(post({ ...solicitudAuto, conductor: { dni } }), {
+      servicio: { cotizar: (datos) => { recibido = datos; return Promise.resolve([]); } },
+    });
+    assertEquals(respuesta.status, 200);
+    assertEquals(recibido?.conductor, { dni });
   }
 });

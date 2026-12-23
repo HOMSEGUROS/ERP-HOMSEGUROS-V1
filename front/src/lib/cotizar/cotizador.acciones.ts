@@ -5,6 +5,7 @@ import { getAccessToken } from "../auth/session";
 import type { ResultadoHub } from "./hub";
 import { HubCotizacionesHttp } from "./hub.http";
 import { armarSolicitudHub } from "./solicitud-hub";
+import { normalizarDniConductor } from "./vehiculo";
 import { vehiculoDesdeEntrada } from "./vehiculo-entrada";
 
 // Server Action que consulta al hub de cotizaciones por el vehículo (ERP-330). Corre en el servidor porque
@@ -22,13 +23,14 @@ function urlDelHub(): string | null {
   return `${base.replace(/\/+$/, "")}${RUTA_HUB}`;
 }
 
-export async function cotizarVehiculoAccion(entrada: unknown): Promise<ResultadoHub> {
+export async function cotizarVehiculoAccion(entrada: unknown, conductor?: unknown): Promise<ResultadoHub> {
   const sesion = await verifySession();
   if (sesion.rol !== "pas") throw new Error("Sin permiso");
 
   const vehiculo = vehiculoDesdeEntrada(entrada, new Date().getFullYear());
   // Lo que respondería el hub: no se le manda algo que ya se sabe inválido.
-  if (!vehiculo) return { tipo: "error_hub", status: 400 };
+  const dni = normalizarDniConductor(conductor);
+  if (!vehiculo || dni === null) return { tipo: "error_hub", status: 400 };
 
   const url = urlDelHub();
   if (!url) return { tipo: "error_hub", status: 500 };
@@ -36,5 +38,5 @@ export async function cotizarVehiculoAccion(entrada: unknown): Promise<Resultado
   const token = await getAccessToken();
   if (!token) return { tipo: "error_hub", status: 401 };
 
-  return new HubCotizacionesHttp({ url }).cotizar(armarSolicitudHub(vehiculo), { token });
+  return new HubCotizacionesHttp({ url }).cotizar(armarSolicitudHub(vehiculo, dni), { token });
 }

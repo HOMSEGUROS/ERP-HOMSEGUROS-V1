@@ -75,9 +75,11 @@ function esNumero(valor: unknown): valor is number {
   return typeof valor === "number" && Number.isFinite(valor);
 }
 
-function conductorValido(valor: unknown): boolean {
+function conductorValido(valor: unknown, automotor: boolean): boolean {
   if (!esRegistro(valor) || !clavesPermitidas(valor, ["dni", "fechaNacimiento"])) return false;
-  return esTexto(valor.dni) && esTexto(valor.fechaNacimiento);
+  if (!automotor) return esTexto(valor.dni) && esTexto(valor.fechaNacimiento);
+  return esTexto(valor.dni) && /^\d{7,8}$/.test(valor.dni) &&
+    (valor.fechaNacimiento === undefined || esTexto(valor.fechaNacimiento));
 }
 
 function vehiculoValido(valor: unknown): valor is VehiculoSolicitud {
@@ -134,13 +136,13 @@ function solicitudValida(body: unknown): body is SolicitudCotizacion {
     return false;
   }
   if (typeof body.ramo !== "string" || !RAMOS.has(body.ramo)) return false;
-  // En automotor, conductor y coberturaDeseada son opcionales (ERP-330); si vienen, se validan igual.
+  // En automotor, conductor y coberturaDeseada son opcionales (ERP-330 y ERP-342).
   const opcionales = body.ramo === "automotor";
   if (body.coberturaDeseada !== undefined || !opcionales) {
     if (typeof body.coberturaDeseada !== "string" || !COBERTURAS.has(body.coberturaDeseada)) return false;
   }
   if (body.conductor !== undefined || !opcionales) {
-    if (!conductorValido(body.conductor)) return false;
+    if (!conductorValido(body.conductor, opcionales)) return false;
   }
   if (body.ramo === "automotor" && !vehiculoValido(body.vehiculo)) return false;
   if (body.vehiculo !== undefined && !vehiculoValido(body.vehiculo)) return false;

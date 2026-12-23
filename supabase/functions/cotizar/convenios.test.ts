@@ -24,7 +24,7 @@ const entorno = {
 const riesgo = {
   ramo: "automotor",
   vehiculo: { infoauto: 170502, patente: "AB123CD", anio: 2007 },
-  conductor: { dni: "30111222", fechaNacimiento: "1990-01-01" },
+  conductor: { dni: "30111222" },
   localidad: "Tandil",
   codigoPostal: "7000",
   sumaAsegurada: 7524000,
@@ -208,6 +208,15 @@ prueba("sin equivalencia, DNI u organizador no cotiza Sancor ni usa los códigos
   assertEquals(t.sancor, []);
   assertEquals(t.llamadas.includes("/v2/security/auth0/token"), false);
   assertEquals(t.mercantil.length, 3);
+});
+
+prueba("con suma asegurada 0 o negativa no consulta a Sancor y Mercantil cotiza", async (t) => {
+  for (const sumaAsegurada of [0, -1]) {
+    const [m, s] = await (await cotizar("a", { sumaAsegurada })).json();
+    assertEquals(m.prima, 1500);
+    assertEquals(s.error, "falta el valor del vehículo");
+  }
+  assertEquals(t.sancor, []);
 });
 
 prueba("un convenio ambiguo o mal formado solo bloquea su compañía", async (t) => {

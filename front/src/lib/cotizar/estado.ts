@@ -29,6 +29,8 @@ export interface EstadoCotizacion {
   cliente: ClienteCotizacion | null;
   // El riesgo depende del cliente: cambiar de cliente o de ramo lo borra (ERP-101).
   vehiculo: VehiculoCotizacion | null;
+  // Solo en memoria y fuera del vehículo que viaja a la propuesta.
+  dniConductor?: string;
   // Lo que respondió el hub al consultar este vehículo (ERP-330, D-6). Ausente mientras no hay respuesta.
   // Depende del vehículo: cambiar de ramo, cliente o vehículo lo borra.
   resultado?: ResultadoHub;
@@ -47,7 +49,7 @@ export type AccionCotizacion =
   | { tipo: "elegirRamo"; ramo: RamoCotizacion }
   | { tipo: "elegirCliente"; cliente: ClienteCotizacion }
   | { tipo: "quitarCliente" }
-  | { tipo: "cargarVehiculo"; vehiculo: VehiculoCotizacion }
+  | { tipo: "cargarVehiculo"; vehiculo: VehiculoCotizacion; dniConductor?: string }
   | { tipo: "quitarVehiculo" }
   // `para` es el vehículo que se consultó: si mientras tanto cambió o se quitó, la respuesta llega tarde y se ignora.
   // `en` es la hora de la respuesta: la pasa el componente para que el reductor siga puro.
@@ -57,18 +59,19 @@ export type AccionCotizacion =
   | { tipo: "alternarPlan"; clave: string }
   | { tipo: "escribirComentario"; texto: string }
   // `para` es el cliente con el que se generó: si mientras tanto se eligió otro, es otra cotización y se ignora.
-  | { tipo: "propuestaGenerada"; para: ClienteCotizacion; propuesta: PropuestaGenerada }
+  | { tipo: "propuestaGenerada"; para: ClienteCotizacion; dniConductor?: string; propuesta: PropuestaGenerada }
   | { tipo: "descartar" };
 
 export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null, vehiculo: null };
 
 // El estado sin la respuesta del hub, ni la selección, ni su hora: todo cambio de ramo, cliente o vehículo los invalida (RN-10).
 // Conserva el comentario y la propuesta: cambiar el riesgo sigue en la misma cotización (ERP-95, SUP-6).
-function sinResultado({ ramo, cliente, vehiculo, comentario, propuesta }: EstadoCotizacion): EstadoCotizacion {
+function sinResultado({ ramo, cliente, vehiculo, dniConductor, comentario, propuesta }: EstadoCotizacion): EstadoCotizacion {
   return {
     ramo,
     cliente,
     vehiculo,
+    ...(dniConductor ? { dniConductor } : {}),
     ...(comentario === undefined ? {} : { comentario }),
     ...(propuesta === undefined ? {} : { propuesta }),
   };
@@ -90,10 +93,25 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
     case "quitarCliente":
       return { ...sinCotizacion(estado), cliente: null, vehiculo: null };
     // `cargarVehiculo` recibe un vehículo ya validado por el formulario.
-    case "cargarVehiculo":
-      return { ...sinResultado(estado), vehiculo: accion.vehiculo };
-    case "quitarVehiculo":
-      return { ...sinResultado(estado), vehiculo: null };
+    case "cargarVehiculo": {
+      const siguiente = sinResultado(estado);
+      if (estado.dniConductor !== accion.dniConductor) {
+        delete siguiente.propuesta;
+        // Una nueva referencia invalida también respuestas tardías del mismo auto.
+        siguiente.vehiculo = { ...accion.vehiculo };
+      } else {
+        siguiente.vehiculo = accion.vehiculo;
+      }
+      if (accion.dniConductor) siguiente.dniConductor = accion.dniConductor;
+      else delete siguiente.dniConductor;
+      return siguiente;
+    }
+    case "quitarVehiculo": {
+      const siguiente = sinResultado(estado);
+      if (siguiente.dniConductor) delete siguiente.propuesta;
+      delete siguiente.dniConductor;
+      return { ...siguiente, vehiculo: null };
+    }
     case "guardarResultado":
       if (estado.vehiculo !== accion.para) return estado;
       return {
@@ -116,7 +134,9 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
     case "escribirComentario":
       return { ...estado, comentario: accion.texto };
     case "propuestaGenerada":
-      return estado.cliente === accion.para ? { ...estado, propuesta: accion.propuesta } : estado;
+      return estado.cliente === accion.para && estado.dniConductor === accion.dniConductor
+        ? { ...estado, propuesta: accion.propuesta }
+        : estado;
     case "descartar":
       return estadoInicial;
   }

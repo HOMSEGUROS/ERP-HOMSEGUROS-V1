@@ -9,10 +9,10 @@ export type VehiculoSolicitudHub =
   | { infoauto: number; anio: number; patente: string; marca?: string; modelo?: string }
   | { infoauto?: undefined; marca: string; modelo: string; anio: number; patente: string };
 
-// Lo que el hub acepta para automotor. No lleva `conductor` ni `coberturaDeseada`: son opcionales
-// en automotor, el front no los tiene y Mercantil no los usa (ERP-330, PA-1).
+// En Automotor el DNI del conductor es opcional y solo se usa para Sancor.
 export interface SolicitudHub {
   ramo: "automotor";
+  conductor?: { dni: string };
   vehiculo: VehiculoSolicitudHub;
   codigoPostal: string;
   // Mercantil busca la localidad por nombre, no por código postal (ERP-327).

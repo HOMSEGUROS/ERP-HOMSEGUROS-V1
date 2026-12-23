@@ -26,7 +26,7 @@ export interface SolicitudCotizacion {
   // el front no los tiene (ERP-241 SUP-8, PA-5).
   conductor?: {
     dni: string;
-    fechaNacimiento: string; // ISO 8601
+    fechaNacimiento?: string; // ISO 8601. Obligatoria en Hogar.
   };
   coberturaDeseada?: "terceros" | "terceros_completo" | "todo_riesgo";
   vehiculo?: VehiculoSolicitud;

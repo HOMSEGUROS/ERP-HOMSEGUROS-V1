@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cotizarVehiculoAccion = vi.fn();
-vi.mock("./cotizador.acciones", () => ({ cotizarVehiculoAccion: (v: unknown) => cotizarVehiculoAccion(v) }));
+vi.mock("./cotizador.acciones", () => ({ cotizarVehiculoAccion: (...args: unknown[]) => cotizarVehiculoAccion(...args) }));
 
 import { CotizadorVehiculoRemoto } from "./cotizador.remoto";
 import type { VehiculoCotizacion } from "./vehiculo";
@@ -25,7 +25,12 @@ describe("CotizadorVehiculoRemoto", () => {
   it("delega en la Server Action y devuelve su resultado", async () => {
     cotizarVehiculoAccion.mockResolvedValue({ tipo: "timeout" });
     expect(await new CotizadorVehiculoRemoto().cotizar(VEHICULO)).toEqual({ tipo: "timeout" });
-    expect(cotizarVehiculoAccion).toHaveBeenCalledWith(VEHICULO);
+    expect(cotizarVehiculoAccion).toHaveBeenCalledWith(VEHICULO, undefined);
+  });
+
+  it("envía el DNI separado del vehículo", async () => {
+    await new CotizadorVehiculoRemoto().cotizar(VEHICULO, "1234567");
+    expect(cotizarVehiculoAccion).toHaveBeenCalledWith(VEHICULO, "1234567");
   });
 
   it("si la acción falla (red, versión vieja del front) devuelve sin_conexion y no lanza", async () => {

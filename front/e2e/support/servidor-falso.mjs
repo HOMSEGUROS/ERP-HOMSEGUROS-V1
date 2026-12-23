@@ -40,12 +40,18 @@ http
     }
     if (!pathname.startsWith("/functions/")) return reenviar(req, res);
 
-    req.resume();
+
     if (pathname === "/functions/v1/cotizar") {
       estado.consultas += 1;
-      const { status, planes, demoraMs } = estado;
+      const { status, planes, demoraMs, dniEsperado } = estado;
+      if (dniEsperado !== undefined) {
+        const { conductor } = await leerJson(req);
+        const esperado = dniEsperado === null ? undefined : { dni: dniEsperado };
+        if (JSON.stringify(conductor) !== JSON.stringify(esperado)) return responder(res, {}, 400);
+      } else req.resume();
       return void setTimeout(() => responder(res, status === 200 ? planes : { error: "falla de prueba" }, status), demoraMs);
     }
+    req.resume();
     if (pathname === "/functions/v1/vehiculos/buscar") {
       return responder(res, { resultados: [{ infoauto: 170365, nombre: "FIAT PALIO 1.4 FIRE 5P" }], total: 1 });
     }
