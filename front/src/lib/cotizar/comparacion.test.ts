@@ -11,6 +11,7 @@ import {
 } from "./comparacion";
 import type { PlanCotizado, ResultadoHub } from "./hub";
 
+const SANCOR = "prov_sancor_seguros";
 const MERCANTIL = "prov_mercantil_andina";
 
 const plan = (cambio: Partial<PlanCotizado> = {}): PlanCotizado => ({
@@ -46,7 +47,7 @@ const sinPlanes = (estado: TarjetaCompania["estado"], motivo?: string, proveedor
 
 describe("vistaDeComparacion: planes de una compañía", () => {
   it("sin resultado todavía, todas las compañías consultadas están «cargando»", () => {
-    expect(vistaDeComparacion()).toEqual({ tipo: "cargando", companias: [MERCANTIL] });
+    expect(vistaDeComparacion()).toEqual({ tipo: "cargando", companias: [MERCANTIL, SANCOR] });
   });
 
   it("planes válidos son «listo», un plan por cada uno, con su clave", () => {
@@ -144,13 +145,13 @@ describe("vistaDeComparacion: la consulta entera", () => {
   });
 
   it("una lista vacía pone las compañías consultadas en «no_disponible» y ninguna cotiza", () => {
-    expect(vistaDeComparacion(ok())).toEqual({ tipo: "comparacion", tarjetas: [sinPlanes("no_disponible")], ningunaCotiza: true });
+    expect(vistaDeComparacion(ok())).toEqual({ tipo: "comparacion", tarjetas: [sinPlanes("no_disponible"), sinPlanes("no_disponible", undefined, SANCOR, "Sancor Seguros")], ningunaCotiza: true });
   });
 
   it("un timeout pone las compañías consultadas en «sin_respuesta» y ninguna cotiza (SUP-13)", () => {
     expect(vistaDeComparacion({ tipo: "timeout" })).toEqual({
       tipo: "comparacion",
-      tarjetas: [sinPlanes("sin_respuesta")],
+      tarjetas: [sinPlanes("sin_respuesta"), sinPlanes("sin_respuesta", undefined, SANCOR, "Sancor Seguros")],
       ningunaCotiza: true,
     });
   });
@@ -158,7 +159,7 @@ describe("vistaDeComparacion: la consulta entera", () => {
   it("sin conexión pone las compañías consultadas en «no_disponible» y ninguna cotiza (PA-4)", () => {
     expect(vistaDeComparacion({ tipo: "sin_conexion" })).toEqual({
       tipo: "comparacion",
-      tarjetas: [sinPlanes("no_disponible")],
+      tarjetas: [sinPlanes("no_disponible"), sinPlanes("no_disponible", undefined, SANCOR, "Sancor Seguros")],
       ningunaCotiza: true,
     });
   });
@@ -166,7 +167,7 @@ describe("vistaDeComparacion: la consulta entera", () => {
   it("un error del hub pone las compañías consultadas en «no_disponible» y ninguna cotiza (PA-4)", () => {
     expect(vistaDeComparacion({ tipo: "error_hub", status: 502 })).toEqual({
       tipo: "comparacion",
-      tarjetas: [sinPlanes("no_disponible")],
+      tarjetas: [sinPlanes("no_disponible"), sinPlanes("no_disponible", undefined, SANCOR, "Sancor Seguros")],
       ningunaCotiza: true,
     });
   });
@@ -204,6 +205,22 @@ describe("planesElegidos y destacada", () => {
 
   it("con empate de prima gana la primera de la respuesta (CA-6)", () => {
     expect(destacada(resultado, ["prov_zurich:3", `${MERCANTIL}:1`])).toBe(`${MERCANTIL}:1`);
+  });
+
+  it("compara las primas redondeadas a 2 decimales: 10.004 y 10.001 empatan y gana la primera", () => {
+    const r: ResultadoHub = {
+      tipo: "ok",
+      planes: [plan({ cobertura: "A", prima: 10.004 }), plan({ cobertura: "B", prima: 10.001 })],
+    };
+    expect(destacada(r, [`${MERCANTIL}:0`, `${MERCANTIL}:1`])).toBe(`${MERCANTIL}:0`);
+  });
+
+  it("la mitad sube, como la base: 1.005 pasa a 1.01 y le gana a 1.004", () => {
+    const r: ResultadoHub = {
+      tipo: "ok",
+      planes: [plan({ cobertura: "A", prima: 1.005 }), plan({ cobertura: "B", prima: 1.004 })],
+    };
+    expect(destacada(r, [`${MERCANTIL}:0`, `${MERCANTIL}:1`])).toBe(`${MERCANTIL}:1`);
   });
 
   it("con un solo plan marcado, ese es la destacada", () => {
@@ -273,6 +290,31 @@ describe("vigencia de las cotizaciones (SUP-2)", () => {
 
     it("con resultado sin momento de consulta, lo trata como vencido", () => {
       expect(alEntrar({ resultado }, minutos(0))).toBe("caducado");
+    });
+  });
+});
+
+describe("ERP-342: Sancor y Mercantil", () => {
+  it.each([
+    ["compañía no habilitada", "Compañía no habilitada."],
+    ["falta el documento del conductor", "Falta el DNI del conductor."],
+    ["falta el valor del vehículo", "Falta el valor del vehículo."],
+    ["vehículo no encontrado", "Vehículo no encontrado."],
+  ])("mantiene Mercantil cuando Sancor informa %s", (error, motivo) => {
+    const resultado = ok(plan(), fallado(error, { proveedorId: SANCOR }));
+    expect(tarjetas(resultado)[0].estado).toBe("listo");
+    expect(tarjetas(resultado)[1]).toEqual(sinPlanes("no_cotiza", motivo, SANCOR, "Sancor Seguros"));
+  });
+
+  it("sin convenio, Mercantil y Sancor dan el mismo aviso", () => {
+    const resultado = ok(fallado("compañía no habilitada"), fallado("compañía no habilitada", { proveedorId: SANCOR }));
+    expect(tarjetas(resultado).map((t) => t.motivo)).toEqual(["Compañía no habilitada.", "Compañía no habilitada."]);
+  });
+
+  it("solo pide elegir versión si falta InfoAuto", () => {
+    const resultado = ok(fallado("vehículo no encontrado", { proveedorId: SANCOR }));
+    expect(vistaDeComparacion(resultado, true)).toMatchObject({
+      ningunaCotiza: true, tarjetas: [{ motivo: "Elegí una versión del catálogo." }],
     });
   });
 });

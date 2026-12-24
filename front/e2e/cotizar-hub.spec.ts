@@ -1,3 +1,4 @@
+import { prepararHub } from "./support/hub-automotor";
 import { expect, test, type Page } from "@playwright/test";
 import { limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 
@@ -12,7 +13,7 @@ import { limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 //
 // Para grabar el video legible: agregar `E2E_SLOWMO=700 E2E_ACCIONES=1 --timeout=240000`.
 // Usa el PAS y el cliente de prueba sembrados y un vehículo de prueba; nunca datos reales.
-test.skip(!process.env.E2E_MERCANTIL_REAL, "Pega contra Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.");
+const sintetico = process.env.E2E_MERCANTIL_REAL !== "1";
 
 // Vehículo con el que ERP-327 cotizó contra apidev. La patente no completa nada (ERP-334): el año y la
 // versión se eligen en el buscador del catálogo (ERP-333).
@@ -42,7 +43,7 @@ async function iniciarSesion(page: Page) {
   await page.waitForURL(/pendientes/);
 }
 
-async function cotizarElPalio(page: Page) {
+async function cotizarElPalio(page: Page, dni?: string) {
   await page.goto("/cotizar");
   await page.getByText("Automotor").click();
   await page.waitForURL(/asegurado/);
@@ -59,12 +60,14 @@ async function cotizarElPalio(page: Page) {
   await primeraOpcion.click();
   await page.fill("input[name=codigoPostal]", "7000");
   await page.fill("input[name=localidad]", "Tandil");
+  if (dni) await page.fill("input[name=dniConductor]", dni);
   await page.selectOption("select[name=uso]", "particular");
   await page.getByRole("button", { name: "Calcular cotización" }).click();
   await page.waitForURL(/cotizar\/resultado/);
 }
 
 test.describe("cotización real contra Mercantil apidev (ERP-330)", () => {
+  test.skip(sintetico, "Solo apidev con autorización.");
   test("«Calcular cotización» muestra los planes reales de Mercantil", async ({ page }) => {
     await cotizarElPalio(page);
 
@@ -83,5 +86,35 @@ test.describe("cotización real contra Mercantil apidev (ERP-330)", () => {
     await expect(page.getByText("Ninguna compañía respondió")).toHaveCount(0);
     await expect(page.getByText(/sin conexión/i)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
+  });
+});
+
+test.describe("ERP-342 · hub sintético", () => {
+  test.skip(!sintetico, "Solo con transporte local.");
+
+  test("fallo del hub y reintento desde el teclado", async ({ page }) => {
+    await prepararHub(page.request, "1234567", 503);
+    await cotizarElPalio(page, "1234567");
+    const reintentar = page.getByRole("button", { name: "Reintentar" });
+    await expect(reintentar).toHaveCount(2);
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await reintentar.first().press("Enter");
+    await expect(page.getByText("Cargando", { exact: true })).toHaveCount(2);
+    await expect(reintentar).toHaveCount(2);
+  });
+
+  test("al volver a un resultado caducado se renuevan las dos compañías", async ({ page }) => {
+    await prepararHub(page.request, "12345678");
+    const ahora = Date.now();
+    await page.clock.setFixedTime(ahora);
+    await cotizarElPalio(page, "12345678");
+    const listos = page.getByText("Listo", { exact: true });
+    await expect(listos).toHaveCount(2);
+    await page.goBack();
+    await page.waitForURL(/cotizar\/vehiculo/);
+    await page.clock.setFixedTime(ahora + 31 * 60_000);
+    await page.goForward();
+    await expect(page.getByText(/Los precios caducaron/)).toBeVisible();
+    await expect(listos).toHaveCount(2);
   });
 });

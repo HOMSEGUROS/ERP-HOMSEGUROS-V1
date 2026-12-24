@@ -4,7 +4,7 @@ import type { VehiculoCotizacion } from "./vehiculo";
 // Arma lo que se le manda al hub desde el vehículo ya validado por el formulario (ERP-330, ERP-333).
 // Función pura. Elige las claves una por una a propósito: el hub rechaza con 400 las
 // propiedades que no conoce (como `nombre`), así que un campo nuevo del vehículo no puede colarse solo.
-export function armarSolicitudHub(vehiculo: VehiculoCotizacion): SolicitudHub {
+export function armarSolicitudHub(vehiculo: VehiculoCotizacion, dni?: string): SolicitudHub {
   const datosVehiculo: VehiculoSolicitudHub =
     vehiculo.infoauto !== undefined
       ? { infoauto: vehiculo.infoauto, anio: vehiculo.anio, patente: vehiculo.patente }
@@ -17,6 +17,7 @@ export function armarSolicitudHub(vehiculo: VehiculoCotizacion): SolicitudHub {
 
   return {
     ramo: "automotor",
+    ...(dni ? { conductor: { dni } } : {}),
     vehiculo: datosVehiculo,
     codigoPostal: vehiculo.codigoPostal,
     localidad: vehiculo.localidad,

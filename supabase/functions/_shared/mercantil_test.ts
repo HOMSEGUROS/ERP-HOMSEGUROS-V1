@@ -35,7 +35,6 @@ const config: ConfigMercantil = {
   username: "user-test",
   password: "pass-test",
   grantType: "password",
-  productorId: 1,
   comision: 10,
   bonificacion: 10,
 };
@@ -160,19 +159,19 @@ Deno.test("leerConfig lee el env, aplica defectos y marca inválida si falta alg
     Deno.env.set("MERCANTIL_CLIENT_ID", "cid");
     Deno.env.set("MERCANTIL_USERNAME", "u");
     Deno.env.set("MERCANTIL_PASSWORD", "p");
-    assertEquals(leerConfig(), "invalida"); // falta MERCANTIL_PRODUCTOR_ID
 
-    Deno.env.set("MERCANTIL_PRODUCTOR_ID", "77");
-    assertEquals(leerConfig(), {
+    const esperada = {
       subscriptionKey: "sub",
       clientId: "cid",
       username: "u",
       password: "p",
       grantType: "password",
-      productorId: 77,
       comision: 10,
       bonificacion: 10,
-    });
+    };
+    assertEquals(leerConfig(), esperada);
+    Deno.env.set("MERCANTIL_PRODUCTOR_ID", "77");
+    assertEquals(leerConfig(), esperada);
 
     Deno.env.set("MERCANTIL_COMISION", "no-numero");
     assertEquals(leerConfig(), "invalida");

@@ -1,5 +1,5 @@
 import type { PlanCotizado, ResultadoHub } from "./hub";
-import { COMPANIAS_CONSULTADAS, nombreCompania } from "./resultado";
+import { COMPANIAS_CONSULTADAS, nombreCompania, redondearPrima } from "./resultado";
 
 // Qué muestra «Comparar primas» (spec ERP-104, 4). Es puro: la pantalla lee los estados de acá y no los decide.
 
@@ -47,10 +47,13 @@ const ESTADO_POR_ERROR: Record<string, "sin_respuesta" | "no_cotiza"> = {
   "falta el código postal": "no_cotiza",
   "falta la localidad": "no_cotiza",
   "localidad no encontrada": "no_cotiza",
+  "compañía no habilitada": "no_cotiza",
+  "falta el documento del conductor": "no_cotiza",
+  "falta el valor del vehículo": "no_cotiza",
 };
 
 // Se puede marcar: sin error, con precio y no estimado (RN-5, RN-14).
-function esComparable(plan: PlanCotizado): boolean {
+export function esComparable(plan: PlanCotizado): boolean {
   return plan.error === undefined && !plan.estimado && plan.prima > 0;
 }
 
@@ -79,16 +82,26 @@ function tarjetaSinPlanes(proveedorId: string, estado: EstadoTarjeta, motivo?: s
 }
 
 // Una compañía sin ningún plan marcable. «Sin respuesta» gana a «No cotiza», y los dos a «No disponible».
-function tarjetaConFalla(proveedorId: string, planes: PlanCotizado[]): TarjetaCompania {
+function tarjetaConFalla(proveedorId: string, planes: PlanCotizado[], sinInfoauto: boolean): TarjetaCompania {
   const estados = planes.map((p) => (p.error === undefined ? undefined : ESTADO_POR_ERROR[p.error]));
   if (estados.includes("sin_respuesta")) return tarjetaSinPlanes(proveedorId, "sin_respuesta");
   const noCotiza = planes.find((_, i) => estados[i] === "no_cotiza");
+  // El mismo aviso para cualquier compañía: el convenio lo resuelve el hub, no cada adaptador.
+  if (noCotiza?.error === "compañía no habilitada") return tarjetaSinPlanes(proveedorId, "no_cotiza", "Compañía no habilitada.");
+  if (noCotiza?.error && proveedorId === "prov_sancor_seguros") {
+    const motivos: Record<string, string> = {
+      "falta el documento del conductor": "Falta el DNI del conductor.",
+      "falta el valor del vehículo": "Falta el valor del vehículo.",
+      "vehículo no encontrado": sinInfoauto ? "Elegí una versión del catálogo." : "Vehículo no encontrado.",
+    };
+    return tarjetaSinPlanes(proveedorId, "no_cotiza", motivos[noCotiza.error] ?? noCotiza.error);
+  }
   if (noCotiza) return tarjetaSinPlanes(proveedorId, "no_cotiza", noCotiza.error);
   return tarjetaSinPlanes(proveedorId, "no_disponible");
 }
 
 // Una tarjeta por compañía, en el orden en que aparece por primera vez en la respuesta (SUP-7).
-function tarjetasDeLaRespuesta(planes: PlanCotizado[]): TarjetaCompania[] {
+function tarjetasDeLaRespuesta(planes: PlanCotizado[], sinInfoauto: boolean): TarjetaCompania[] {
   const comparables = planesComparables({ tipo: "ok", planes });
   const grupos = new Map<string, PlanCotizado[]>();
   for (const plan of planes) grupos.set(plan.proveedorId, [...(grupos.get(plan.proveedorId) ?? []), plan]);
@@ -96,7 +109,7 @@ function tarjetasDeLaRespuesta(planes: PlanCotizado[]): TarjetaCompania[] {
     const listos = comparables
       .filter((p) => p.proveedorId === proveedorId)
       .map(({ clave, cobertura, prima, moneda }) => ({ clave, cobertura, prima, moneda }));
-    if (listos.length === 0) return tarjetaConFalla(proveedorId, delGrupo);
+    if (listos.length === 0) return tarjetaConFalla(proveedorId, delGrupo, sinInfoauto);
     return { proveedorId, nombre: nombreCompania(proveedorId), estado: "listo", planes: listos };
   });
 }
@@ -106,10 +119,10 @@ function tarjetasConsultadas(estado: EstadoTarjeta): TarjetaCompania[] {
   return COMPANIAS_CONSULTADAS.map((proveedorId) => tarjetaSinPlanes(proveedorId, estado));
 }
 
-function tarjetasDe(resultado: ResultadoHub): TarjetaCompania[] {
+function tarjetasDe(resultado: ResultadoHub, sinInfoauto: boolean): TarjetaCompania[] {
   switch (resultado.tipo) {
     case "ok":
-      return resultado.planes.length === 0 ? tarjetasConsultadas("no_disponible") : tarjetasDeLaRespuesta(resultado.planes);
+      return resultado.planes.length === 0 ? tarjetasConsultadas("no_disponible") : tarjetasDeLaRespuesta(resultado.planes, sinInfoauto);
     case "timeout":
       return tarjetasConsultadas("sin_respuesta");
     case "sin_conexion":
@@ -118,9 +131,9 @@ function tarjetasDe(resultado: ResultadoHub): TarjetaCompania[] {
   }
 }
 
-export function vistaDeComparacion(resultado?: ResultadoHub): VistaComparacion {
+export function vistaDeComparacion(resultado?: ResultadoHub, sinInfoauto = false): VistaComparacion {
   if (resultado === undefined) return { tipo: "cargando", companias: [...COMPANIAS_CONSULTADAS] };
-  const tarjetas = tarjetasDe(resultado);
+  const tarjetas = tarjetasDe(resultado, sinInfoauto);
   return { tipo: "comparacion", tarjetas, ningunaCotiza: tarjetas.every((t) => t.estado !== "listo") };
 }
 
@@ -129,12 +142,19 @@ export function planesElegidos(resultado: ResultadoHub | undefined, seleccion: r
   return planesComparables(resultado).filter((p) => seleccion.includes(p.clave));
 }
 
+// La posición de la menor prima, comparada ya redondeada (RN-8). Con empate, la primera. -1 sin primas.
+export function posicionDestacada(primas: readonly number[]): number {
+  if (primas.length === 0) return -1;
+  const redondeadas = primas.map(redondearPrima);
+  return redondeadas.indexOf(Math.min(...redondeadas));
+}
+
 // La clave del plan marcado más barato (RN-8). Con empate, el primero de la respuesta. null sin marcados.
-// Compara `prima` sin convertir moneda: hoy todas son en pesos (SUP-16).
+// Compara `prima` redondeada a 2 decimales, sin convertir moneda: hoy todas son en pesos (SUP-16).
 export function destacada(resultado: ResultadoHub | undefined, seleccion: readonly string[] = []): string | null {
   const elegidos = planesElegidos(resultado, seleccion);
-  if (elegidos.length === 0) return null;
-  return elegidos.reduce((menor, p) => (p.prima < menor.prima ? p : menor)).clave;
+  const posicion = posicionDestacada(elegidos.map((p) => p.prima));
+  return posicion === -1 ? null : elegidos[posicion].clave;
 }
 
 export function vigente(consultadaEn: number, ahora: number): boolean {

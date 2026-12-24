@@ -1,3 +1,4 @@
+import { FALSO, prepararHub } from "./support/hub-automotor";
 import { expect, test, type Page } from "@playwright/test";
 import { DNI_COMPARTIDO, limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 
@@ -45,10 +46,6 @@ async function llegarConClienteElegido(page: Page, nombre = CLIENTE) {
 }
 
 const TIEMPO_BUSQUEDA_MS = 15_000;
-// Elegir una versión exige el catálogo de Mercantil (Edge Function `vehiculos`): solo corre con apidev.
-const REQUIERE_CATALOGO = !process.env.E2E_MERCANTIL_REAL;
-const MOTIVO_CATALOGO = "Necesita el catálogo de Mercantil apidev: se activa con E2E_MERCANTIL_REAL=1.";
-
 // Año, buscador y primera versión de la lista (ERP-333). La patente no completa nada (ERP-334).
 async function elegirVersion(page: Page, anio: string, texto: string) {
   await page.fill("input[name=anio]", anio);
@@ -96,7 +93,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await expect(page.getByRole("button", { name: "Continuar" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Cambiar patente" })).toHaveCount(0);
     const nombres = await page.locator("form [name]").evaluateAll((els) => els.map((e) => e.getAttribute("name")));
-    expect(nombres).toEqual(["patente", "anio", "vehiculo", "uso", "gnc", "ceroKm", "codigoPostal", "localidad"]);
+    expect(nombres).toEqual(["patente", "anio", "vehiculo", "uso", "gnc", "ceroKm", "codigoPostal", "localidad", "dniConductor"]);
     await sinScrollHorizontal(page);
   });
 
@@ -165,7 +162,9 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
 
   // Desde acá hace falta elegir una versión del catálogo (ERP-333, CA-10): sin ella «Calcular cotización» no avanza.
   test.describe("con una versión elegida del catálogo", () => {
-    test.skip(REQUIERE_CATALOGO, MOTIVO_CATALOGO);
+    test.beforeEach(async ({ request }) => {
+      if (process.env.E2E_MERCANTIL_REAL !== "1") await prepararHub(request, null, 503);
+    });
 
     test("datos válidos navegan una sola vez aun con doble clic y consultan una sola vez (CA-6, ERP-330)", async ({ page }) => {
       await llegarConClienteElegido(page);
@@ -183,7 +182,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.getByRole("button", { name: "Calcular cotización" }).dblclick();
       await page.waitForURL(/cotizar\/resultado/);
       // Sin hub, la consulta termina en un estado de falla con «Reintentar».
-      await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible({ timeout: 45_000 });
+      await expect(page.getByRole("button", { name: "Reintentar" })).toHaveCount(2, { timeout: 45_000 });
       expect(consultas).toEqual(["/cotizar/resultado"]);
     });
   });
@@ -238,7 +237,9 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
 
   test.describe("pantalla del resultado (CA-14, CA-16, CA-17)", () => {
     // Estos tests eligen una versión del catálogo: solo corren con Mercantil apidev.
-    test.skip(REQUIERE_CATALOGO, MOTIVO_CATALOGO);
+    test.beforeEach(async ({ request }) => {
+      if (process.env.E2E_MERCANTIL_REAL !== "1") await prepararHub(request, null, 503);
+    });
 
     async function cargarVehiculoCompleto(page: Page) {
       await page.fill("input[name=patente]", "aa111aa");
@@ -268,7 +269,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       expect(consultas).toEqual(["/cotizar/resultado"]);
       // Sin hub la falla vuelve enseguida: se espera la respuesta de la consulta nueva, no el «Cargando» intermedio.
       const reintento = page.waitForResponse((r) => r.request().method() === "POST" && !!r.request().headers()["next-action"], { timeout: 45_000 });
-      await page.getByRole("button", { name: "Reintentar" }).click();
+      await page.getByRole("button", { name: "Reintentar" }).first().click();
       await reintento;
       await expect(ninguna).toBeVisible();
       expect(consultas).toEqual(["/cotizar/resultado", "/cotizar/resultado"]);
@@ -366,4 +367,46 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       }
     });
   });
+});
+
+test("ERP-342 · DNI independiente, doble envío y resultado parcial", async ({ page }) => {
+  test.skip(process.env.E2E_MERCANTIL_REAL === "1", "Requiere el doble local del hub.");
+  await iniciarSesion(page);
+  await llegarConClienteElegido(page);
+  const dni = page.locator("input[name=dniConductor]");
+  await expect(dni).toHaveValue("");
+  await page.fill("input[name=patente]", "aa000ts");
+  await elegirVersion(page, "2007", "palio 1.4");
+  await page.fill("input[name=codigoPostal]", "1425");
+  await page.fill("input[name=localidad]", "Palermo");
+  await dni.fill("123");
+  await dni.press("Enter");
+  await expect(page.getByText("El DNI debe tener 7 u 8 números.")).toBeVisible();
+  await expect(dni).toBeFocused();
+  await sinScrollHorizontal(page);
+  await dni.fill("12.345.678");
+  const calcular = page.getByRole("button", { name: "Calcular cotización" });
+  await prepararHub(page.request, "12345678");
+  await calcular.dblclick();
+  await expect(page.getByText("Cargando", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Listo", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Sancor Seguros", { exact: true })).toBeVisible();
+  await sinScrollHorizontal(page);
+  const planes = page.getByRole("checkbox");
+  await expect(planes).toHaveCount(2);
+  expect(await (await page.request.get(FALSO)).json()).toEqual({ consultas: 1 });
+  await planes.first().check();
+  await planes.last().check();
+  const armar = page.getByRole("button", { name: "Armar propuesta" });
+  await expect(armar).toBeEnabled();
+  await page.getByRole("link", { name: /Volver/ }).click();
+  await expect(dni).toHaveValue("12345678");
+  await prepararHub(page.request, null);
+  await dni.clear();
+  await calcular.click();
+  await expect(page.getByText("Falta el DNI del conductor.")).toBeVisible();
+  await expect(planes).toHaveCount(1);
+  await expect(planes).not.toBeChecked();
+  await expect(armar).toBeDisabled();
+  await sinScrollHorizontal(page);
 });

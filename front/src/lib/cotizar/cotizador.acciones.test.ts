@@ -186,3 +186,20 @@ describe("cotizarVehiculoAccion (Server Action, ERP-330)", () => {
     expect(cotizarHub).not.toHaveBeenCalled();
   });
 });
+
+it("ERP-342: revalida el DNI, lo normaliza y solo lo envía como conductor", async () => {
+  await cotizarVehiculoAccion(VEHICULO, "12.345.678");
+  const [solicitud] = cotizarHub.mock.calls[0];
+  expect(solicitud.conductor).toEqual({ dni: "12345678" });
+  expect(solicitud.vehiculo).not.toHaveProperty("dniConductor");
+  await cotizarVehiculoAccion(VEHICULO, "  ");
+  expect(cotizarHub.mock.calls[1][0]).not.toHaveProperty("conductor");
+});
+
+it.each([null, 12345678, {}, "123", "111111111", "12a345678", "1.2.345678"])(
+  "ERP-342: rechaza DNI inválido %j antes de consultar",
+  async (dni) => {
+    expect(await cotizarVehiculoAccion(VEHICULO, dni)).toEqual({ tipo: "error_hub", status: 400 });
+    expect(cotizarHub).not.toHaveBeenCalled();
+  },
+);

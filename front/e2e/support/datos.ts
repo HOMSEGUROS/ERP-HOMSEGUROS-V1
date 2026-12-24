@@ -90,6 +90,12 @@ export async function limpiar() {
   const usuarios = await check(db.from("usuario").select("id").in("email", CORREOS), "buscar usuarios");
   const ids = usuarios.map((u) => u.id);
   if (ids.length) {
+    // Primero las propuestas: sus filas impiden borrar al productor y al cliente (ERP-95).
+    await check(db.from("propuesta").delete().in("id_productor", ids), "borrar propuestas");
+    for (const id of ids) {
+      const pdfs = await check(db.storage.from("propuestas").list(id), "listar PDF");
+      if (pdfs.length) await check(db.storage.from("propuestas").remove(pdfs.map((p) => `${id}/${p.name}`)), "borrar PDF");
+    }
     const aseg = await check(db.from("asegurado").select("id").in("id_productor", ids), "buscar asegurados");
     const idsAseg = aseg.map((a) => a.id);
     if (idsAseg.length) {
@@ -100,6 +106,26 @@ export async function limpiar() {
     await check(db.from("usuario").delete().in("id", ids), "borrar usuarios");
     for (const id of ids) await db.auth.admin.deleteUser(id);
   }
+}
+
+/** Lo que quedó guardado al generar propuestas con un PAS, de la más vieja a la más nueva (ERP-95). */
+export async function propuestasDe(email: string) {
+  const db = admin();
+  const { id } = await check(db.from("usuario").select("id").eq("email", email).single(), "buscar PAS");
+  const filas = await check(
+    db
+      .from("propuesta")
+      .select("id, cotizacion_id, estado, cliente_nombre, comentario, pdf_path, propuesta_opcion(prima, rotulo, suma_estimada)")
+      .eq("id_productor", id)
+      .order("generada_en"),
+    "leer propuestas",
+  );
+  const pdfs = await check(db.storage.from("propuestas").list(id), "listar PDF");
+  const auditorias = await check(
+    db.from("auditoria").select("referencia").eq("usuario_id", id).eq("accion", "propuesta-generada"),
+    "leer auditoría",
+  );
+  return { filas, pdfs: pdfs.map((p) => `${id}/${p.name}`), auditadas: auditorias.map((a) => a.referencia as string) };
 }
 
 export async function sembrar() {

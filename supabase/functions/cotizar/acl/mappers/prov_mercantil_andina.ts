@@ -104,11 +104,15 @@ function normalizarNombre(nombre: string): string {
     .replace(/\s+/g, " ");
 }
 
+interface ConvenioMercantil {
+  readonly productorId: number;
+}
+
 export class ProvMercantilAndinaACL implements IProveedorACL {
   readonly proveedorId = PROVEEDOR_ID;
   httpClient: HttpClient;
 
-  constructor(httpClient: HttpClient) {
+  constructor(httpClient: HttpClient, private readonly convenio: ConvenioMercantil) {
     this.httpClient = httpClient;
   }
 
@@ -127,6 +131,8 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       if (!nombreLocalidad) {
         return errorItem(ERROR.localidadFalta);
       }
+      const { productorId } = this.convenio;
+      if (!Number.isSafeInteger(productorId) || productorId <= 0) return errorItem(ERROR.noDisponible);
       const config = leerConfig();
       if (config === "invalida") {
         return errorItem(ERROR.noDisponible);
@@ -143,7 +149,10 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       if (!localidad) return errorItem(ERROR.localidad);
       if (infoauto === undefined) return errorItem(ERROR.vehiculo);
 
-      const request = this.toProveedorRequest(solicitud, config, localidad, infoauto);
+      const { comision, bonificacion } = config;
+      const request = this.toProveedorRequest(
+        solicitud, { comision, bonificacion }, this.convenio, localidad, infoauto,
+      );
       try {
         return await this.cotizarConToken(config, token, request, signal);
       } catch (err) {
@@ -168,7 +177,10 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       signal,
       cabecerasAuth(config, token),
     );
-    const resultado = response.resultado ?? [];
+    const resultado = (response.resultado ?? []).filter((p) => {
+      const importe = p.desglose?.total?.premio;
+      return typeof importe === "number" && Number.isFinite(importe) && importe > 0;
+    });
     if (resultado.length === 0) {
       return errorItem(ERROR.noDisponible);
     }
@@ -191,8 +203,11 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
     const lista = Array.isArray(respuesta?.datos) ? respuesta.datos : [];
     // La búsqueda es parcial y por nombre ("TANDIL" trae también "EL TANDIL", de Salta): se filtra por CP.
     const cp = Number(codigoPostal);
-    const coincidentes = lista.filter((l) => l.codigoPostal === cp && typeof l.inder === "number");
-    if (coincidentes.length === 0) return undefined;
+    const coincidentes = lista.filter((l) =>
+      l.codigoPostal === cp && typeof l.inder === "number" &&
+      typeof l.nombre === "string" && normalizarNombre(l.nombre) === nombre
+    );
+    if (coincidentes.length !== 1) return undefined;
     console.log(
       JSON.stringify({
         proveedorId: PROVEEDOR_ID,
@@ -237,7 +252,8 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
 
   private toProveedorRequest(
     solicitud: SolicitudCotizacion,
-    config: ConfigMercantil,
+    config: Pick<ConfigMercantil, "comision" | "bonificacion">,
+    convenio: ConvenioMercantil,
     localidad: LocalidadWire,
     infoauto: number,
   ): unknown {
@@ -263,7 +279,7 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       ajuste_suma: 0,
       iva: 5,
       desglose: true,
-      productor: { id: config.productorId },
+      productor: { id: convenio.productorId },
     };
   }
 

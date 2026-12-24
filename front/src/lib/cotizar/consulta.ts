@@ -13,11 +13,12 @@ const enCurso = new WeakSet<VehiculoCotizacion>();
 export async function consultarCotizacion(
   vehiculo: VehiculoCotizacion,
   cotizador: CotizadorVehiculo,
+  dniConductor?: string,
 ): Promise<ResultadoHub | null> {
   if (enCurso.has(vehiculo)) return null;
   enCurso.add(vehiculo);
   try {
-    return await cotizador.cotizar(vehiculo);
+    return await (dniConductor ? cotizador.cotizar(vehiculo, dniConductor) : cotizador.cotizar(vehiculo));
   } finally {
     enCurso.delete(vehiculo);
   }

@@ -3,11 +3,9 @@ import {
   aclsAutomotorPorDefecto,
   handleCotizar as handleCotizarSinAutenticador,
   type HandleCotizarDeps,
-  orquestadorMercantil,
-  TIEMPO_ESPERA_MERCANTIL_MS,
+  orquestadorAutomotor,
+  TIEMPO_ESPERA_AUTOMOTOR_MS,
 } from "./handler.ts";
-import { HttpClient } from "../_shared/httpClient.ts";
-import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import type { CotizacionCanonica, SolicitudCotizacion } from "../_shared/types.ts";
 
 // ERP-300: los tests de forma y servicio no prueban la autenticación; usan un autenticador que deja
@@ -93,9 +91,10 @@ Deno.test("hogar válido con lista vacía inyectada responde 200 []", async () =
   assertEquals(await res.json(), []);
 });
 
-Deno.test("lista de ACLs automotor por defecto es solo Mercantil (CA-15)", () => {
-  const lista = aclsAutomotorPorDefecto(new HttpClient("https://example.invalid", getOrCreateCB("t")));
-  assertEquals(lista.length, 1);
+Deno.test("registro Automotor incluye Mercantil y Sancor (ERP-342)", () => {
+  const lista = aclsAutomotorPorDefecto({});
+  assertEquals(lista.length, 2);
+  assertEquals(lista[1].proveedorId, "prov_sancor_seguros");
   assertEquals(lista[0].proveedorId, "prov_mercantil_andina");
 });
 
@@ -209,12 +208,11 @@ Deno.test("localidad e infoauto inválidos responden 400 sin invocar servicio", 
   }
 });
 
-Deno.test("Mercantil tiene timeout propio, mayor que los 4 s globales (ERP-327)", () => {
-  const http = new HttpClient("https://example.test", getOrCreateCB("prov_mercantil_andina"));
-  const orq = orquestadorMercantil(http);
-  assertEquals(orq.tiempoEsperaMs, TIEMPO_ESPERA_MERCANTIL_MS);
-  assertEquals(TIEMPO_ESPERA_MERCANTIL_MS > 4000, true);
-  assertEquals(orq.proveedores.length, 1);
+Deno.test("Automotor comparte 25 segundos entre ambos proveedores (ADR-018)", () => {
+  const orq = orquestadorAutomotor({});
+  assertEquals(orq.tiempoEsperaMs, TIEMPO_ESPERA_AUTOMOTOR_MS);
+  assertEquals(TIEMPO_ESPERA_AUTOMOTOR_MS, 25_000);
+  assertEquals(orq.proveedores.length, 2);
 });
 
 // ERP-330: el formulario del front no tiene fecha de nacimiento ni cobertura, y el ACL de Mercantil
@@ -233,7 +231,11 @@ Deno.test("automotor sin conductor ni coberturaDeseada responde 200 y llega al s
 
 Deno.test("automotor con conductor o coberturaDeseada inválidos sigue respondiendo 400 (ERP-330)", async () => {
   const invalidos: Record<string, unknown>[] = [
-    { conductor: { dni: "30111222" } },
+    { conductor: { dni: "123456" } },
+    { conductor: { dni: "123456789" } },
+    { conductor: { dni: "1234567a" } },
+    { conductor: { dni: "30111222", fechaNacimiento: null } },
+    { conductor: { dni: "30111222", id_productor: "otro" } },
     { conductor: { dni: 30111222, fechaNacimiento: "1990-01-01" } },
     { conductor: null },
     { coberturaDeseada: "premium" },
@@ -260,7 +262,7 @@ Deno.test("hogar sin conductor o sin coberturaDeseada sigue respondiendo 400 (ER
   };
   const { conductor: _c, ...sinConductor } = hogar;
   const { coberturaDeseada: _d, ...sinCobertura } = hogar;
-  for (const body of [sinConductor, sinCobertura]) {
+  for (const body of [sinConductor, sinCobertura, { ...hogar, conductor: { dni: "30111222" } }]) {
     let llamado = false;
     const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
     const res = await handleCotizar(post(body), { servicio: spy });
@@ -496,5 +498,16 @@ Deno.test("vehiculo con infoauto sin anio o sin patente responde 400 sin invocar
     assertEquals(res.status, 400);
     assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
     assertEquals(llamado, false);
+  }
+});
+
+Deno.test("ERP-342: Automotor acepta DNI de 7 u 8 dígitos sin fecha", async () => {
+  for (const dni of ["1234567", "12345678"]) {
+    let recibido: SolicitudCotizacion | undefined;
+    const respuesta = await handleCotizar(post({ ...solicitudAuto, conductor: { dni } }), {
+      servicio: { cotizar: (datos) => { recibido = datos; return Promise.resolve([]); } },
+    });
+    assertEquals(respuesta.status, 200);
+    assertEquals(recibido?.conductor, { dni });
   }
 });

@@ -109,18 +109,18 @@ export function CompararPrimas() {
 
   useEffect(() => {
     if (!vehiculo || resultado) return;
-    void consultarCotizacion(vehiculo, cotizadorVehiculo).then((respuesta) => {
+    void consultarCotizacion(vehiculo, cotizadorVehiculo, estado.dniConductor).then((respuesta) => {
       if (!respuesta) return;
       enviar({ tipo: "guardarResultado", para: vehiculo, resultado: respuesta, en: Date.now() });
       setCaducado(false);
     });
-  }, [vehiculo, resultado, enviar]);
+  }, [vehiculo, resultado, enviar, estado.dniConductor]);
 
   if (!cliente || !vehiculo) return null;
 
   return (
     <VistaCompararPrimas
-      vista={vistaDeComparacion(visible)}
+      vista={vistaDeComparacion(visible, vehiculo.infoauto === undefined)}
       seleccion={seleccion}
       destacada={calcularDestacada(visible, seleccion)}
       caducado={caducado}

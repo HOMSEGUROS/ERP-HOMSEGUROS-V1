@@ -1,7 +1,6 @@
 // Cliente compartido de la API de Mercantil Andina — ERP-333 (T-2)
 // Config por env, token en memoria con su vencimiento y cabeceras de autenticación.
-// Lo usan el ACL de cotización y la función de vehículos. Sin cambios de comportamiento
-// respecto de lo que estaba dentro de prov_mercantil_andina.ts.
+// Lo usan el ACL de cotización y la función de vehículos.
 
 import { AppError } from "./types.ts";
 import type { HttpClient } from "./httpClient.ts";
@@ -14,7 +13,6 @@ export interface ConfigMercantil {
   username: string;
   password: string;
   grantType: string;
-  productorId: number;
   comision: number;
   bonificacion: number;
 }
@@ -57,7 +55,6 @@ export function leerConfig(): ConfigMercantil | "invalida" {
   const username = leerEnv("MERCANTIL_USERNAME");
   const password = leerEnv("MERCANTIL_PASSWORD");
   const apiBase = leerEnv("MERCANTIL_API_BASE");
-  const productorId = leerNumero("MERCANTIL_PRODUCTOR_ID");
   const comision = leerNumero("MERCANTIL_COMISION", 10);
   const bonificacion = leerNumero("MERCANTIL_BONIFICACION", 10);
   const grantType = leerEnv("MERCANTIL_GRANT_TYPE") ?? "password";
@@ -67,7 +64,6 @@ export function leerConfig(): ConfigMercantil | "invalida" {
     !username ||
     !password ||
     !apiBase ||
-    productorId === undefined ||
     comision === undefined ||
     bonificacion === undefined
   ) {
@@ -79,7 +75,6 @@ export function leerConfig(): ConfigMercantil | "invalida" {
     username,
     password,
     grantType,
-    productorId,
     comision,
     bonificacion,
   };
@@ -104,14 +99,14 @@ export function invalidarToken(): boolean {
   return habia;
 }
 
-export async function obtenerJWT(
+export function obtenerJWT(
   httpClient: HttpClient,
   config: ConfigMercantil,
   signal: AbortSignal,
 ): Promise<string> {
   const ahora = nowMs();
   if (tokenCache && ahora < tokenCache.expiraEn - MARGEN_RENOVACION_MS) {
-    return tokenCache.access_token;
+    return Promise.resolve(tokenCache.access_token);
   }
   if (renovacionEnVuelo) return renovacionEnVuelo;
 

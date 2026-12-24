@@ -71,6 +71,7 @@ Si detectás un problema o mejora fuera del alcance, informalo y proponé una **
 
 - Leer issues y buscar con JQL.
 - Comentar en un issue y actualizar el estado de verificación en la descripción de la historia sobre la que se le pidió trabajar.
+- Mantener el issue al día: pasarlo a En curso al empezar y a En revisión al abrir el PR, con un comentario que lleve el enlace, la verificación y los pendientes. Lo hace sin preguntar y avisa al usuario después.
 - Pasar a Finalizado una subtarea cuando el trabajo que describe está hecho y verificado.
 
 **El agente propone y espera confirmación antes de:**

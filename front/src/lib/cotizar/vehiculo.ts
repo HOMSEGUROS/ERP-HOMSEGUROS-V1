@@ -30,6 +30,7 @@ export interface VehiculoCotizacion {
 // Lo que el PAS escribe: todo texto hasta que se valida.
 export interface DatosFormularioVehiculo {
   patente: string;
+  dniConductor?: string;
   version?: VersionVehiculo | null;
   marca: string;
   modelo: string;
@@ -47,6 +48,7 @@ export type CampoVehiculo =
   | "anio"
   | "codigoPostal"
   | "localidad"
+  | "dniConductor"
   | "sumaAsegurada";
 export type ErroresVehiculo = Partial<Record<CampoVehiculo, string>>;
 
@@ -81,6 +83,16 @@ export function esPatenteValida(patente: string): boolean {
   return PATENTE_VIEJA.test(normalizada) || PATENTE_MERCOSUR.test(normalizada);
 }
 
+// undefined indica que el PAS lo dejó vacío. null indica un dato inválido.
+export function normalizarDniConductor(valor: unknown): string | undefined | null {
+  if (valor === undefined) return undefined;
+  if (typeof valor !== "string") return null;
+  const texto = valor.trim();
+  if (!texto) return undefined;
+  if (!/^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$/.test(texto)) return null;
+  return texto.replaceAll(".", "");
+}
+
 // `anioActual` entra por parámetro para que el test no dependa del reloj.
 export function validarVehiculo(datos: DatosFormularioVehiculo, anioActual: number): ErroresVehiculo {
   const errores: ErroresVehiculo = {};
@@ -106,6 +118,9 @@ export function validarVehiculo(datos: DatosFormularioVehiculo, anioActual: numb
 
   if (datos.localidad.trim() === "") errores.localidad = "Campo obligatorio";
 
+  if (normalizarDniConductor(datos.dniConductor) === null) {
+    errores.dniConductor = "El DNI debe tener 7 u 8 números.";
+  }
   return errores;
 }
 
@@ -119,7 +134,7 @@ export interface ValoresFormularioVehiculo extends DatosFormularioVehiculo {
 
 export type ResultadoFormularioVehiculo =
   | { tipo: "invalido"; errores: ErroresVehiculo }
-  | { tipo: "valido"; vehiculo: VehiculoCotizacion };
+  | { tipo: "valido"; dniConductor?: string; vehiculo: VehiculoCotizacion };
 
 // Lo que pasa al tocar «Calcular cotización» (CU-17 paso 6): valida todos los
 // campos a la vez y, con todo válido, arma el vehículo que se guarda en la
@@ -131,6 +146,7 @@ export function resolverFormularioVehiculo(
   const errores = validarVehiculo(valores, anioActual);
   if (Object.keys(errores).length > 0) return { tipo: "invalido", errores };
 
+  const dniConductor = normalizarDniConductor(valores.dniConductor);
   const sumaTexto = valores.sumaAsegurada.trim();
   const sumaNumero = SOLO_DIGITOS.test(sumaTexto) ? Number(sumaTexto) : 0;
   const sumaAsegurada = sumaNumero > 0 && Number.isSafeInteger(sumaNumero) ? sumaNumero : undefined;
@@ -141,6 +157,7 @@ export function resolverFormularioVehiculo(
 
   return {
     tipo: "valido",
+    ...(dniConductor ? { dniConductor } : {}),
     vehiculo: {
       patente: normalizarPatente(valores.patente),
       ...identidad,

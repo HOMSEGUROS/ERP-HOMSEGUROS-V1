@@ -15,18 +15,31 @@ HOM opera una red de intermediación. El PAS opera su cartera, el directivo y el
 ## Trabajo
 
 1. Leé el issue y la [política de Jira](docs/politica-jira.md). Antes de crear o editar issues consultá la [guía](docs/guia-jira.md). Sin issue, proponelo y esperá confirmación. El alcance lo fijan los criterios de aceptación.
-2. Antes de especificar, planificar o implementar, consultá la [guía de specs y planes](docs/guia-spec-driven.md), incluida la [cobertura de Figma](docs/guia-spec-driven.md#cobertura-de-figma) para UI. Con las aprobaciones necesarias, completá todas las tareas de una rebanada en su rama y worktree. Cada PR es un slice vertical verificable: un objetivo funcional que atraviesa las capas necesarias, con sus tests y contratos, y se puede verificar solo. La política que limitaba los PR a ~400 líneas de diff ya no existe. El volumen de código, tests o contratos no obliga a dividir ni eleva el riesgo.
+2. Antes de especificar, planificar o implementar, consultá la [guía de specs y planes](docs/guia-spec-driven.md), incluida la [cobertura de Figma](docs/guia-spec-driven.md#cobertura-de-figma) para UI. Con las aprobaciones necesarias, completá todas las tareas de una rebanada en su rama y worktree. Cada PR es un slice vertical verificable: un objetivo funcional que atraviesa las capas necesarias, con sus tests y contratos, y se puede verificar solo. Una rebanada solo técnica es una excepción que se justifica en el plan ([cómo cortar rebanadas](docs/guia-spec-driven.md#cómo-cortar-rebanadas)). La política que limitaba los PR a ~400 líneas de diff ya no existe. El volumen de código, tests o contratos no obliga a dividir ni eleva el riesgo.
 3. Clasificá el [riesgo](docs/RISK.md) antes de implementar y revisalo con el diff final. En nivel 3 avisá y mostrá el plan antes de empezar. En producción, las operaciones de nivel 3 las propone el agente y las ejecuta una persona. Nunca uses credenciales de producción ni ejecutes migraciones en producción.
 4. Resolvé detalles internos y corregí fallos dentro del alcance. Consultá ante decisiones relevantes sin resolver (negocio, comportamiento visible, arquitectura, datos, seguridad o dependencias), cambios de alcance o acciones irreversibles. Registrá decisiones en la spec y, si son arquitectónicas, en un ADR. Para hallazgos fuera del alcance o bloqueos de permisos, seguí las [reglas de Jira](docs/politica-jira.md#qué-hace-el-agente-y-qué-no).
 5. Ejecutá las [verificaciones aplicables](docs/politica-evidencia.md) sobre el cambio final. No debilites controles para pasar. No ejecutes integraciones con efectos externos sin autorización explícita.
 
 ## Entrega
 
-Listo para revisión significa que se cubrió el alcance aprobado, se respetaron los contratos y se verificaron los criterios. Informá cualquier bloqueo. Usá la [plantilla](.github/pull_request_template.md) para explicar decisiones, riesgo, evidencia reproducible, límites y atención humana pendiente. Reflejá el resultado en Jira según su política.
+Claude, Antigravity y Codex siguen estas reglas para presentar cambios en el chat y para crear o editar un PR. Antes de redactar, leé la [plantilla vigente](.github/pull_request_template.md). Esta sección y la plantilla tienen prioridad sobre formatos de skills, memorias y ejemplos de PR anteriores.
+
+Redactá en español. En el PR usá los cuatro encabezados de la plantilla en este orden, reemplazá los comentarios de ayuda y omití atribuciones a la IA. Incluí la clave de Jira en el título cuando corresponda.
+
+- **Objetivo**. Abrí con 1 a 3 líneas que expliquen qué problema resolvés, para qué sirve el cambio y por qué elegiste esa solución. Enlazá el issue, la spec y la rebanada cuando existan.
+- **Decisiones y riesgo**. Indicá el nivel del diff final y su motivo. Explicá las alternativas descartadas si las hubo, las garantías afectadas y dónde debe mirar quien revisa. Señalá diferencias con la etiqueta. En nivel 3 aplicá `revisión-previa` y seguí la política de merges.
+- **Verificación**. Vinculá cada criterio de aceptación con evidencia reproducible. Incluí comandos y resultados, y enlazá el CI cuando esté disponible. En UI, identificá el escenario y dispositivo de cada captura o video. Para que GitHub reproduzca un video adjunto, dejá su URL sola en un párrafo debajo del rótulo.
+- **Límites y pendientes**. Explicitá supuestos, pruebas omitidas o fallidas, riesgos restantes, bloqueos y acciones humanas pendientes. Si no quedan pendientes, indicalo.
+
+Marcá el cambio como listo para revisión solo cuando cubra el alcance aprobado, respete los contratos y hayas verificado los criterios. Reflejá el resultado en Jira según su política.
+
+Mantené siempre el ticket al día, sin pedir confirmación y avisando al usuario después. Al empezar pasalo a En curso. Al abrir el PR comentá con el enlace, la verificación y los pendientes, y pasalo a En revisión. Si cambia el estado real del trabajo, actualizalo en el momento. Seguís pidiendo confirmación para crear issues, cambiar criterios de aceptación, pasar una historia a Finalizado, reabrirla o borrarla.
 
 Antes de considerar el PR listo para merge, comprobá CI, hallazgos y aprobaciones según la [política de merges](docs/politica-de-merges.md). El agente deja el PR abierto. El merge y la autorización de limpieza corresponden a personas.
 
 No hace falta abrir un PR para que el cambio se apruebe. La aprobación se da en el chat. El agente presenta el cambio ahí, con la misma información que llevaría la plantilla del PR (decisiones, riesgo, evidencia reproducible, límites y atención humana pendiente), y espera la aprobación explícita de la persona. Sin push ni PR salvo pedido explícito.
+
+La aprobación en el chat no reemplaza el PR con el que todo cambio entra a `main`. Tampoco reemplaza la aprobación previa del otro desarrollador en GitHub cuando la [política de merges](docs/politica-de-merges.md) la exige en nivel 3.
 
 ## Code Review Rules
 

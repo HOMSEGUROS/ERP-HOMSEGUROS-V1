@@ -1,5 +1,5 @@
 // ACL Prov_Sancor_Seguros — REST pre-catalog (ERP-341 measured contract).
-// Not registered in aclsAutomotorPorDefecto. Wire stays in this file.
+// El productor y su organizador pertenecen a la petición autenticada.
 
 import {
   AppError,
@@ -24,13 +24,16 @@ const ERROR = {
   sinRespuesta: "sin respuesta del proveedor",
 } as const;
 
+interface ConvenioSancor {
+  readonly productorId: number;
+  readonly organizadorId: number;
+}
+
 interface ConfigSancor {
   clientId: string;
   username: string;
   password: string;
   appClient: string;
-  prodProducerCode: number;
-  upperProducerCode: number;
   productCode: number;
 }
 
@@ -85,16 +88,12 @@ function leerConfig(): ConfigSancor | "invalida" {
   const clientId = leerEnv("SANCOR_CLIENT_ID");
   const username = leerEnv("SANCOR_INTERMEDIARIO_USER");
   const password = leerEnv("SANCOR_INTERMEDIARIO_PASSWORD");
-  const prodProducerCode = leerNumero("SANCOR_PROD_PRODUCER_CODE");
-  const upperProducerCode = leerNumero("SANCOR_UPPER_PRODUCER_CODE");
   const appClient = leerEnv("SANCOR_APP_CLIENT") ?? "Ceibo";
   const productCode = leerNumero("SANCOR_PRODUCT_CODE", 24);
   if (
     !clientId ||
     !username ||
     !password ||
-    prodProducerCode === undefined ||
-    upperProducerCode === undefined ||
     productCode === undefined
   ) {
     return "invalida";
@@ -104,8 +103,6 @@ function leerConfig(): ConfigSancor | "invalida" {
     username,
     password,
     appClient,
-    prodProducerCode,
-    upperProducerCode,
     productCode,
   };
 }
@@ -165,7 +162,10 @@ export class ProvSancorSegurosACL implements IProveedorACL {
   readonly proveedorId = PROVEEDOR_ID;
   httpClient: HttpClient;
 
-  constructor(httpClient: HttpClient) {
+  constructor(
+    httpClient: HttpClient,
+    private readonly convenio: ConvenioSancor,
+  ) {
     this.httpClient = httpClient;
   }
 
@@ -183,12 +183,17 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       if (!solicitud.codigoPostal) return errorItem(ERROR.postal);
       if (!solicitud.localidad) return errorItem(ERROR.localidadFalta);
       if (solicitud.vehiculo.infoauto === undefined) return errorItem(ERROR.vehiculo);
-      if (solicitud.sumaAsegurada === undefined || !Number.isFinite(solicitud.sumaAsegurada)) {
+      if (!Number.isFinite(solicitud.sumaAsegurada) || solicitud.sumaAsegurada! <= 0) {
         return errorItem(ERROR.valor);
       }
       const dni = solicitud.conductor?.dni;
       if (!dni || !/^\d+$/.test(dni)) return errorItem(ERROR.documento);
 
+      const { productorId, organizadorId } = this.convenio;
+      if (
+        !Number.isSafeInteger(productorId) || productorId <= 0 ||
+        !Number.isSafeInteger(organizadorId) || organizadorId <= 0
+      ) return errorItem(ERROR.noDisponible);
       const config = leerConfig();
       if (config === "invalida") return errorItem(ERROR.noDisponible);
 
@@ -202,7 +207,7 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       );
       if (cityCode === undefined) return errorItem(ERROR.localidad);
 
-      const request = this.toProveedorRequest(solicitud, config, cityCode, dni);
+      const request = this.toProveedorRequest(solicitud, config.productCode, this.convenio, cityCode, dni);
       try {
         return await this.cotizarConToken(config, token, request, signal);
       } catch (err) {
@@ -264,10 +269,10 @@ export class ProvSancorSegurosACL implements IProveedorACL {
     const coincidentes = lista.filter((l) =>
       typeof l.cityName === "string" && normalizarNombre(l.cityName) === buscado
     );
-    const elegida = coincidentes[0] ?? lista[0];
-    if (!elegida) return undefined;
+    const elegida = coincidentes.length === 1 ? coincidentes[0] : undefined;
+    if (!elegida || Number(elegida.zipCode) !== Number(codigoPostal)) return undefined;
     const id = Number(elegida.cityId);
-    return Number.isFinite(id) ? id : undefined;
+    return Number.isSafeInteger(id) && id > 0 ? id : undefined;
   }
 
   private async cotizarConToken(
@@ -282,7 +287,12 @@ export class ProvSancorSegurosACL implements IProveedorACL {
       signal,
       cabeceras(config, token),
     );
-    const planes = (response.vehicleQuotation?.plans ?? []).filter((p) => p.success !== false);
+    // premium es anual. No sustituir una cuota mensual ausente por ese importe.
+    const planes = (response.vehicleQuotation?.plans ?? []).filter(
+      (p): p is PlanWire & { quotaPremiumMonthly: number } =>
+        p.success === true && typeof p.quotaPremiumMonthly === "number" &&
+        Number.isFinite(p.quotaPremiumMonthly) && p.quotaPremiumMonthly > 0,
+    );
     if (planes.length === 0) return errorItem(ERROR.noDisponible);
     const desde = (request as { vehicleQuotation: { policyPeriodStartEffectiveDate: string } })
       .vehicleQuotation.policyPeriodStartEffectiveDate;
@@ -291,7 +301,8 @@ export class ProvSancorSegurosACL implements IProveedorACL {
 
   private toProveedorRequest(
     solicitud: SolicitudCotizacion,
-    config: ConfigSancor,
+    productCode: number,
+    convenio: ConvenioSancor,
     cityCode: number,
     dni: string,
   ): unknown {
@@ -304,14 +315,14 @@ export class ProvSancorSegurosACL implements IProveedorACL {
           isJuridicPerson: false,
         },
         currencyCode: 1,
-        productCode: config.productCode,
+        productCode,
         policyPeriodStartEffectiveDate: fechaVigenciaDesde(),
         policyVigencyCode: 1,
         policyPaymentPeriodicityCode: 5,
         policyQuotas: 12,
         intermediary: {
-          prodProducerCode: config.prodProducerCode,
-          upperProducerCode: config.upperProducerCode,
+          prodProducerCode: convenio.productorId,
+          upperProducerCode: convenio.organizadorId,
         },
         zone: {
           postalCode: Number(solicitud.codigoPostal),
@@ -330,12 +341,12 @@ export class ProvSancorSegurosACL implements IProveedorACL {
     };
   }
 
-  private toCanonical(plan: PlanWire, vigenciaDesde: string): CotizacionCanonica {
+  private toCanonical(plan: PlanWire & { quotaPremiumMonthly: number }, vigenciaDesde: string): CotizacionCanonica {
     const hasta = new Date(vigenciaDesde);
     if (!Number.isNaN(hasta.getTime())) hasta.setFullYear(hasta.getFullYear() + 1);
     return {
       proveedorId: PROVEEDOR_ID,
-      prima: plan.quotaPremiumMonthly ?? plan.premium ?? 0,
+      prima: plan.quotaPremiumMonthly,
       moneda: "ARS",
       cobertura: plan.module?.coverageName ?? "",
       vigenciaDesde,
