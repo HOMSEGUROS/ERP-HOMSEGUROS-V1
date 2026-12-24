@@ -218,7 +218,7 @@ CA-58 no se ejecuta. Jira ERP-108 pide edificio, vigencia desde-hasta, fecha del
 | CA-69 | El PAS elige la compañía y adjunta el archivo. Se validan formato, campos obligatorios y que las filas sean de esa compañía. El formato de archivo queda en CU-29 SUP_1. | `cartera.carga.valida` · SUP_1 fuera del test |
 | CA-70 | Archivo vacío, dañado, con formato no admitido o sin las columnas requeridas: se informan los errores y no entra ninguna fila. | `cartera.carga.archivo-invalido` |
 | CA-71 | La previsualización cuenta clientes nuevos, clientes existentes, pólizas nuevas, duplicados y filas con errores, con fila y motivo. | `cartera.carga.preview` |
-| CA-72 | Si hay más de un cliente posible, no se asocia solo: el PAS elige uno o indica crear uno nuevo. | `cartera.carga.ambigua` |
+| CA-72 | Si hay más de un cliente posible, no se asocia solo: el PAS elige el cliente tocando la card de ese cliente existente, o indica crear uno nuevo. No hay un botón que elija un candidato. | `cartera.carga.ambigua` |
 | CA-73 | Al confirmar, un cliente nuevo se crea solo si la fila trae cobertura o póliza. El existente se vincula. La póliza nueva entra sin pisar ni repetir la misma compañía y número. | `cartera.carga.confirma` |
 | CA-74 | Una fila con póliza eliminada no queda en Cartera: pasa a Leads. Cartera solo expone las vigentes de esa carga. | `cartera.carga.eliminada` |
 | CA-75 | Se muestra el resultado y las filas no incorporadas. Cancelar o una falla técnica no deja registros parciales y el reintento no duplica. La falla dice “La carga no se completó”. | `cartera.carga.resultado` |
@@ -233,6 +233,7 @@ CA-58 no se ejecuta. Jira ERP-108 pide edificio, vigencia desde-hasta, fecha del
 | Tratar el ejemplo 67 % y 33 % como regla de redondeo | CU-26 SUP_3 sigue abierto. El test cubre el cociente, no el texto redondeado. |
 | Exigir DNI, domicilio o campos de riesgo en la ficha y el detalle | CU-25 SUP_4 y CU-27 SUP_2 y SUP_3 siguen abiertos. |
 | Implementar con la spec en Borrador | La guía solo habilita código con la spec Aprobada, y no se aprueba con supuestos abiertos. |
+| Elegir un candidato con un botón que nombra a uno solo, por ejemplo «Usar el cliente de Rosario» | No escala cuando hay más de dos coincidencias o cuando el dato que las distingue no es la localidad. La elección es la card del cliente existente. |
 
 ## 9. Supuestos
 
@@ -248,3 +249,4 @@ No se agregan supuestos nuevos. Siguen abiertos los de cada historia de Jira y l
 | Fecha | Cambio | Motivo | PR |
 |---|---|---|---|
 | 2026-12-18 | Versión inicial, estado Borrador | Definir los criterios de Jira y el test de referencia de cada uno | |
+| 2026-12-21 | CA-72: la coincidencia ambigua se resuelve tocando la card del cliente existente | Mateo confirmó que un botón que elige un candidato no es una opción | |

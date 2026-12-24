@@ -33,7 +33,7 @@
 `6. El sistema muestra una coincidencia ambigua`
 6.1. Una persona del archivo podría corresponder a más de un cliente o no tiene un identificador suficiente
 6.2. El sistema no decide la asociación automáticamente
-6.3. El PAS selecciona el cliente correcto o indica que debe crearse uno nuevo
+6.3. El PAS selecciona el cliente correcto tocando la card de ese cliente existente, o indica que debe crearse uno nuevo. No hay un botón que elija un candidato
 6.4. **IR A (6)**
 
 `8. El sistema crea los clientes que no existían solo si la fila trae una cobertura o póliza`
@@ -69,7 +69,7 @@ RN_1: La carga inicial registra en el ERP una copia operativa de pólizas ya emi
 RN_2: Como mínimo, cada póliza requiere cliente identificable, compañía, ramo, número de póliza y vigencia. Los campos definitivos deben alinearse con el registro de emisión (REF CU 16).
 RN_3: Una póliza de la misma compañía y con el mismo número no puede importarse dos veces.
 RN_4: Un cliente existente se reutiliza; la importación no debe crear otra persona si puede identificarla de forma unívoca.
-RN_5: Ninguna fila se asocia automáticamente cuando hay más de una coincidencia posible.
+RN_5: Ninguna fila se asocia automáticamente cuando hay más de una coincidencia posible. El PAS elige al cliente existente tocando la card de ese cliente. La pantalla no ofrece un botón que elija un candidato. «Crear un cliente nuevo» sigue disponible.
 RN_6: El archivo y su previsualización solo son accesibles para el PAS autorizado y no exponen carteras de otros PAS.
 RN_7: Los archivos temporales deben eliminarse al terminar o cancelar la carga, según la política de conservación de datos personales.
 RN_8: Reintentar el mismo archivo no duplica clientes ni pólizas.
