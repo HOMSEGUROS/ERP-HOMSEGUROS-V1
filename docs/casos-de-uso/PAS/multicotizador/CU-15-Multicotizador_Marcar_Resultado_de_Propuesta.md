@@ -25,9 +25,9 @@
 4a.1.2. **IR A (4a.2)**, sin motivo registrado
 
 `La propuesta vence sin respuesta`
-R.1. Pasa el plazo definido sin que el PAS marque "Aceptada" o "Rechazada" sobre una propuesta "Enviada"
+R.1. Pasan 30 días desde el envío sin que el PAS marque "Aceptada" o "Rechazada" sobre una propuesta "Enviada"
 R.2. El sistema marca la propuesta como "Vencida" por sí solo, sin intervención del PAS
-R.3. El sistema la muestra como "Vencida" en el aviso; no ofrece registrar una póliza. El cliente nuevo sigue con `activa=false` y no entra a Cartera
+R.3. El sistema la muestra como "Vencida" en el aviso de Pendientes; no ofrece registrar una póliza y no deja generar el PDF sin recotizar. El cliente nuevo sigue con `activa=false` y no entra a Cartera. El PDF se conserva 90 días en Storage desde el envío
 R.4. **FIN**
 
 *Postcondiciones*
@@ -38,17 +38,18 @@ R.4. **FIN**
 5. No se contactó a ninguna compañía ni se emitió ninguna póliza por marcar este resultado
 
 *Reglas de negocio asociadas*
-RN_1: Solo se puede marcar un resultado sobre una propuesta "Enviada" (REF CU-14). Una propuesta "Generada" o "Reemplazada" no tiene resultado para marcar. "En curso" es estado de la cotización, no de la propuesta (REF CU-12).
+RN_1: Solo se puede marcar un resultado sobre una propuesta "Enviada" (REF CU-14). Una propuesta "Generada" o "Reemplazada" no tiene resultado para marcar. Una propuesta pasa a "Reemplazada" cuando, antes del envío, una generación nueva de la misma cotización la deja atrás (REF CU-13 RN_12). "En curso" es estado de la cotización, no de la propuesta (REF CU-12).
 RN_2: Los resultados "Aceptada", "Rechazada" y "Vencida" son finales: ninguno de los tres vuelve a "Enviada". Para seguir cotizando al mismo cliente, el PAS inicia una cotización nueva (REF CU-09, CU-11).
 RN_3: "Dar de alta" / aceptada **es** CU-16 (mismo paso). "Lead" / rechazada y "Vencida" no registran póliza.
 RN_4: "Vencida" la marca el sistema por sí solo, sin que el PAS intervenga; "Aceptada" y "Rechazada" las marca el PAS a mano.
 RN_5: Marcar el resultado no emite la póliza legal. "Dar de alta" sí asienta la copia operativa (REF CU-16 RN_8).
 RN_6: Esta acción se audita: cotización, PAS, resultado marcado y fecha (REF CU 51).
 RN_7: Si una propuesta tiene más de una combinación compañía-cobertura (REF CU-13), el resultado se marca sobre toda la propuesta, no sobre cada combinación por separado.
+RN_8: El plazo para marcar Vencida es de 30 días desde el envío. Vencida la propuesta, no se genera el PDF sin recotizar. El PDF se conserva 90 días en Storage desde el envío (REF CU-13 RN_11).
 
 *Supuestos a confirmar*
-SUP_1: Cuánto tiempo pasa desde "Enviada" sin respuesta antes de que el sistema la marque "Vencida" por sí solo (REF CU-13 SUP_4, CU-14 SUP_5).
+SUP_1: Resuelto. Pasan 30 días desde el envío sin respuesta. El sistema marca la propuesta Vencida. Desde Pendientes figura como Vencida. No se puede generar el PDF sin recotizar. El PDF se conserva 90 días en Storage desde el envío (REF CU-13 SUP_4, CU-14 SUP_5).
 SUP_2: Qué motivos de rechazo ofrece la lista fija (precio, elige otra compañía, se arrepintió, no contesta, otro).
 SUP_3: Resuelto en rechazo: "Lead" en CU-05d. Vencida: sin lead automático (sigue abierto si debe avisarse).
 SUP_4: Si el PAS puede corregir un resultado ya marcado por error (por ejemplo, "Rechazada" en vez de "Aceptada") o si el error solo se corrige contactando soporte.
-SUP_5: Si "Vencida" avisa al PAS de algún modo (en Pendientes, por ejemplo) o si solo cambia el estado silenciosamente y el PAS la nota al entrar a la ficha del cliente.
+SUP_5: Resuelto. Desde Pendientes, si pasaron 30 días, la propuesta figura como Vencida.

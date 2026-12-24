@@ -44,17 +44,18 @@
 5. El cliente nuevo queda persistido con `activa=false` y no se muestra en Cartera
 
 *Reglas de negocio asociadas*
-RN_1: Solo se puede enviar una propuesta que ya está "Generada" (REF CU-13). No existe un envío sin PDF generado.
+RN_1: Solo se puede enviar una propuesta que ya está "Generada" (REF CU-13). No existe un envío sin PDF generado. Una propuesta "Reemplazada" no se envía.
 RN_2: El envío usa el mecanismo para compartir del dispositivo del PAS; el sistema no manda el mensaje por sí mismo ni se conecta directo a una cuenta de WhatsApp.
 RN_3: El mensaje predefinido es fijo, con el nombre del cliente cuando está disponible. El PAS no lo edita desde este caso.
 RN_4: El sistema no puede confirmar que el cliente recibió o abrió el mensaje; "Enviada" refleja que el PAS completó el paso de compartir desde su dispositivo, no una confirmación de entrega.
 RN_5: Esta acción se audita: cotización, PAS y fecha de envío (REF CU 51).
-RN_6: Una propuesta puede reenviarse más de una vez; cada envío repite este caso sin generar una propuesta nueva.
+RN_6: Una propuesta puede reenviarse más de una vez; cada envío repite este caso sin generar una propuesta nueva. El reenvío usa el PDF y la propuesta ya generados. Después de "Enviada", esa propuesta no se regenera (REF CU-13 RN_12).
 RN_7: El primer envío persiste al cliente nuevo con `activa=false`. No lo muestra en Cartera. El alta visible es CU-16 desde Pendientes. El prototipo ofrece «Ver cartera» en `/cotizar/enviado` (desalineado; REF `docs/specs/as-built-prototipo-iteracion-1.md`).
+RN_8: El plazo de 30 días y la conservación de 90 días del PDF se cuentan desde este envío, cuando la propuesta queda Enviada (REF CU-13 RN_11, CU-15).
 
 *Supuestos a confirmar*
 SUP_1: Si el PDF se adjunta al mensaje de WhatsApp o si el PAS lo adjunta a mano desde su dispositivo. El prototipo comparte el texto del mensaje y no adjunta el PDF.
 SUP_2: Si "Enviada" debe esperar alguna confirmación del lado de WhatsApp (por ejemplo, vía una integración de mensajería) en vez de asumirse apenas el PAS completa el selector para compartir (REF RN_4).
 SUP_3: Qué pasa si el PAS no tiene WhatsApp instalado en el dispositivo pero sí otras apps para compartir: si puede elegir otra vía (email, SMS) y la propuesta queda igual "Enviada".
 SUP_4: Si el reenvío de una propuesta ya enviada deja un registro de cada envío o solo de la fecha del último (REF RN_6).
-SUP_5: Qué pasa con una propuesta "Enviada" que nunca recibe respuesta del cliente: si vence sola después de un tiempo (REF CU-15, CU-13 SUP_4).
+SUP_5: Resuelto. Una propuesta Enviada sin respuesta vence a los 30 días del envío. Desde Pendientes figura como Vencida. No se puede generar el PDF sin recotizar. El PDF se conserva 90 días en Storage desde el envío (REF CU-13 SUP_4, CU-15).
