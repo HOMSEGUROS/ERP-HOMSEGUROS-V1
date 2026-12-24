@@ -64,11 +64,11 @@
 
 `La entrada es la vuelta desde la propuesta`
 E.1. El PAS llegó desde armar la propuesta, para elegir otra combinación (REF CU 13)
-E.2. Si las cotizaciones siguen vigentes, el sistema las muestra tal como estaban, con la selección anterior, sin volver a consultar
+E.2. Si las cotizaciones siguen vigentes (30 minutos desde la consulta, igual para todas las compañías), el sistema las muestra tal como estaban, con la selección anterior, sin volver a consultar
 E.3. **IR A (4)**
 
 `E.2. Si las cotizaciones siguen vigentes`
-E.2.1. Las cotizaciones ya vencieron
+E.2.1. Pasaron 30 minutos desde la consulta
 E.2.2. El sistema informa que los precios caducaron y vuelve a consultar a las compañías
 E.2.3. **IR A (1)**
 
@@ -93,7 +93,7 @@ RN_5: Solo se puede marcar una cotización en estado "Listo", es decir, una que 
 RN_6: El precio se muestra por mes e incluye prima comercial, recargos e impuestos.
 RN_7: Hay que marcar al menos una cotización para poder armar la propuesta. Se pueden marcar varias.
 RN_8: Entre las cotizaciones marcadas, el sistema destaca la de menor precio. Las demás quedan como alternativas.
-RN_9: Una cotización de una compañía es una oferta ajena que caduca. No es una póliza y no obliga a emitirla.
+RN_9: Una cotización de una compañía es una oferta ajena que caduca a los 30 minutos de la consulta, igual para todas las compañías. No es una póliza y no obliga a emitirla.
 RN_10: Cambiar el cliente o los datos del vehículo invalida las cotizaciones obtenidas. Hay que volver a consultar.
 RN_11: Retomar una cotización "En curso" vuelve a consultar a las compañías, porque solo conserva el riesgo y no los precios (REF CU-12-Multicotizador_Guardar_y_Retomar_Cotizacion).
 RN_12: Una vez dadas las cotizaciones de las compañías, "Volver" abre el formulario de carga del bien con los campos que el PAS cargó. Esos datos persisten en la caché de ese cliente (REF CU-17, CU-10).
@@ -107,7 +107,7 @@ SUP_2: Tiempo máximo de espera por compañía, y cuántas veces se puede reinte
 SUP_3: Si el PAS puede reintentar una compañía que falló o no respondió. El prototipo hoy no tiene esa opción.
 SUP_4: Cuántas coberturas devuelve cada compañía y si el PAS elige la cobertura o solo la compañía. El prototipo muestra una por compañía ("Terceros completo"), y se asume que toda compañía ofrece al menos Terceros.
 SUP_5: Qué motivo informa una compañía al rechazar el riesgo y cuánto de ese texto se le muestra al PAS.
-SUP_6: Cuánto tiempo sigue vigente una cotización antes de caducar, y si esa vigencia es la misma para todas las compañías.
+SUP_6: Resuelto. Las cotizaciones vencen a los 30 minutos de la consulta, igual para todas las compañías (REF ERP-104 SUP-2, confirmado por Yaco, 2026-12-09).
 SUP_7: Criterio de "Opción destacada". El prototipo usa el menor precio; el mockup la rotula "Mejor relación", que podría considerar también la cobertura.
 SUP_8: Si hay un máximo de cotizaciones que se pueden marcar.
 SUP_9: Si la comisión de cada cotización se ve en esta misma pantalla y si el descuento se aplica acá (REF CU-19-AUT-Multicotizador_Ver_Comision_de_Cotizacion, CU-20-AUT-Multicotizador_Aplicar_Descuento).
